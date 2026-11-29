@@ -15,6 +15,8 @@ namespace
 {
 	// The rig (R5): 1 draws a rigged drawing as its moving layers, 0 as its one still sprite (the frame gate's A/B, and a
 	// fallback). Presentation only.
+	TAutoConsoleVariable<int32> CVarPawAmbient(TEXT("paw.Ambient"), 1,
+		TEXT("1: each realm's moving parts (Realm/PawAmbient: its concept's animation), 0: its still picture alone (an A/B for the bench)."));
 	TAutoConsoleVariable<int32> CVarPawRig(TEXT("paw.Rig"), 1,
 		TEXT("1: rigged enemies are drawn as their moving layers (wings, legs); 0: as one still sprite."));
 }
@@ -398,10 +400,28 @@ void APawRealmView::Draw()
 	if (FPawVfx::FContext C; MakeVfxContext(C, 0.0))
 	{
 		Vfx.Draw(C, FxGround, FxUnder, FxOver);
-		Out.SetFx(EPawFxBand::Ground, FxGround, BackdropFillMaterial);
-		Out.SetFx(EPawFxBand::Under, FxUnder, BackdropFillMaterial);
-		Out.SetFx(EPawFxBand::Over, FxOver, BackdropFillMaterial);
 	}
+	else
+	{
+		FxGround.Reset();
+		FxUnder.Reset();
+		FxOver.Reset();
+	}
+	// The realm's moving parts (2026-11-27, FPawAmbient: the realm concept's animation): on the picture under every sprite
+	// (the Backdrop band), its drawings as props, what floats in the Ground band after the effects there. On the look clock,
+	// so they stop with the game; the effects setting thins them (off: nothing moves).
+	FxBackdrop.Reset();
+	FxBackdrop.SetZ(UPawSpriteRenderer::BackdropFxZ);
+	if (AmbientRealmNow > 0 && CVarPawAmbient.GetValueOnGameThread() != 0)
+	{
+		const UPawSettingsSubsystem* Settings = GetGameInstance() ? GetGameInstance()->GetSubsystem<UPawSettingsSubsystem>() : nullptr;
+		FxGround.SetZ(UPawSpriteRenderer::GroundFxZ);
+		Ambient.Draw(AmbientRealmNow, LookClock, Settings ? Settings->EffectBudget() : 1.0, AmbientAt, FxBackdrop, FxGround, Out);
+	}
+	Out.SetFx(EPawFxBand::Backdrop, FxBackdrop, BackdropFillMaterial);
+	Out.SetFx(EPawFxBand::Ground, FxGround, BackdropFillMaterial);
+	Out.SetFx(EPawFxBand::Under, FxUnder, BackdropFillMaterial);
+	Out.SetFx(EPawFxBand::Over, FxOver, BackdropFillMaterial);
 	Out.EndFrame();
 	DrawMs = (FPlatformTime::Seconds() - T0) * 1000.0;
 }
@@ -427,10 +447,6 @@ void APawRealmView::DrawBackdrop()
 	const Pc::PcField& F = R->GetSim().Field;
 	const bool bBiome = Game && F.TierIndex >= 0 && static_cast<size_t>(F.TierIndex) < Game->Data().Tiers.size();
 	const int32 Tier = bBiome ? static_cast<int32>(F.TierIndex) : INDEX_NONE;
-	const UPawSettingsSubsystem* Settings = GetGameInstance() ? GetGameInstance()->GetSubsystem<UPawSettingsSubsystem>() : nullptr;
-	const double Budget = Settings ? Settings->EffectBudget() : 1.0;
-	// The budget is read when the backdrop is laid out, not watched: Godot's BiomeBackdrop lays out (and draws) on a biome and
-	// a resize only, so a changed effects setting shows from the next travel or resize, as there.
 	const int64 MilliW = FMath::RoundToInt64(LogicalWidth * 1000.0);
 	const int64 MilliH = FMath::RoundToInt64(LogicalHeight * 1000.0);
 	if (!bBackdropLaid || Tier != BackdropTier || MilliW != BackdropW || MilliH != BackdropH)
@@ -440,100 +456,27 @@ void APawRealmView::DrawBackdrop()
 		BackdropW = MilliW;
 		BackdropH = MilliH;
 		++BackdropBuildCount;
-		Backdrop = bBiome ? Pc::BuildBackdrop(Game->Data().Tiers[static_cast<size_t>(Tier)].Id, LogicalWidth, LogicalHeight, Budget)
-			: Pc::PcBackdropLayout();
-		UTexture2D* FloorTex = Backdrop.Floor.empty() ? nullptr : FloorTextureFor(Backdrop.Floor);
-		UE_CLOG(!Backdrop.Floor.empty() && !FloorTex, LogPaw, Error, TEXT("Realm view: no floor texture T_%hs (py tools/create_maps.py)"),
-			Backdrop.Floor.c_str());
+		// The realm's picture (2026-11-27, the designer's realm concepts): T_backdrop_<tier>, its floor and its props drawn
+		// by tools/art/realms; what moves on it is FPawAmbient's. The first try's patches and puddles are no longer drawn.
+		const std::string Id = bBiome ? Game->Data().Tiers[static_cast<size_t>(Tier)].Id : std::string();
+		AmbientRealmNow = FPawAmbient::RealmOf(Id);
+		UTexture2D* FloorTex = Id.empty() ? nullptr : FloorTextureFor("backdrop_" + Id);
+		UE_CLOG(!Id.empty() && !FloorTex, LogPaw, Error, TEXT("Realm view: no floor picture T_backdrop_%hs (py tools/create_maps.py)"),
+			Id.c_str());
 		Out.SetFloorTexture(FloorTex, FloorMaterial);
-		BackdropCells.Reset();
-		for (const Pc::PcBackdropProp& P : Backdrop.Props)
-		{
-			const int32 Cell = CellFor(UTF8_TO_TCHAR(P.Stem.c_str()));
-			UE_CLOG(Cell == INDEX_NONE, LogPaw, Error, TEXT("Realm view: no atlas art for prop %hs"), P.Stem.c_str());
-			BackdropCells.Add(Cell);
-		}
-		// The patches (patch tone at PATCH_ALPHA), then each puddle (its tone at PUDDLE_ALPHA) and its rim (the detail tone,
-		// RimAlpha, PUDDLE_RIM_PX wide), as one mesh in Godot's draw order.
-		const Pc::PcBackdropTones* Tones = nullptr;
-		const Pc::PcBackdropTones* Water = nullptr;
-		for (const Pc::PcBackdropTones& T : Pc::BackdropTones)
-		{
-			Tones = Backdrop.TonesId == T.Id ? &T : Tones;
-			Water = Backdrop.WaterTonesId == T.Id ? &T : Water;
-		}
-		TArray<FVector2D> Points;
-		TArray<FColor> Colors;
-		TArray<int32> Tris;
-		auto Byte = [](double A) { return static_cast<uint8>(FMath::Clamp(FMath::RoundToInt(A * 255.0), 0, 255)); };
-		auto ToColor = [](const Pc::PcTone& T, uint8 A) { return FColor(T.R, T.G, T.B, A); };
-		for (const Pc::PcBackdropBlob& B : Tones ? Backdrop.Blobs : std::vector<Pc::PcBackdropBlob>())
-		{
-			const FColor Fill = B.bPuddle ? ToColor(Water ? Water->Field : Tones->Puddle, Byte(Pc::Backdrop::PuddleAlpha))
-				: ToColor(Tones->Patch, Byte(Pc::Backdrop::PatchAlpha));
-			// A fan about the blob's centre: every outline is star-shaped about it (its radius never reaches zero).
-			const int32 Base = Points.Num();
-			Points.Add(FVector2D(B.AtX, B.AtY));
-			Colors.Add(Fill);
-			const int32 N = static_cast<int32>(B.Xs.size());
-			for (int32 I = 0; I < N; ++I)
-			{
-				Points.Add(FVector2D(B.Xs[I], B.Ys[I]));
-				Colors.Add(Fill);
-			}
-			for (int32 I = 0; I < N; ++I)
-			{
-				Tris.Append({ Base, Base + 1 + I, Base + 1 + (I + 1) % N });
-			}
-			if (!B.bPuddle)
-			{
-				continue;
-			}
-			// The rim: draw_polyline over the closed outline, a strip whose sides follow each point's averaged normal.
-			const FColor Rim = ToColor(Tones->Detail, Byte(Pc::Backdrop::RimAlpha));
-			const int32 RimBase = Points.Num();
-			for (int32 I = 0; I < N; ++I)
-			{
-				const FVector2D P(B.Xs[I], B.Ys[I]);
-				const FVector2D Prev(B.Xs[(I + N - 1) % N], B.Ys[(I + N - 1) % N]);
-				const FVector2D Next(B.Xs[(I + 1) % N], B.Ys[(I + 1) % N]);
-				const FVector2D A = (P - Prev).GetSafeNormal(), C = (Next - P).GetSafeNormal();
-				const FVector2D Normal = (FVector2D(-A.Y, A.X) + FVector2D(-C.Y, C.X)).GetSafeNormal();
-				const FVector2D Half = Normal * (Pc::Backdrop::PuddleRimPx * 0.5);
-				Points.Add(P - Half);
-				Points.Add(P + Half);
-				Colors.Add(Rim);
-				Colors.Add(Rim);
-			}
-			for (int32 I = 0; I < N; ++I)
-			{
-				const int32 A0 = RimBase + 2 * I, A1 = A0 + 1, B0 = RimBase + 2 * ((I + 1) % N), B1 = B0 + 1;
-				Tris.Append({ A0, B0, A1, A1, B0, B1 });
-			}
-		}
-		Out.SetBackdropFill(Points, Colors, Tris, BackdropFillMaterial);
+		Out.SetBackdropFill(TArray<FVector2D>(), TArray<FColor>(), TArray<int32>(), BackdropFillMaterial);
 	}
 	if (Out.GetFloorTexture())
 	{
-		Out.AddFloor(LogicalWidth, LogicalHeight, 512.0 * Pc::Backdrop::TileScale);
+		// Fitted to cover the view (the picture is 16:9: a 16:10 view shows less of its sides); the moving parts follow it.
+		const FVector3d Fit = Out.AddFloorPicture(LogicalWidth, LogicalHeight, FPawAmbient::PictureW, FPawAmbient::PictureH);
+		AmbientAt.Scale = Fit.X * (FPawAmbient::PictureW / FPawAmbient::ConceptW);
+		AmbientAt.X = Fit.Y;
+		AmbientAt.Y = Fit.Z;
 	}
 	else
 	{
 		Out.Add(EPawLayer::Floor, LogicalWidth * 0.5, LogicalHeight * 0.5, LogicalWidth, LogicalHeight, Paper);
-	}
-	for (int32 I = 0; I < static_cast<int32>(Backdrop.Props.size()); ++I)
-	{
-		const Pc::PcBackdropProp& P = Backdrop.Props[static_cast<size_t>(I)];
-		const double W = FMath::Abs(P.W);
-		FPawSprite S;
-		S.Cell = BackdropCells.IsValidIndex(I) ? BackdropCells[I] : INDEX_NONE;
-		S.X = P.X + W * 0.5; // a mirrored Rect2 keeps its footprint: the same place, the texture read right to left
-		S.Y = P.Y + P.H * 0.5;
-		S.Width = W;
-		S.Height = P.H;
-		S.bFlipX = P.W < 0.0;
-		S.Order = I;
-		Out.AddSprite(EPawLayer::Props, S);
 	}
 }
 

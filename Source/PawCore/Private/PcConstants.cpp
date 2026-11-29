@@ -23,6 +23,9 @@ namespace Pc
 		const FieldRef Fields[] = {
 			L("boss_realms", &C::BossRealms),
 			I("auto_pick_free", &C::AutoPickFree),
+			I("kitten_speed_capped", &C::KittenSpeedCapped),
+			I("boss_summon_free", &C::BossSummonFree),
+			D("boss_hit_radius_px", &C::BossHitRadiusPx),
 			L("retired_branches", &C::RetiredBranches),
 			I("evolution_stage_count", &C::EvolutionStageCount),
 			I("max_wave", &C::MaxWave),
@@ -59,6 +62,8 @@ namespace Pc
 			D("gridlock_reach_px", &C::GridlockReachPx),
 			D("echo_drop_sec", &C::EchoDropSec),
 			D("edge_burn_band_px", &C::EdgeBurnBandPx),
+			I("edge_burn_outward", &C::EdgeBurnOutward),
+			D("afterburn_sec", &C::AfterburnSec),
 			D("aura_pulse_interval_sec", &C::AuraPulseIntervalSec),
 			D("prism_shards_per_detonation", &C::PrismShardsPerDetonation),
 			D("pounce_crater_lifetime_sec", &C::PounceCraterLifetimeSec),

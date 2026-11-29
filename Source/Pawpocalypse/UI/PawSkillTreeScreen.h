@@ -5,7 +5,9 @@
 // PawCore's (PcTreeLayout, PcTreeText); this draws them.
 //
 // TWO MODES (designer 2026-08-20): BROWSE (T / pad Y from the HUD) is read-only, closed by a corner X or Back; the SPEND step
-// (after a Reawaken) is the only time Stardust is spent: nodes buy on press, the close button is a big Continue, and leaving
+// (after a Reawaken) is the only time Stardust is spent: nodes buy on a one-second HOLD (designer 2026-11-27, D39: the node
+// shakes harder as the hold goes on and hops, the view zooms in on it, its outline fills with a rainbow; letting go cancels;
+// the purchase throws a gold burst), the close button is a big Continue, and leaving
 // always asks (designer 2026-10-01), in the confirm dialog on the Modal stack since P4.7 (playtest 2026-11-26, note 27: a
 // real Leave / Stay question, not "press again"): "You still have Stardust to spend." or "Start the next run?". Leaving the
 // spend step calls OnSpendingFinished (the HUD travels to the starting biome).
@@ -81,6 +83,58 @@ protected:
 		int32 Layer, const FWidgetStyle& Style, bool bParentEnabled) const override;
 };
 
+// The purchase's gold burst (designer 2026-11-27, D39: "a slight vfx particle going pling gold"), painted in canvas space
+// OVER the nodes (the links layer is under them): a gold ring opening from the node's edge, and sparkles thrown out from it
+// that turn, fall a little, shrink and fade. The effects setting off: a gold glow that fades where it is, nothing flies.
+// The tree steps it (its clock is the tree's); it never takes input.
+UCLASS()
+class PAWPOCALYPSE_API UPawTreeSparks : public UUserWidget
+{
+	GENERATED_BODY()
+
+public:
+	struct FSpark
+	{
+		FVector2D At = FVector2D::ZeroVector;
+		FVector2D Velocity = FVector2D::ZeroVector; // canvas px a second
+		double Age = 0.0, Life = 0.6;
+		double Radius = 8.0;     // a star's points, a dot's radius
+		double Angle = 0.0, Spin = 0.0; // radians, radians a second
+		bool bStar = true;       // a four-pointed star, else a dot
+		int32 Tone = 0;          // 0 gold, 1 pale gold, 2 white
+		double Scale = 1.0;      // zoomed out, the burst grows against the tree (it keeps its size on screen)
+	};
+	struct FFlash
+	{
+		FVector2D At = FVector2D::ZeroVector;
+		double Box = 84.0;       // the node's box (its size)
+		double Age = 0.0;
+		bool bOpens = true;      // a ring opening (effects on), else a glow fading in place
+		double Scale = 1.0;
+	};
+	static constexpr double FlashSec = 0.38;
+
+	// A purchase at At (canvas px) on a node Box px across. bEffects: the effects setting. Scale: how much bigger than its
+	// size at zoom 1 it is drawn (zoomed out, it keeps its size on screen: 1 / the view's zoom, never under 1).
+	void Burst(const FVector2D& At, double Box, bool bEffects, double Scale = 1.0);
+	void Step(double Dt);
+	const TArray<FSpark>& GetSparks() const { return Sparks; }
+	const TArray<FFlash>& GetFlashes() const { return Flashes; }
+	bool IsIdle() const { return Sparks.Num() == 0 && Flashes.Num() == 0; }
+	int32 GetBursts() const { return Bursts; }
+	int32 GetPaints() const { return Paints; } // paints that drew something (tests)
+
+protected:
+	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Culling, FSlateWindowElementList& Out,
+		int32 LayerId, const FWidgetStyle& InStyle, bool bParentEnabled) const override;
+
+private:
+	TArray<FSpark> Sparks;
+	TArray<FFlash> Flashes;
+	int32 Bursts = 0;
+	mutable int32 Paints = 0;
+};
+
 UCLASS()
 class PAWPOCALYPSE_API UPawTreeNodeStyle : public UCommonButtonStyle
 {
@@ -111,6 +165,15 @@ public:
 	// The shape's outline at Size (a square's side, a circle's diameter; a diamond reaches 0.66 x Size from its centre: the
 	// concept's), not closed.
 	static TArray<FVector2D> ShapePath(EPawNodeShape Shape, const FVector2D& Centre, double Size);
+	// The same outline from the top centre, clockwise, back to the top centre (closed): the hold's rainbow runs along it.
+	static TArray<FVector2D> OutlineFromTop(EPawNodeShape Shape, const FVector2D& Centre, double Size);
+	// The first Fraction of a path by its length (the hold's rainbow so far); OutS: each point's share of the whole length.
+	static TArray<FVector2D> PathPart(const TArray<FVector2D>& Path, double Fraction, TArray<double>* OutS = nullptr);
+	// The hold to buy (D39): the share of the outline filled with the rainbow (0: none), the rainbow's turn (0..1), its
+	// width in canvas px. The node sets it every frame of a hold and while a let-go hold drains.
+	void SetHold(double Progress, double Phase, double Width);
+	double GetHoldProgress() const { return HoldProgress; }
+	int32 GetRingPaints() const { return RingPaints; } // paints that drew the rainbow (tests)
 
 protected:
 	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Culling, FSlateWindowElementList& Out,
@@ -123,6 +186,8 @@ private:
 	FLinearColor Rim = FLinearColor::Transparent;
 	bool bReadyRing = false;
 	mutable int32 Paints = 0;
+	double HoldProgress = 0.0, HoldPhase = 0.0, HoldWidth = 7.0;
+	mutable int32 RingPaints = 0;
 };
 
 // What a node wears (the screen's RefreshAll decides it from PawCore's state and reveal).
@@ -166,6 +231,14 @@ public:
 	const UPawHexPlate* GetPlate() const { return Plate; }
 	bool IsFrameClear() const;
 	bool IsShining() const { return Look.bShine; }
+	// The hold to buy's rainbow on this node's outline (D39; the screen sets it every frame of a hold).
+	void SetHold(double Progress, double Phase, double Width)
+	{
+		if (Plate)
+		{
+			Plate->SetHold(Progress, Phase, Width);
+		}
+	}
 
 	FString BranchId;
 	// The screen this node tells when focus enters it (review CR9: the selection follows focus by this event, not by asking
@@ -216,14 +289,41 @@ public:
 
 	// Set before the screen is activated (it reads it on activation): browse, or the spend step.
 	void SetSpendMode(bool bSpend) { bSpendMode = bSpend; }
+	// A node's centre in this screen's space (the tooltip's place; P4.4: the tutorial's paw).
+	FVector2D NodeOnScreen(const FString& Id) const;
 	bool IsSpendMode() const { return bSpendMode; }
 	// Leaving the spend step (never a browse): the HUD's travel to the starting biome.
 	TFunction<void()> OnSpendingFinished;
 
 	// Every node's look, the links, the Stardust line, the close button (the purchase and the open call it).
 	void RefreshAll();
-	// A node pressed: in the spend step, one level (PcTree's rule); a browse never buys. True when bought.
+	// The purchase itself: in the spend step, one level (PcTree's rule); a browse never buys. True when bought. The player's
+	// press does not call it at once: a node is HELD to buy (below); the drivers and the tests call it directly.
 	bool PressNode(const FString& Id);
+
+	// HOLD TO BUY (designer 2026-11-27, D39): "when you hold in a skill you want to buy it starts shaking and the camera zooms
+	// in and there is a 1 second hold period for the upgrade to be bought. If you stop holding the upgrade buy is canceled."
+	// A node's press (mouse, Enter / Space, pad A: the button's own press and release) starts a HoldSec hold on a node that
+	// can be bought now; nothing starts on one that cannot. While it lasts, the node shakes harder as it goes and hops, swells
+	// a little, the view zooms in on it (HoldZoomMax at the end, about the node, so it stays under the cursor) and its outline
+	// fills with a turning rainbow from the top, clockwise. At HoldSec the level is bought (PressNode) and a gold burst goes
+	// off (UPawTreeSparks); letting go before that buys nothing (the rainbow drains back, the view eases out). One level a
+	// press: held on after the purchase, nothing more is bought until it is let go and pressed again. The effects setting off:
+	// no shake, hop, swell or zoom; the rainbow, the purchase and a gold glow stay.
+	static constexpr double HoldSec = 1.0;
+	static constexpr double HoldZoomMax = 0.22; // the view's zoom at the end of a hold, on top of the player's (+22 %)
+	bool BeginHold(const FString& Id);  // a node's press; false when it cannot be bought now (no hold starts)
+	void EndHold(const FString& Id);    // its release: a hold not yet done is cancelled
+	void StepHold(double Dt);           // NativeTick's step (public: the tests drive it)
+	bool IsHolding() const { return !HoldId.IsEmpty() && !bHoldDone; }
+	FString GetHoldId() const { return HoldId; }
+	double GetHoldProgress() const { return IsHolding() ? FMath::Clamp(HoldT / HoldSec, 0.0, 1.0) : 0.0; }
+	double GetHoldZoom() const { return 1.0 + HoldZoomMax * HoldZoomNow; }
+	double GetViewZoom() const { return Zoom * GetHoldZoom(); } // what the canvas wears: the player's zoom and the hold's
+	FVector2D GetHoldShake() const { return HoldOffset; }      // the held node's offset this frame (canvas px; sized on screen)
+	double GetHoldTilt() const { return HoldTiltDeg; }         // and its tilt (degrees)
+	double GetHoldSwell() const { return HoldSwell; }
+	const UPawTreeSparks* GetSparks() const { return SparksLayer; }
 	// The close button or Back: the spend step asks (the confirm dialog), a browse leaves.
 	void PressClose();
 	// The Modal stack the leave question opens on (the HUD hands it over). Without one the spend step leaves at once.
@@ -276,6 +376,7 @@ public:
 	TArray<FText> GetTipLines() const;
 	FString GetLegend() const;
 	FText GetTipTitle() const;
+	class UPawTooltip* GetTreeTooltip() const { return TreeTooltip; }
 	const UPawTreeLinks* GetLinks() const { return LinksLayer; }
 	UPawTreeSky* GetSky() const { return TreeSky; } // skill_tree_sky.gd (phase 6 slice 5d)
 	// The Unicorn's arrival (unicorn_ceremony.gd, phase 6 slice 6a): played by buying the Unicorn; while it plays the tree
@@ -312,10 +413,27 @@ private:
 	void LeaveNow();
 	void OnNodeFocused(const FString& Id);
 	FVector2D ContentSize() const;
-	FVector2D NodeOnScreen(const FString& Id) const;
 	UPawRealmSubsystem* Realm() const;
 	UPawGameSubsystem* Game() const;
 	bool CanTakeFocus() const;
+	// Hold to buy (D39).
+	bool CanHold(const FString& Id) const;
+	void CancelHold();                   // the hold stops; its rainbow drains
+	void SetNodeHoldLook(const FString& Id, bool bOn); // the held node's shake, hop and swell over the juice's motion (or back)
+	void ViewTransform(FVector2D& OutPan, double& OutZoom) const; // the canvas's: the player's pan and zoom, the hold's zoom on top
+	FString HoldId;            // the node held (kept after its purchase until it is let go: bHoldDone)
+	double HoldT = 0.0;
+	bool bHoldDone = false;
+	double ShakePhase = 0.0, HopPhase = 0.0;
+	FVector2D HoldOffset = FVector2D::ZeroVector;
+	double HoldTiltDeg = 0.0, HoldSwell = 1.0;
+	double HoldZoomNow = 0.0;  // 0..1: the hold's zoom share, easing back after
+	FString HoldZoomOn;        // the node the view zooms on (kept while it eases back)
+	FString DrainId;           // a let-go hold's rainbow, draining back
+	double DrainP = 0.0;
+	double RingPhase = 0.0;    // the hold's rainbow turning
+	UPROPERTY()
+	TObjectPtr<UPawTreeSparks> SparksLayer;
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UCanvasPanel> Canvas;
@@ -344,12 +462,10 @@ private:
 	FPawJuice Juice; // hover pops, the READY nodes' lean, the purchase punch (skill_tree_ui.gd)
 	TWeakObjectPtr<class UCommonActivatableWidgetStack> ModalStack;
 	TWeakObjectPtr<class UPawConfirmDialog> LeaveDialog;
+	// P4.1 / C1 (playtest note 15): the shared tooltip card (WBP_Tooltip), placed absolutely over the board. The first try's
+	// eight-line panel (TipPanel, TipTitle, the TipPrompt lines) is gone from the code layout and the asset.
 	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UBorder> TipPanel;
-	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UTextBlock> TipTitle;
-	UPROPERTY()
-	TArray<TObjectPtr<UPawPromptText>> TipLines;
+	TObjectPtr<class UPawTooltip> TreeTooltip;
 	UPROPERTY()
 	TObjectPtr<class UCanvasPanelSlot> TipSlot;
 	UPROPERTY(meta = (BindWidgetOptional))
@@ -367,6 +483,7 @@ private:
 	bool bTipDocked = false;
 	// What the tooltip's lines were last built from (review CR9).
 	FString TipBuiltFor;
+	FString TipBuiltCulture; // a language switch rebuilds the card (its words are the language's)
 	Pc::PcTreeTip TipBuilt;
 	bool bTipBuilt = false;
 	int32 TipBuilds = 0;

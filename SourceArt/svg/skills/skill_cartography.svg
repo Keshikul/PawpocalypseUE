@@ -1,11 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="64" height="64">
-<g stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round">
-<rect x="3.0" y="14.9" width="122.0" height="98.1" rx="8.5" fill="#2A2131" stroke="none"/>
-<rect x="6.7" y="18.6" width="114.6" height="90.7" rx="4.8" fill="#F8F1DE" stroke="none"/>
-<polyline points="35.4,18.6 35.4,109.4" fill="none" stroke="#CBC3B8" stroke-width="3.6"/>
-<polyline points="92.6,18.6 92.6,109.4" fill="none" stroke="#CBC3B8" stroke-width="3.6"/>
-<polyline points="18.6,95.0 44.9,64.0 80.7,80.7 109.4,35.4" fill="none" stroke="#C4564E" stroke-width="6.0"/>
-<ellipse cx="109.4" cy="33.0" rx="12.1" ry="12.1" fill="#2A2131" stroke="none"/>
-<ellipse cx="109.4" cy="33.0" rx="8.4" ry="8.4" fill="#C4564E" stroke="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" data-look="sticker" data-rim="0.000" data-ink="7.104">
+<g stroke-linejoin="round" stroke-linecap="round">
+<polygon points="17.55,31.21 47.61,20.28 80.39,31.21 110.45,20.28 110.45,96.79 80.39,107.72 47.61,96.79 17.55,107.72" fill="#FFF8EB" stroke="#2A2131" stroke-width="7.10"/>
+<polyline points="47.61,20.28 47.61,96.79" fill="none" stroke="#2A2131" stroke-width="4.37"/>
+<polyline points="80.39,31.21 80.39,107.72" fill="none" stroke="#2A2131" stroke-width="4.37"/>
+<ellipse cx="31.21" cy="88.59" rx="4.37" ry="4.37" fill="#2A2131" stroke="none"/>
+<ellipse cx="42.14" cy="77.66" rx="4.37" ry="4.37" fill="#2A2131" stroke="none"/>
+<ellipse cx="55.80" cy="72.20" rx="4.37" ry="4.37" fill="#2A2131" stroke="none"/>
+<polygon points="68.64,70.72 68.49,64.46 69.36,58.79 71.16,53.73 73.82,49.33 77.25,45.62 81.37,42.63 86.09,40.40 91.34,38.96 97.03,38.34 103.07,38.59 102.66,44.57 101.47,50.08 99.54,55.07 96.90,59.48 93.60,63.26 89.69,66.35 85.19,68.70 80.16,70.24 74.63,70.94" fill="#5DB33D" stroke="#2A2131" stroke-width="7.10"/>
+<polyline points="72.09,67.28 96.19,45.48" fill="none" stroke="#2A2131" stroke-width="2.30"/>
 </g>
 </svg>

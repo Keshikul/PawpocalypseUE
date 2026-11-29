@@ -7,7 +7,9 @@
 #include "ThirdParty/doctest/doctest.h"
 #include "PcCsv.h"
 #include "PcData.h"
+#include "PcRecordedData.h"
 #include "PcFieldRules.h"
+#include "PcStats.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -110,7 +112,7 @@ namespace
 		FieldRulesResult R;
 		std::string Text;
 		REQUIRE_MESSAGE(Pc::ReadTextFile(Path, Text), "missing " << Path);
-		const Pc::PcGameData& D = Game();
+		const Pc::PcGameData& D = PcTest::RecordedData(); // D33: the numbers the rows were recorded on (PcRecordedData.h)
 		std::istringstream In(Text);
 		std::string Line;
 		std::vector<std::string> Header;
@@ -261,6 +263,73 @@ TEST_CASE("PcFieldRules matches Godot: field getters, spawn cadence, pool pick, 
 		CHECK(R.Paths.count(Path) == 1);
 		CHECK(R.Paths.at(Path) >= 3);
 	}
+}
+
+TEST_CASE("D33 E1: the roster ladder (one common, the next biome's common rare, the signature rarer, fliers and gristles join)")
+{
+	// Playtest 2026-11-26, notes 9 and 18 ("mice should be almost all of the enemies", "next level the rare one become
+	// common"); proposal r7 of docs/ECONOMY-REVIEW-2026-11-27.md, built (D33).
+	const Pc::PcGameData& D = Game();
+	REQUIRE(D.Tiers.size() == 12);
+	const Pc::PcTier& Backyard = D.Tiers[0];
+	CHECK(Backyard.SpawnRatePerMin == 60.0);
+	CHECK(Backyard.SpawnPool == std::vector<std::string>{ "backyard_mouse", "alley_mouse", "backyard_moth", "backyard_gristle" });
+	// The share of each kind at a spawn scale s, by rolling the whole 0..1 range.
+	auto Shares = [&](const Pc::PcTier& T, double S)
+	{
+		std::map<std::string, double> Out;
+		const int N = 20000;
+		for (int I = 0; I < N; ++I)
+		{
+			const Pc::PcEnemy* E = Pc::PickEnemy(D, T, (I + 0.5) / N, 1.0, S);
+			REQUIRE(E);
+			Out[E->Id] += 1.0 / N;
+		}
+		return Out;
+	};
+	// A new game: mice almost all, the Alley's vole the rare, the moth rarer, no gristle yet.
+	auto New = Shares(Backyard, 1.0);
+	CHECK(New["backyard_mouse"] == doctest::Approx(0.88).epsilon(0.002));
+	CHECK(New["alley_mouse"] == doctest::Approx(0.08).epsilon(0.01));
+	CHECK(New["backyard_moth"] == doctest::Approx(0.04).epsilon(0.01));
+	CHECK(New.count("backyard_gristle") == 0);
+	// The rarer kinds' share increases with the spawn scale; the gristle joins at 4.
+	auto Two = Shares(Backyard, 2.0);
+	CHECK(Two["alley_mouse"] > New["alley_mouse"]);
+	CHECK(Two["backyard_moth"] > New["backyard_moth"]);
+	CHECK(Two.count("backyard_gristle") == 0);
+	auto Four = Shares(Backyard, 4.0);
+	CHECK(Four["backyard_gristle"] > 0.0);
+	CHECK(Four["backyard_mouse"] < Two["backyard_mouse"]);
+	CHECK(Pc::TotalSpawnWeight(D, Backyard, 1.0, 4.0) == doctest::Approx(88.0 + 8.0 * std::pow(4.0, 0.6) + 4.0 * std::pow(4.0, 0.8)
+		+ 1.5 * std::pow(4.0, 0.7)));
+	// The Alley's flier joins at 2, not before.
+	const Pc::PcTier& Alley = D.Tiers[1];
+	CHECK(Shares(Alley, 1.9).count("alley_flying_mouse") == 0);
+	CHECK(Shares(Alley, 2.0)["alley_flying_mouse"] > 0.0);
+	// The chain: each biome's rare is the next biome's common; the last biome's rare is its own signature.
+	for (size_t I = 0; I + 1 < D.Tiers.size(); ++I)
+	{
+		CAPTURE(D.Tiers[I].Id);
+		REQUIRE(D.Tiers[I].SpawnPool.size() >= 3);
+		CHECK(D.Tiers[I].SpawnPool[1] == D.Tiers[I + 1].SpawnPool[0]);
+		const Pc::PcEnemy* Sig = D.FindEnemy(D.Tiers[I].SpawnPool[2]);
+		REQUIRE(Sig);
+		CHECK(Sig->bIsSignature);
+	}
+	const Pc::PcEnemy* LastRare = D.FindEnemy(D.Tiers.back().SpawnPool[1]);
+	REQUIRE(LastRare);
+	CHECK(LastRare->bIsSignature);
+	// The scale is the Spawn Rate upgrade alone: the tree's Swarm and the passing Infestation do not move the mix.
+	Pc::PcProgress P;
+	CHECK(Pc::RosterScale(D, P) == 1.0);
+	P.UpgradeLevels["spawn_rate"] = 2;
+	CHECK(Pc::RosterScale(D, P) == doctest::Approx(1.4 * 1.4));
+	const double Before = Pc::RosterScale(D, P);
+	P.BranchLevels["swarm"] = 3;
+	P.InfestationBonus = 0.5;
+	CHECK(Pc::RosterScale(D, P) == Before);
+	CHECK(Pc::SpawnRateMultiplier(D, P) > Before);
 }
 
 TEST_CASE("Long: PcFieldRules matches all 3,000 Godot field-rules rows" * doctest::test_suite("long") * doctest::skip())

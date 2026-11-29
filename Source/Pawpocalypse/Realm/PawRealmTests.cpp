@@ -34,6 +34,7 @@
 #include "Audio/PawAudioSubsystem.h"
 #include "Engine/Texture2D.h"
 #include "PcBackdrop.h"
+#include "Realm/PawAmbient.h"
 #include "Math/RandomStream.h"
 #include "Misc/AutomationTest.h"
 #include "PcCheats.h"
@@ -723,30 +724,29 @@ bool FPawRealmViewTest::RunTest(const FString& Parameters)
 		TestTrue(FString::Printf(TEXT("travel with the redraw: worst %.3f ms < %.0f ms"), WorstTravel, TravelBudgetMs), WorstTravel < TravelBudgetMs);
 		// The backdrop's props share the sprite components, and each biome has its own count: the pool may grow, never shrink.
 		TestTrue(TEXT("the pool is never shrunk"), R->PoolSize(EPawLayer::Bodies) >= Pool);
-		// Every biome travelled to wore its own backdrop: the floor, the props PcBackdrop laid out, each with its art.
+		// Every biome travelled to wears its own picture and moves (2026-11-27, the realm concepts): T_backdrop_<tier> drawn once
+		// over the view, its moving parts (FPawAmbient) with every drawing found in the atlas, nothing of the first try's
+		// patches and puddles left.
 		for (int32 I = 0; I < static_cast<int32>(D.Tiers.size()); ++I)
 		{
 			Realm->Travel(I);
 			View->RunFrame(0.0);
 			const FString Tier = UTF8_TO_TCHAR(D.Tiers[static_cast<size_t>(I)].Id.c_str());
-			const Pc::PcBackdropLayout& B = View->GetBackdrop();
-			TestEqual(FString::Printf(TEXT("%s: the layout is this biome's"), *Tier), FString(UTF8_TO_TCHAR(B.Id.c_str())), Tier);
-			TestTrue(FString::Printf(TEXT("%s: its floor texture"), *Tier),
+			TestTrue(FString::Printf(TEXT("%s: its picture"), *Tier),
 				R->GetFloorTexture() && R->GetFloorTexture()->GetName() == TEXT("T_backdrop_") + Tier);
-			TestEqual(FString::Printf(TEXT("%s: every prop drawn"), *Tier), R->DrawnCount(EPawLayer::Props), static_cast<int32>(B.Props.size()));
-			TestTrue(FString::Printf(TEXT("%s: props laid out"), *Tier), B.Props.size() > 4);
-			int32 PropsArtless = 0;
+			TestEqual(FString::Printf(TEXT("%s: one floor, the picture"), *Tier), R->DrawnCount(EPawLayer::Floor), 1);
+			TestEqual(FString::Printf(TEXT("%s: its moving parts"), *Tier), View->AmbientRealm(), FPawAmbient::RealmOf(D.Tiers[static_cast<size_t>(I)].Id));
+			TestTrue(FString::Printf(TEXT("%s: a realm of the twelve"), *Tier), View->AmbientRealm() >= 1 && View->AmbientRealm() <= 12);
+			TestEqual(FString::Printf(TEXT("%s: every moving drawing has its art"), *Tier), View->GetAmbient().MissingCells(), 0);
+			TestTrue(FString::Printf(TEXT("%s: something moves"), *Tier),
+				R->FxTriangles(EPawFxBand::Backdrop) + R->FxTriangles(EPawFxBand::Ground) > 0);
+			TestEqual(FString::Printf(TEXT("%s: no first-try patch or puddle"), *Tier), R->BackdropFillTriangles(), 0);
+			int32 FloorArtless = 0;
 			for (const FPawSprite& S : R->LastSprites(EPawLayer::Props))
 			{
-				PropsArtless += Atlas->Cells.IsValidIndex(S.Cell) ? 0 : 1;
+				FloorArtless += Atlas->Cells.IsValidIndex(S.Cell) ? 0 : 1;
 			}
-			TestEqual(FString::Printf(TEXT("%s: every prop has its art"), *Tier), PropsArtless, 0);
-			int32 Want = 0;
-			for (const Pc::PcBackdropBlob& Blob : B.Blobs)
-			{
-				Want += static_cast<int32>(Blob.Xs.size()) * (Blob.bPuddle ? 3 : 1);
-			}
-			TestEqual(FString::Printf(TEXT("%s: the patches and puddles meshed"), *Tier), R->BackdropFillTriangles(), Want);
+			TestEqual(FString::Printf(TEXT("%s: every drawing on the floor has its art"), *Tier), FloorArtless, 0);
 		}
 		const int32 Builds = View->BackdropBuilds();
 		View->RunFrame(0.0);
@@ -758,7 +758,7 @@ bool FPawRealmViewTest::RunTest(const FString& Parameters)
 		// before their first effect (two of them have drawn nothing in this test).
 		{
 			const TArray<UPrimitiveComponent*> Meshes = R->FillMeshesForTest();
-			TestEqual(TEXT("the backdrop's mesh and the three effects bands"), Meshes.Num(), 4);
+			TestEqual(TEXT("the backdrop's mesh and the four effects bands"), Meshes.Num(), 5);
 			for (UPrimitiveComponent* Mesh : Meshes)
 			{
 				FMaterialInterfacePSOPrecacheParamsList List;

@@ -1,10 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="64" height="64">
-<g stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round">
-<rect x="3.0" y="8.7" width="122.0" height="110.7" rx="18.5" fill="#2A2131" stroke="none"/>
-<rect x="7.4" y="13.0" width="113.2" height="101.9" rx="14.2" fill="#9BA2AD" stroke="none"/>
-<rect x="20.1" y="25.8" width="87.7" height="76.4" rx="9.9" fill="#ACB1B8" stroke="none"/>
-<polyline points="30.0,27.2 81.0,95.1" fill="none" stroke="#62626F" stroke-width="12.7"/>
-<polyline points="75.3,35.7 100.8,75.3" fill="none" stroke="#62626F" stroke-width="8.5"/>
-<polygon points="95.1,13.0 120.6,13.0 120.6,41.4" fill="#555260" stroke="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" data-look="sticker" data-rim="0.000" data-ink="6.168">
+<g stroke-linejoin="round" stroke-linecap="round">
+<polygon points="17.08,44.56 45.71,38.57 41.55,50.94 50.61,59.49 42.34,70.48 51.39,79.03 46.97,89.47 54.37,100.22 25.21,102.35" fill="#F2545B" stroke="#2A2131" stroke-width="6.17"/>
+<polygon points="68.53,40.60 97.04,47.08 87.91,104.72 58.79,102.08 54.85,89.64 62.14,80.95 55.97,70.12 67.10,62.04 60.94,51.21" fill="#F2545B" stroke="#2A2131" stroke-width="6.17"/>
+<polygon points="57.82,65.50 63.66,61.61 63.66,71.34" fill="#F2545B" stroke="#2A2131" stroke-width="3.80"/>
+<polygon points="89.59,58.58 89.59,42.40 81.50,42.40 96.21,23.28 110.92,42.40 102.83,42.40 102.83,58.58" fill="#6BD48C" stroke="#2A2131" stroke-width="6.17"/>
 </g>
 </svg>

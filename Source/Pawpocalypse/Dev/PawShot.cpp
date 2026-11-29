@@ -20,7 +20,10 @@
 //   paw.Cat <x> <y>          put the cat at field pixel (x, y), the stick claiming the cursor so the OS pointer does not move it
 //   paw.Boss                 bring the biome's boss out now (as the bait does; the look tours, phase 6)
 //   paw.Travel <n>           travel to biome n (1-based, tier_n), as the Realms page does (the backdrop tours, phase 6)
-//   paw.Buy <branch>         in the spend step, press a node as a click does (the Unicorn's ceremony tour, phase 6)
+//   paw.Buy <branch>         in the spend step, buy a node's next level at once (the Unicorn's ceremony tour, phase 6)
+//   paw.Hold [branch]        in the spend step, press and HOLD a node (D39: hold to buy), the selected one by default; it
+//                            is never let go (the hold buys at its second, once): shots of the shake, the rainbow, the burst;
+//                            the next step follows at once (paw.Wait n, then paw.Shot: n frames into the hold)
 //   paw.FontSheet <culture>  the font check (restyle R2): the culture made current, and over the screen the lines of
 //                            Saved/PawShots/fontsheet_<culture>.txt (UTF-8) in F_Paw, bone on plum: the first in Black, the rest
 //                            in the text weight; `paw.FontSheet off` takes it away (tools/screen_tour.py --set fonts)
@@ -122,6 +125,7 @@ namespace
 		Travel,
 		Fx,
 		Buy,
+		Hold,
 		FontSheet,
 		Do,
 		Clip,
@@ -709,6 +713,18 @@ namespace
 			}
 			return true;
 		}
+		if (Step.Kind == EStep::Hold)
+		{
+			UPawHudScreen* H = Hud();
+			UPawSkillTreeScreen* Tree = H ? H->GetSkillTree() : nullptr;
+			const FString Id = !Step.Press.IsEmpty() ? Step.Press : (Tree ? Tree->LastSelected() : FString());
+			if (!Tree || !Tree->BeginHold(Id))
+			{
+				UE_LOG(LogPaw, Warning, TEXT("paw.Hold %s: no hold"), *Id);
+			}
+			GFramesLeft = 0; // no beat after it: a paw.Wait next times the shot into the hold's second
+			return true;
+		}
 		if (Step.Kind == EStep::Tree)
 		{
 			if (UPawHudScreen* H = Hud(); !H || !H->OpenSkillTree(Step.bSpend))
@@ -1056,6 +1072,16 @@ namespace
 			Step.bShot = false;
 			Step.Kind = EStep::Buy;
 			Step.Press = Args.Num() > 0 ? Args[0] : FString(TEXT("unlock_unicorn"));
+			Queue(Step);
+		}));
+
+	FAutoConsoleCommand HoldCommand(TEXT("paw.Hold"), TEXT("paw.Hold [branch]: press and hold a node of the spend step's tree, the selected one by default (queued with paw.Shot)."),
+		FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+		{
+			FStep Step;
+			Step.bShot = false;
+			Step.Kind = EStep::Hold;
+			Step.Press = Args.Num() > 0 ? Args[0] : FString();
 			Queue(Step);
 		}));
 

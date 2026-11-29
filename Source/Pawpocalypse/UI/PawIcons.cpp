@@ -209,6 +209,9 @@ namespace PawUi
 	}
 
 	FString AchievementIconName(const FString& AchievementId) { return TEXT("achievement_") + AchievementId; }
+
+	// D35 (C5): a boss's round portrait (tools/art/boss_portraits.py), the Summon button's icon.
+	FString BossIconName(const FString& BossId) { return TEXT("ui_icon_boss_") + BossId; }
 }
 
 bool UPawIconText::Initialize()

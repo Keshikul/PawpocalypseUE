@@ -1920,9 +1920,17 @@ def hat_daredevil():
 
 def hat_engineer():
     """The engineer hat (hardhat; approved 2026-11-18)."""
-    E(-17, -74, 36, 6, c["gold"])
-    P("M-45 -75 C -45 -104, 11 -104, 11 -75 Z", c["gold"])
-    R(-21, -104, 8, 30, 4, mix(c["gold"], c["eye"], 0.45), NO)
+    P("M-45 -74 C -48 -97, -32 -105, -15 -105 C 3 -105, 14 -96, 13 -74 Z", c["gold"])
+    T("M-44 -77.5 C -28 -80, -2 -80, 12 -78", 3.4, mix(c["gold"], INK, 0.2), NO)
+    T("M-33.6 -85.4 C -32.8 -94, -26 -99.4, -15 -100.8", 3, mix(c["gold"], INK, 0.2), NO)
+    T("M-36 -86 C -35 -95, -28 -101, -16 -102.5", 4.4, mix(c["gold"], c["eye"], 0.5), NO)
+    T("M-22.6 -85.4 C -20.8 -93, -13.2 -97.8, -2.4 -98.8", 3, mix(c["gold"], INK, 0.2), NO)
+    T("M-25 -86 C -23 -94, -15 -99.5, -3 -100.5", 4.4, mix(c["gold"], c["eye"], 0.5), NO)
+    T("M-11.6 -85.4 C -8.8 -91, -1.4 -94.4, 6.6 -93.8", 3, mix(c["gold"], INK, 0.2), NO)
+    T("M-14 -86 C -11 -92, -3 -96, 6 -95.5", 4.4, mix(c["gold"], c["eye"], 0.5), NO)
+    R(1, -83, 6, 6, 1.6, c["gold"], {"lw": 1.6})
+    P("M-56 -69.5 C -48 -63.5, 8 -66, 17 -72.5 C 9 -78, -36 -79.5, -56 -69.5 Z", c["gold"])
+    T("M-51 -70.5 C -40 -74, -22 -75.5, -8 -75.5", 2.2, mix(c["gold"], c["eye"], 0.5), NO)
 
 
 def hat_magician():
@@ -1957,6 +1965,1792 @@ def cursor_paw_held():
     T("M7.7 -1 C 7.3 -9, 15.7 -9, 15.3 -1", 3, "INK")
     E(0, 7, 10.5, 8.5, c["catFur"])
     E(0, 8, 5.5, 4, c["pink"], NO)
+
+
+def skill_claws():
+    """The claws skill's picture (approved 2026-11-28)."""
+    with at(0, 0, 1.15, 0):
+        P("M-14 -14 C -3 -7, 1 5, -6 16 C -11 5, -15 -5, -14 -14 Z", c["plusRed"])
+        P("M-5 -17 C 6 -10, 10 2, 3 13 C -2 2, -6 -8, -5 -17 Z", c["plusRed"])
+        P("M4 -14 C 15 -7, 19 5, 12 16 C 7 5, 3 -5, 4 -14 Z", c["plusRed"])
+
+
+def skill_butchers_rhythm():
+    """The butchers rhythm skill's picture (approved 2026-11-28)."""
+    with at(-1, -6, 0.82, 0):
+        R(6, -4, 14, 7, 3.5, c["grip"])
+        P("M-16 -12 L8 -12 L8 8 L-10 8 C -14 8, -16 5, -16 1 Z", c["metal"])
+        C(-9, -5, 2.2, "INK")
+    C(-15, 13, 2, "INK")
+    C(-9, 13, 2, "INK")
+    C(-3, 13, 2, "INK")
+    with at(10, 11, 0.42, 0):
+        P("M0 -18 L3.44 -8.31 L12.73 -12.73 L8.31 -3.44 L18 0 L8.31 3.44 L12.73 12.73 L3.44 8.31 L0 18 L-3.44 8.31 L-12.73 12.73 L-8.31 3.44 L-18 0 L-8.31 -3.44 L-12.73 -12.73 L-3.44 -8.31 Z", c["rainbow0"])
+
+
+def skill_anvil_paw():
+    """The anvil paw skill's picture (approved 2026-11-28)."""
+    P("M-19 1 L15 1 L15 7 L6 7 L9 17 L-9 17 L-6 7 L-9 7 C -13 7, -17 5, -19 1 Z", c["metalDark"])
+    with at(-7, -9, 0.46, 0):
+        E(0, 7, 10.5, 8.5, c["catFur"])
+        C(-11.5, -4, 4.8, c["catFur"])
+        C(-4.5, -11, 4.8, c["catFur"])
+        C(4.5, -11, 4.8, c["catFur"])
+        C(11.5, -4, 4.8, c["catFur"])
+        E(0, 8, 5.5, 4, c["pink"], NO)
+    with at(7, -11, 0.46, 0):
+        E(0, 7, 10.5, 8.5, c["catFur"])
+        C(-11.5, -4, 4.8, c["catFur"])
+        C(-4.5, -11, 4.8, c["catFur"])
+        C(4.5, -11, 4.8, c["catFur"])
+        C(11.5, -4, 4.8, c["catFur"])
+        E(0, 8, 5.5, 4, c["pink"], NO)
+
+
+def skill_dent():
+    """The dent skill's picture (approved 2026-11-28)."""
+    with at(-4, 3, 0.82, 0):
+        with at(-3, 0, 1, -8):
+            P("M-15 -15 L0 -16 L0 -16 L-3 -10 L1 -5 L-4 0 L0 5 L-3 10 L0 16 L-15 15 Z", c["uiRedSoft"])
+        with at(4, 1, 1, 9):
+            P("M0 -16 L15 -15 L15 15 L0 16 L0 16 L-3 10 L0 5 L-4 0 L1 -5 L-3 -10 L0 -16 Z", c["uiRedSoft"])
+        P("M1 -2 L4 -4 L4 1 Z", c["uiRedSoft"], {"lw": 1.6})
+    with at(13, -9, 0.62, 0):
+        P("M-4.5 12 L-4.5 1 L-10 1 L0 -12 L10 1 L4.5 1 L4.5 12 Z", c["rainbow3"])
+
+
+def skill_hammerfall():
+    """The hammerfall skill's picture (approved 2026-11-28)."""
+    with at(-12, 12, 0.4, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(0, 12, 0.4, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(12, 12, 0.4, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(0, -8, 0.6, 0):
+        E(0, 7, 10.5, 8.5, c["catFur"])
+        C(-11.5, -4, 4.8, c["catFur"])
+        C(-4.5, -11, 4.8, c["catFur"])
+        C(4.5, -11, 4.8, c["catFur"])
+        C(11.5, -4, 4.8, c["catFur"])
+        E(0, 8, 5.5, 4, c["pink"], NO)
+    T("M-11 -1 L-15 2", 2.2, "INK")
+    T("M11 -1 L15 2", 2.2, "INK")
+
+
+def skill_crash_landing():
+    """The crash landing skill's picture (approved 2026-11-28)."""
+    E(0, 14, 17, 5.5, c["grip"])
+    E(0, 13.5, 10, 3, mix(c["grip"], INK, 0.4), NO)
+    P("M-13 4.7 C -8.5 9.2, -8.95 14.6, -13 14.6 C -17.05 14.6, -17.5 9.2, -13 4.7 Z", c["rainbow1"])
+    P("M-13 8.75 C -11.2 11, -11.2 13.7, -13 13.7 C -14.8 13.7, -14.8 11, -13 8.75 Z", c["rainbow2"], NO)
+    P("M13 4.7 C 17.5 9.2, 17.05 14.6, 13 14.6 C 8.95 14.6, 8.5 9.2, 13 4.7 Z", c["rainbow1"])
+    P("M13 8.75 C 14.8 11, 14.8 13.7, 13 13.7 C 11.2 13.7, 11.2 11, 13 8.75 Z", c["rainbow2"], NO)
+    with at(2, -3, 0.62, 20):
+        E(0, 7, 10.5, 8.5, c["catFur"])
+        C(-11.5, -4, 4.8, c["catFur"])
+        C(-4.5, -11, 4.8, c["catFur"])
+        C(4.5, -11, 4.8, c["catFur"])
+        C(11.5, -4, 4.8, c["catFur"])
+        E(0, 8, 5.5, 4, c["pink"], NO)
+    T("M-17 -17 L-11 -11", 2.4, "INK")
+    T("M-10 -20 L-5 -15", 2.4, "INK")
+
+
+def skill_momentum():
+    """The momentum skill's picture (approved 2026-11-28)."""
+    C(-7, 2, 12, c["uiPaper"])
+    T("M-7 2 L-7 -5.4399999999999995", 2.4, "INK")
+    T("M-7 2 L-1.5999999999999996 5", 2.4, "INK")
+    C(-7, 2, 1.8, "INK")
+    P("M5 -7 L13 2 L5 11 Z", c["rainbow3"])
+    P("M12 -7 L20 2 L12 11 Z", c["rainbow3"])
+
+
+def skill_nine_lives_insurance():
+    """The nine lives insurance skill's picture (approved 2026-11-28)."""
+    R(-13, -17, 26, 34, 3, c["uiPaper"])
+    T("M-8 -10 L8 -10", 2, "INK")
+    T("M-8 -5 L8 -5", 2, "INK")
+    T("M-8 0 L3 0", 2, "INK")
+    with at(5, 10, 0.42, 0):
+        E(0, 7, 10.5, 8.5, c["catFur"])
+        C(-11.5, -4, 4.8, c["catFur"])
+        C(-4.5, -11, 4.8, c["catFur"])
+        C(4.5, -11, 4.8, c["catFur"])
+        C(11.5, -4, 4.8, c["catFur"])
+        E(0, 8, 5.5, 4, c["pink"], NO)
+
+
+def skill_swarm_logic():
+    """The swarm logic skill's picture (approved 2026-11-28)."""
+    with at(-12, 4, 0.4, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(12, 4, 0.4, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(0, 0, 0.4, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(-6, 13, 0.4, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(6, 13, 0.4, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(0, -11, 0.55, 0):
+        P("M-14 -14 C -3 -7, 1 5, -6 16 C -11 5, -15 -5, -14 -14 Z", c["plusRed"])
+        P("M-5 -17 C 6 -10, 10 2, 3 13 C -2 2, -6 -8, -5 -17 Z", c["plusRed"])
+        P("M4 -14 C 15 -7, 19 5, 12 16 C 7 5, 3 -5, 4 -14 Z", c["plusRed"])
+
+
+def skill_last_stand():
+    """The last stand skill's picture (approved 2026-11-28)."""
+    with at(-5, -3, 0.9, 0):
+        P("M-14 -14 C -3 -7, 1 5, -6 16 C -11 5, -15 -5, -14 -14 Z", c["plusRed"])
+        P("M-5 -17 C 6 -10, 10 2, 3 13 C -2 2, -6 -8, -5 -17 Z", c["plusRed"])
+        P("M4 -14 C 15 -7, 19 5, 12 16 C 7 5, 3 -5, 4 -14 Z", c["plusRed"])
+    with at(12, 12, 0.44, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+
+
+def skill_unlock_overkill():
+    """The unlock overkill skill's picture (approved 2026-11-28)."""
+    P("M6 -20 L8.68 -12.47 L15.9 -15.9 L12.47 -8.68 L20 -6 L12.47 -3.32 L15.9 3.9 L8.68 0.47 L6 8 L3.32 0.47 L-3.9 3.9 L-0.47 -3.32 L-8 -6 L-0.47 -8.68 L-3.9 -15.9 L3.32 -12.47 Z", c["rainbow1"])
+    P("M-4 -12 L-1.13 -3.93 L6.61 -7.61 L2.93 0.13 L11 3 L2.93 5.87 L6.61 13.61 L-1.13 9.93 L-4 18 L-6.87 9.93 L-14.61 13.61 L-10.93 5.87 L-19 3 L-10.93 0.13 L-14.61 -7.61 L-6.87 -3.93 Z", c["rainbow0"])
+
+
+def skill_overkill():
+    """The overkill skill's picture (approved 2026-11-28)."""
+    P("M-9 -9 L-6.7 -2.54 L-0.51 -5.49 L-3.46 0.7 L3 3 L-3.46 5.3 L-0.51 11.49 L-6.7 8.54 L-9 15 L-11.3 8.54 L-17.49 11.49 L-14.54 5.3 L-21 3 L-14.54 0.7 L-17.49 -5.49 L-11.3 -2.54 Z", c["rainbow1"])
+    with at(-9, 6, 0.5, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    T("M-3 -9 C 3 -16, 11 -12, 12 -4", 3, c["rainbow0"])
+    P("M12 -0.5 L7.32 -8.5 L16.68 -8.5 Z", c["rainbow0"])
+    with at(12, 10, 0.44, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+
+
+def skill_overflow():
+    """The overflow skill's picture (approved 2026-11-28)."""
+    with at(-9, -9, 0.55, 0):
+        P("M6 -20 L8.68 -12.47 L15.9 -15.9 L12.47 -8.68 L20 -6 L12.47 -3.32 L15.9 3.9 L8.68 0.47 L6 8 L3.32 0.47 L-3.9 3.9 L-0.47 -3.32 L-8 -6 L-0.47 -8.68 L-3.9 -15.9 L3.32 -12.47 Z", c["rainbow1"])
+        P("M-4 -12 L-1.13 -3.93 L6.61 -7.61 L2.93 0.13 L11 3 L2.93 5.87 L6.61 13.61 L-1.13 9.93 L-4 18 L-6.87 9.93 L-14.61 13.61 L-10.93 5.87 L-19 3 L-10.93 0.13 L-14.61 -7.61 L-6.87 -3.93 Z", c["rainbow0"])
+    C(4, 6, 11, c["wheel"])
+    C(0.15000000000000036, 2.1500000000000004, 2.75, c["hatKnitRib"], NO)
+    T("M10.6 -2.25 C 15 -9.399999999999999, 19.4 -7.199999999999999, 20.5 -11.05", 2.4, c["grip"])
+    P("M21.05 -16.1 Q21.95 -12.5 25.55 -11.600000000000001 Q21.95 -10.7 21.05 -7.100000000000001 Q20.15 -10.7 16.55 -11.600000000000001 Q20.15 -12.5 21.05 -16.1 Z", c["horn"], {"lw": 1.6})
+    with at(3, 7, 0.38, 0):
+        P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+        T("M-12 10 L9 -9", 2, "INK")
+
+
+def skill_unlock_pounce():
+    """The unlock pounce skill's picture (approved 2026-11-28)."""
+    with at(4, 2, 0.85, -15):
+        E(0, 7, 10.5, 8.5, c["catFur"])
+        C(-11.5, -4, 4.8, c["catFur"])
+        C(-4.5, -11, 4.8, c["catFur"])
+        C(4.5, -11, 4.8, c["catFur"])
+        C(11.5, -4, 4.8, c["catFur"])
+        E(0, 8, 5.5, 4, c["pink"], NO)
+    T("M-19 -7 L-11 -4", 2.6, "INK")
+    T("M-19 1 L-10 2", 2.6, "INK")
+    T("M-18 9 L-10 9", 2.6, "INK")
+
+
+def skill_pounce():
+    """The pounce skill's picture (approved 2026-11-28)."""
+    with at(0, 3, 0.9, 0):
+        E(0, 7, 10.5, 8.5, c["catFur"])
+        C(-11.5, -4, 4.8, c["catFur"])
+        C(-4.5, -11, 4.8, c["catFur"])
+        C(4.5, -11, 4.8, c["catFur"])
+        C(11.5, -4, 4.8, c["catFur"])
+        E(0, 8, 5.5, 4, c["pink"], NO)
+    T("M-17 -13 L-22 -17", 2.6, "INK")
+    T("M17 -13 L22 -17", 2.6, "INK")
+    T("M0 -18 L0 -24", 2.6, "INK")
+
+
+def skill_unlock_reflex():
+    """The unlock reflex skill's picture (approved 2026-11-28)."""
+    with at(-3, 0, 0.82, 0):
+        E(0, 7, 10.5, 8.5, c["catFur"])
+        C(-11.5, -4, 4.8, c["catFur"])
+        C(-4.5, -11, 4.8, c["catFur"])
+        C(4.5, -11, 4.8, c["catFur"])
+        C(11.5, -4, 4.8, c["catFur"])
+        E(0, 8, 5.5, 4, c["pink"], NO)
+    with at(12, 12, 0.42, 0):
+        P("M0 -17 L4.78 -11.55 L12.02 -12.02 L11.55 -4.78 L17 0 L11.55 4.78 L12.02 12.02 L4.78 11.55 L0 17 L-4.78 11.55 L-12.02 12.02 L-11.55 4.78 L-17 0 L-11.55 -4.78 L-12.02 -12.02 L-4.78 -11.55 Z", c["metal"])
+        C(0, 0, 6, c["uiPaper"])
+
+
+def skill_fortune():
+    """The fortune skill's picture (approved 2026-11-28)."""
+    with at(-2, 3, 1.05, 0):
+        P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+        T("M-12 10 L9 -9", 2, "INK")
+    P("M13 -19 Q14.2 -14.2 19 -13 Q14.2 -11.8 13 -7 Q11.8 -11.8 7 -13 Q11.8 -14.2 13 -19 Z", c["gold"], {"lw": 1.6})
+
+
+def skill_compound_interest():
+    """The compound interest skill's picture (approved 2026-11-28)."""
+    with at(-5, 5, 0.9, 0):
+        P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+        T("M-12 10 L9 -9", 2, "INK")
+    C(10, -10, 8, c["uiPaper"])
+    T("M10 -10 L10 -14.96", 2.4, "INK")
+    T("M10 -10 L13.6 -8", 2.4, "INK")
+    C(10, -10, 1.8, "INK")
+
+
+def skill_compound():
+    """The compound skill's picture (approved 2026-11-28)."""
+    with at(-5, 5, 0.9, 0):
+        P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+        T("M-12 10 L9 -9", 2, "INK")
+    with at(12, -6, 0.72, 0):
+        P("M-4.5 12 L-4.5 1 L-10 1 L0 -12 L10 1 L4.5 1 L4.5 12 Z", c["rainbow3"])
+
+
+def skill_deep_pockets():
+    """The deep pockets skill's picture (approved 2026-11-28)."""
+    with at(1, -8, 0.85, 0):
+        P("M-14 0 C -8 -9, 5 -9, 10 -2 C 5 6, -8 7, -14 0 Z", c["gooseBeak"])
+        P("M10 -2 L18 -8 L18 5 Z", c["gooseBeak"])
+        C(-7, -2, 1.7, "INK")
+    P("M-15 -4 L15 -4 L15 9 L0 18 L-15 9 Z", c["rainbow4"])
+    T("M-11 0 L11 0 L11 7 L0 13 L-11 7 Z", 1.4, mix(c["rainbow4"], c["eye"], 0.55), NO)
+
+
+def skill_audit():
+    """The audit skill's picture (approved 2026-11-28)."""
+    with at(-11, -9, 0.55, 0):
+        P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+        T("M-12 10 L9 -9", 2, "INK")
+    T("M-6 -2 L-3.6 0.4", 2.6, "INK")
+    P("M2.06 6.06 L-6.91 3.71 L-0.29 -2.91 Z", "INK")
+    with at(7, 8, 0.62, 0):
+        T("M9 -19 L9 -6 C 9 0, 2 1, 1 -4", 2.2, "INK")
+        P("M-15 7 C -9 -2, 4 -2, 9 5 C 4 12, -9 12, -15 7 Z", c["gooseBeak"])
+        P("M9 5 L17 -1 L17 11 Z", c["gooseBeak"])
+        C(-8, 5, 1.7, "INK")
+
+
+def skill_levy():
+    """The levy skill's picture (approved 2026-11-28)."""
+    C(-16, 14, 2, "INK")
+    C(-10, 14, 2, "INK")
+    C(-4, 14, 2, "INK")
+    with at(6, -2, 0.95, 0):
+        P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+        T("M-12 10 L9 -9", 2, "INK")
+
+
+def skill_long_lunch():
+    """The long lunch skill's picture (approved 2026-11-28)."""
+    T("M9 1 C 17 1, 17 11, 7 11", 3, c["uiPaper"])
+    P("M-14 -3 L11 -3 L9 12 C 8 16, 5 17, 1 17 L-5 17 C -9 17, -12 16, -13 12 Z", c["uiPaper"])
+    E(-1.5, -3, 12.5, 3, mix(c["leafy"], c["eye"], 0.35))
+    with at(-2, -11, 0.45, 0):
+        P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+        T("M-12 10 L9 -9", 2, "INK")
+
+
+def skill_severance():
+    """The severance skill's picture (approved 2026-11-28)."""
+    with at(-3, 3, 0.88, 0):
+        T("M11 -11 C 4 -18, -12 -15, -14 -2 C -15 10, -4 17, 8 13", 4.5, c["uiStardust"])
+        P("M6 -21 L17 -11 L4 -6 Z", c["uiStardust"])
+        P("M3 -6 Q4.2 -1.2 9 0 Q4.2 1.2 3 6 Q1.8 1.2 -3 0 Q1.8 -1.2 3 -6 Z", c["gold"])
+    with at(12, -12, 0.6, 0):
+        P("M-14 -14 C -3 -7, 1 5, -6 16 C -11 5, -15 -5, -14 -14 Z", c["plusRed"])
+        P("M-5 -17 C 6 -10, 10 2, 3 13 C -2 2, -6 -8, -5 -17 Z", c["plusRed"])
+        P("M4 -14 C 15 -7, 19 5, 12 16 C 7 5, 3 -5, 4 -14 Z", c["plusRed"])
+
+
+def skill_union_rules():
+    """The union rules skill's picture (approved 2026-11-28)."""
+    with at(-6, 5, 0.8, 0):
+        E(0, 9, 17, 5, c["hat"])
+        R(-10, -16, 20, 25, 4, c["hat"])
+        R(-10, -1, 20, 5, 0, c["plume"], NO)
+    with at(10, -7, 0.55, 0):
+        E(0, 9, 17, 5, c["hat"])
+        R(-10, -16, 20, 25, 4, c["hat"])
+        R(-10, -1, 20, 5, 0, c["plume"], NO)
+
+
+def skill_legacy():
+    """The legacy skill's picture (approved 2026-11-28)."""
+    T("M11 -11 C 4 -18, -12 -15, -14 -2 C -15 10, -4 17, 8 13", 4.5, c["uiStardust"])
+    P("M6 -21 L17 -11 L4 -6 Z", c["uiStardust"])
+    with at(1, 0, 0.5, 0):
+        P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+        T("M-12 10 L9 -9", 2, "INK")
+
+
+def skill_auto_card():
+    """The auto card skill's picture (approved 2026-11-28)."""
+    with at(-3, -1, 1, 0):
+        with at(-5, 2, 1, -12):
+            R(-9, -13, 18, 24, 3, c["eye"])
+        with at(5, 0, 1, 10):
+            R(-9, -13, 18, 24, 3, c["rainbow4"])
+    with at(12, 12, 0.42, 0):
+        P("M0 -17 L4.78 -11.55 L12.02 -12.02 L11.55 -4.78 L17 0 L11.55 4.78 L12.02 12.02 L4.78 11.55 L0 17 L-4.78 11.55 L-12.02 12.02 L-11.55 4.78 L-17 0 L-11.55 -4.78 L-12.02 -12.02 L-4.78 -11.55 Z", c["metal"])
+        C(0, 0, 6, c["uiPaper"])
+
+
+def skill_auto_travel():
+    """The auto travel skill's picture (approved 2026-11-28)."""
+    with at(-2, -1, 1, 0):
+        T("M-10 17 L-10 -17", 3.6, "INK")
+        P("M-9 -17 L15 -10 L-9 -1 Z", c["rainbow0"])
+    with at(11, 12, 0.42, 0):
+        P("M0 -17 L4.78 -11.55 L12.02 -12.02 L11.55 -4.78 L17 0 L11.55 4.78 L12.02 12.02 L4.78 11.55 L0 17 L-4.78 11.55 L-12.02 12.02 L-11.55 4.78 L-17 0 L-11.55 -4.78 L-12.02 -12.02 L-4.78 -11.55 Z", c["metal"])
+        C(0, 0, 6, c["uiPaper"])
+
+
+def skill_auto_bait():
+    """The auto bait skill's picture (approved 2026-11-28)."""
+    with at(-3, 0, 0.9, 0):
+        T("M9 -19 L9 -6 C 9 0, 2 1, 1 -4", 2.2, "INK")
+        P("M-15 7 C -9 -2, 4 -2, 9 5 C 4 12, -9 12, -15 7 Z", c["gooseBeak"])
+        P("M9 5 L17 -1 L17 11 Z", c["gooseBeak"])
+        C(-8, 5, 1.7, "INK")
+    with at(12, 12, 0.42, 0):
+        P("M0 -17 L4.78 -11.55 L12.02 -12.02 L11.55 -4.78 L17 0 L11.55 4.78 L12.02 12.02 L4.78 11.55 L0 17 L-4.78 11.55 L-12.02 12.02 L-11.55 4.78 L-17 0 L-11.55 -4.78 L-12.02 -12.02 L-4.78 -11.55 Z", c["metal"])
+        C(0, 0, 6, c["uiPaper"])
+
+
+def skill_cartography():
+    """The cartography skill's picture (approved 2026-11-28)."""
+    P("M-17 -12 L-6 -16 L6 -12 L17 -16 L17 12 L6 16 L-6 12 L-17 16 Z", c["uiPaper"])
+    T("M-6 -16 L-6 12", 1.6, "INK")
+    T("M6 -12 L6 16", 1.6, "INK")
+    C(-12, 9, 1.6, "INK")
+    C(-8, 5, 1.6, "INK")
+    C(-3, 3, 1.6, "INK")
+    with at(8, -3, 0.42, 0):
+        P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+        T("M-12 10 L9 -9", 2, "INK")
+
+
+def skill_second_helping():
+    """The second helping skill's picture (approved 2026-11-28)."""
+    P("M-6 -8 Q-3.4 2.4 7 5 Q-3.4 7.6 -6 18 Q-8.6 7.6 -19 5 Q-8.6 2.4 -6 -8 Z", c["uiStardust"])
+    C(4, -5, 1.6, "INK")
+    C(7, -8, 1.6, "INK")
+    P("M13 -19.5 Q14.5 -13.5 20.5 -12 Q14.5 -10.5 13 -4.5 Q11.5 -10.5 5.5 -12 Q11.5 -13.5 13 -19.5 Z", mix(c["uiStardust"], c["eye"], 0.55))
+
+
+def skill_instinct():
+    """The instinct skill's picture (approved 2026-11-28)."""
+    with at(0, 2, 1.15, 0):
+        P("M-13 -2 L-12 -18 L-3 -9 Z", c["kitten"])
+        P("M13 -2 L12 -18 L3 -9 Z", c["kitten"])
+        E(0, 3, 14, 11, c["kitten"])
+        C(-5, 2, 3.2, c["eye"], NO)
+        C(5, 2, 3.2, c["eye"], NO)
+        C(-5, 2, 1.6, "INK")
+        C(5, 2, 1.6, "INK")
+
+
+def skill_kitten_foreman():
+    """The kitten foreman skill's picture (approved 2026-11-28)."""
+    with at(-8, 8, 0.7, 0):
+        P("M-13 -2 L-12 -18 L-3 -9 Z", c["kitten"])
+        P("M13 -2 L12 -18 L3 -9 Z", c["kitten"])
+        E(0, 3, 14, 11, c["kitten"])
+        C(-5, 2, 3.2, c["eye"], NO)
+        C(5, 2, 3.2, c["eye"], NO)
+        C(-5, 2, 1.6, "INK")
+        C(5, 2, 1.6, "INK")
+    with at(9, -14, 0.32, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(16, -7, 0.32, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(8, -5, 0.32, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    T("M-2 -2 L-2.08 -1.94", 2.4, "INK")
+    P("M4.17 -6.94 L0.85 1.71 L-5 -5.59 Z", "INK")
+
+
+def skill_whisker_trade():
+    """The whisker trade skill's picture (approved 2026-11-28)."""
+    with at(-11, -10, 0.48, 0):
+        E(0, 7, 10.5, 8.5, c["catFur"])
+        C(-11.5, -4, 4.8, c["catFur"])
+        C(-4.5, -11, 4.8, c["catFur"])
+        C(4.5, -11, 4.8, c["catFur"])
+        C(11.5, -4, 4.8, c["catFur"])
+        E(0, 8, 5.5, 4, c["pink"], NO)
+    with at(1, -8, 0.36, 0):
+        P("M0 -18 L3.44 -8.31 L12.73 -12.73 L8.31 -3.44 L18 0 L8.31 3.44 L12.73 12.73 L3.44 8.31 L0 18 L-3.44 8.31 L-12.73 12.73 L-8.31 3.44 L-18 0 L-8.31 -3.44 L-12.73 -12.73 L-3.44 -8.31 Z", c["rainbow0"])
+    with at(7, 8, 0.72, 0):
+        P("M-13 -2 L-12 -18 L-3 -9 Z", c["kitten"])
+        P("M13 -2 L12 -18 L3 -9 Z", c["kitten"])
+        E(0, 3, 14, 11, c["kitten"])
+        C(-5, 2, 3.2, c["eye"], NO)
+        C(5, 2, 3.2, c["eye"], NO)
+        C(-5, 2, 1.6, "INK")
+        C(5, 2, 1.6, "INK")
+
+
+def skill_sixth_sense():
+    """The sixth sense skill's picture (approved 2026-11-28)."""
+    P("M0 19 C -6 9, -14 3, -14 -5 C -14 -13, -8 -18, 0 -18 C 8 -18, 14 -13, 14 -5 C 14 3, 6 9, 0 19 Z", c["plusRed"])
+    eye(0, -5, 7, 0, 0)
+
+
+def skill_reputation():
+    """The reputation skill's picture (approved 2026-11-28)."""
+    P("M-7 1 L-12 18 L-6 15 L-2 19 L0 3 Z", c["rainbow4"])
+    P("M7 1 L12 18 L6 15 L2 19 L0 3 Z", c["rainbow4"])
+    C(0, -3, 11, c["gold"])
+    P("M0 -9.5 L1.65 -5.27 L6.18 -5.01 L2.66 -2.13 L3.82 2.26 L0 -0.2 L-3.82 2.26 L-2.66 -2.13 L-6.18 -5.01 L-1.65 -5.27 Z", c["goldBelly"], {"lw": 1.6})
+    with at(12, -13, 0.6, 0):
+        P("M-14 -14 C -3 -7, 1 5, -6 16 C -11 5, -15 -5, -14 -14 Z", c["plusRed"])
+        P("M-5 -17 C 6 -10, 10 2, 3 13 C -2 2, -6 -8, -5 -17 Z", c["plusRed"])
+        P("M4 -14 C 15 -7, 19 5, 12 16 C 7 5, 3 -5, 4 -14 Z", c["plusRed"])
+
+
+def skill_body_count():
+    """The body count skill's picture (approved 2026-11-28)."""
+    R(-17, -13, 28, 30, 3, c["uiPaper"])
+    T("M-12 -7 L-12 11", 2.6, "INK")
+    T("M-7 -7 L-7 11", 2.6, "INK")
+    T("M-2 -7 L-2 11", 2.6, "INK")
+    T("M3 -7 L3 11", 2.6, "INK")
+    T("M-15 8 L6 -4", 2.6, c["plusRed"], NO)
+    with at(12, -12, 0.6, 0):
+        P("M-14 -14 C -3 -7, 1 5, -6 16 C -11 5, -15 -5, -14 -14 Z", c["plusRed"])
+        P("M-5 -17 C 6 -10, 10 2, 3 13 C -2 2, -6 -8, -5 -17 Z", c["plusRed"])
+        P("M4 -14 C 15 -7, 19 5, 12 16 C 7 5, 3 -5, 4 -14 Z", c["plusRed"])
+
+
+def skill_grudge_ledger():
+    """The grudge ledger skill's picture (approved 2026-11-28)."""
+    with at(-6, 5, 1, -12):
+        R(-8, -11, 16, 22, 3.5, c["uiPaper"])
+        R(-5, -8, 10, 9, 2, mix(c["uiPaper"], c["eye"], 0.5), NO)
+    with at(3, 3, 1, 8):
+        R(-8, -11, 16, 22, 3.5, c["uiPaper"])
+        R(-5, -8, 10, 9, 2, mix(c["uiPaper"], c["eye"], 0.5), NO)
+    with at(12, -12, 0.6, 0):
+        P("M-14 -14 C -3 -7, 1 5, -6 16 C -11 5, -15 -5, -14 -14 Z", c["plusRed"])
+        P("M-5 -17 C 6 -10, 10 2, 3 13 C -2 2, -6 -8, -5 -17 Z", c["plusRed"])
+        P("M4 -14 C 15 -7, 19 5, 12 16 C 7 5, 3 -5, 4 -14 Z", c["plusRed"])
+
+
+def skill_cat_burglars_cut():
+    """The cat burglars cut skill's picture (approved 2026-11-28)."""
+    with at(-7, -7, 0.62, 0):
+        P("M6 -20 L8.68 -12.47 L15.9 -15.9 L12.47 -8.68 L20 -6 L12.47 -3.32 L15.9 3.9 L8.68 0.47 L6 8 L3.32 0.47 L-3.9 3.9 L-0.47 -3.32 L-8 -6 L-0.47 -8.68 L-3.9 -15.9 L3.32 -12.47 Z", c["rainbow1"])
+        P("M-4 -12 L-1.13 -3.93 L6.61 -7.61 L2.93 0.13 L11 3 L2.93 5.87 L6.61 13.61 L-1.13 9.93 L-4 18 L-6.87 9.93 L-14.61 13.61 L-10.93 5.87 L-19 3 L-10.93 0.13 L-14.61 -7.61 L-6.87 -3.93 Z", c["rainbow0"])
+    with at(6, 6, 0.72, 0):
+        P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+        T("M-12 10 L9 -9", 2, "INK")
+
+
+def skill_fence():
+    """The fence skill's picture (approved 2026-11-28)."""
+    with at(-14, 12, 0.36, 0):
+        P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+        T("M-12 10 L9 -9", 2, "INK")
+    with at(-5, 6, 0.52, 0):
+        P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+        T("M-12 10 L9 -9", 2, "INK")
+    with at(8, -3, 0.78, 0):
+        P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+        T("M-12 10 L9 -9", 2, "INK")
+
+
+def skill_pickpocket():
+    """The pickpocket skill's picture (approved 2026-11-28)."""
+    with at(6, -5, 0.62, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    T("M-9 -12 L-4 -12", 2.4, "INK")
+    T("M-10 -5 L-5 -5", 2.4, "INK")
+    T("M-9 2 L-4 2", 2.4, "INK")
+    with at(-9, 12, 0.45, 0):
+        P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+        T("M-12 10 L9 -9", 2, "INK")
+
+
+def skill_inscrutable():
+    """The inscrutable skill's picture (approved 2026-11-28)."""
+    R(-15, -10, 24, 24, 5, c["uiPaper"])
+    C(-9, -4, 2.2, "INK")
+    C(-3, 2, 2.2, "INK")
+    C(3, 8, 2.2, "INK")
+    T("M-17 16 L11 -12", 3.4, c["plusRed"])
+    with at(12, -12, 0.36, 0):
+        P("M0 -18 L3.44 -8.31 L12.73 -12.73 L8.31 -3.44 L18 0 L8.31 3.44 L12.73 12.73 L3.44 8.31 L0 18 L-3.44 8.31 L-12.73 12.73 L-8.31 3.44 L-18 0 L-8.31 -3.44 L-12.73 -12.73 L-3.44 -8.31 Z", c["rainbow0"])
+
+
+def skill_patience():
+    """The patience skill's picture (approved 2026-11-28)."""
+    P("M-11 -14 L5 -14 L5 -11 C 5 -5, -1 -3, -1 0 C -1 3, 5 5, 5 11 L5 14 L-11 14 L-11 11 C -11 5, -5 3, -5 0 C -5 -3, -11 -5, -11 -11 Z", c["uiPaper"])
+    P("M-9 13 C -9 8, -5 6, -3 4 C -1 6, 3 8, 3 13 Z", c["gold"], NO)
+    R(-14, -18, 22, 5, 2.5, c["grip"])
+    R(-14, 13, 22, 5, 2.5, c["grip"])
+    with at(12, -10, 0.38, 0):
+        P("M0 -18 L3.44 -8.31 L12.73 -12.73 L8.31 -3.44 L18 0 L8.31 3.44 L12.73 12.73 L3.44 8.31 L0 18 L-3.44 8.31 L-12.73 12.73 L-8.31 3.44 L-18 0 L-8.31 -3.44 L-12.73 -12.73 L-3.44 -8.31 Z", c["rainbow0"])
+
+
+def skill_riddle():
+    """The riddle skill's picture (approved 2026-11-28)."""
+    with at(-12, -10, 0.38, 0):
+        P("M0 -18 L3.44 -8.31 L12.73 -12.73 L8.31 -3.44 L18 0 L8.31 3.44 L12.73 12.73 L3.44 8.31 L0 18 L-3.44 8.31 L-12.73 12.73 L-8.31 3.44 L-18 0 L-8.31 -3.44 L-12.73 -12.73 L-3.44 -8.31 Z", c["rainbow0"])
+    T("M-6 -5 L-5.6 -4.6", 2.4, "INK")
+    P("M0.06 1.06 L-8.91 -1.29 L-2.29 -7.91 Z", "INK")
+    with at(7, 6, 0.85, 0):
+        R(-7, 3, 14, 10, 3, c["catBelly"])
+        C(0, -3, 12, c["catBelly"])
+        C(-4.6, -3, 3.4, "INK")
+        C(4.6, -3, 3.4, "INK")
+        P("M0 2.5 L-2 6 L2 6 Z", "INK")
+        T("M-3 9.5 L-3 13", 1.6, "INK")
+        T("M0 9.5 L0 13", 1.6, "INK")
+        T("M3 9.5 L3 13", 1.6, "INK")
+
+
+def skill_unlock_aura():
+    """The unlock aura skill's picture (approved 2026-11-28)."""
+    RING(0, 0, 15, 15, 4.5, c["halo"])
+    with at(0, 0, 0.55, 0):
+        P("M0 -18 L3.44 -8.31 L12.73 -12.73 L8.31 -3.44 L18 0 L8.31 3.44 L12.73 12.73 L3.44 8.31 L0 18 L-3.44 8.31 L-12.73 12.73 L-8.31 3.44 L-18 0 L-8.31 -3.44 L-12.73 -12.73 L-3.44 -8.31 Z", c["rainbow0"])
+
+
+def skill_aura_damage():
+    """The aura damage skill's picture (approved 2026-11-28)."""
+    RING(0, 0, 15, 15, 4.5, c["halo"])
+    with at(0, 0, 0.55, 0):
+        P("M-14 -14 C -3 -7, 1 5, -6 16 C -11 5, -15 -5, -14 -14 Z", c["plusRed"])
+        P("M-5 -17 C 6 -10, 10 2, 3 13 C -2 2, -6 -8, -5 -17 Z", c["plusRed"])
+        P("M4 -14 C 15 -7, 19 5, 12 16 C 7 5, 3 -5, 4 -14 Z", c["plusRed"])
+
+
+def skill_aura_reach():
+    """The aura reach skill's picture (approved 2026-11-28)."""
+    RING(0, 0, 12, 12, 4.5, c["halo"])
+    P("M17 -5 L24 0 L17 5 Z", "INK")
+    P("M-17 -5 L-24 0 L-17 5 Z", "INK")
+
+
+def skill_standing_wave():
+    """The standing wave skill's picture (approved 2026-11-28)."""
+    RING(0, 0, 13, 13, 4.5, c["halo"])
+    C(0, 0, 7, c["uiPaper"])
+    T("M0 0 L0 -4.34", 2.4, "INK")
+    T("M0 0 L3.15 1.75", 2.4, "INK")
+    C(0, 0, 1.8, "INK")
+    T("M-14 -14 L-18 -18", 2.4, "INK")
+    T("M14 -14 L18 -18", 2.4, "INK")
+    T("M-14 14 L-18 18", 2.4, "INK")
+    T("M14 14 L18 18", 2.4, "INK")
+
+
+def skill_grand_finale():
+    """The grand finale skill's picture (approved 2026-11-28)."""
+    with at(-6, 8, 0.72, 0):
+        P("M-13 -2 L-12 -18 L-3 -9 Z", c["kitten"])
+        P("M13 -2 L12 -18 L3 -9 Z", c["kitten"])
+        E(0, 3, 14, 11, c["kitten"])
+        C(-5, 2, 3.2, c["eye"], NO)
+        C(5, 2, 3.2, c["eye"], NO)
+        C(-5, 2, 1.6, "INK")
+        C(5, 2, 1.6, "INK")
+    with at(10, -9, 0.85, -35):
+        T("M-6 -9 L-6 0 C -6 9, 6 9, 6 0 L6 -9", 5.5, c["plusRed"])
+        R(-9.5, -14, 7, 5, 1.5, c["metal"])
+        R(2.5, -14, 7, 5, 1.5, c["metal"])
+
+
+def skill_misdirection():
+    """The misdirection skill's picture (approved 2026-11-28)."""
+    with at(-11, 9, 0.5, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    T("M-6 -1 C -4 -10, 1 -12, 5 -11", 2.4, "INK")
+    P("M6.5 -11 L-1.5 -6.32 L-1.5 -15.68 Z", "INK")
+    with at(12, -9, 0.5, 0):
+        E(0, 7, 10.5, 8.5, c["catFur"])
+        C(-11.5, -4, 4.8, c["catFur"])
+        C(-4.5, -11, 4.8, c["catFur"])
+        C(4.5, -11, 4.8, c["catFur"])
+        C(11.5, -4, 4.8, c["catFur"])
+        E(0, 8, 5.5, 4, c["pink"], NO)
+
+
+def skill_sleight_of_hand():
+    """The sleight of hand skill's picture (approved 2026-11-28)."""
+    P("M11 3 A5 5 0 0 1 7.78 10.78 A5 5 0 0 1 0 14 A5 5 0 0 1 -7.78 10.78 A5 5 0 0 1 -11 3 A5 5 0 0 1 -7.78 -4.78 A5 5 0 0 1 0 -8 A5 5 0 0 1 7.78 -4.78 A5 5 0 0 1 11 3 Z", c["uiWhite"])
+    P("M-14 -17 Q-13 -13 -9 -12 Q-13 -11 -14 -7 Q-15 -11 -19 -12 Q-15 -13 -14 -17 Z", c["gold"], {"lw": 1.6})
+    P("M14 -18 Q14.8 -14.8 18 -14 Q14.8 -13.2 14 -10 Q13.2 -13.2 10 -14 Q13.2 -14.8 14 -18 Z", c["gold"], {"lw": 1.6})
+    P("M14 9.5 Q14.7 12.3 17.5 13 Q14.7 13.7 14 16.5 Q13.3 13.7 10.5 13 Q13.3 12.3 14 9.5 Z", c["gold"], {"lw": 1.6})
+
+
+def skill_carry():
+    """The carry skill's picture (approved 2026-11-28)."""
+    RING(0, 0, 13, 13, 4.5, c["halo"])
+    with at(0, 0, 0.46, 0):
+        E(0, 7, 10.5, 8.5, c["catFur"])
+        C(-11.5, -4, 4.8, c["catFur"])
+        C(-4.5, -11, 4.8, c["catFur"])
+        C(4.5, -11, 4.8, c["catFur"])
+        C(11.5, -4, 4.8, c["catFur"])
+        E(0, 8, 5.5, 4, c["pink"], NO)
+    P("M17 -5 L24 0 L17 5 Z", "INK")
+    P("M-17 -5 L-24 0 L-17 5 Z", "INK")
+
+
+def skill_crowd_work():
+    """The crowd work skill's picture (approved 2026-11-28)."""
+    RING(-2, 2, 15, 15, 4.5, c["halo"])
+    with at(-8, -1, 0.3, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(4, -3, 0.3, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(-2, 8, 0.3, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(13, -13, 0.6, 0):
+        P("M-14 -14 C -3 -7, 1 5, -6 16 C -11 5, -15 -5, -14 -14 Z", c["plusRed"])
+        P("M-5 -17 C 6 -10, 10 2, 3 13 C -2 2, -6 -8, -5 -17 Z", c["plusRed"])
+        P("M4 -14 C 15 -7, 19 5, 12 16 C 7 5, 3 -5, 4 -14 Z", c["plusRed"])
+
+
+def skill_echo():
+    """The echo skill's picture (approved 2026-11-28)."""
+    RING(-6, 4, 11, 11, 4, mix(c["halo"], c["eye"], 0.6))
+    RING(6, -3, 11, 11, 4.5, c["halo"])
+
+
+def skill_unlock_snare():
+    """The unlock snare skill's picture (approved 2026-11-28)."""
+    T("M-17 -8 L8 17", 1.8, c["grip"])
+    T("M-8 -17 L17 8", 1.8, c["grip"])
+    T("M17 -8 L-8 17", 1.8, c["grip"])
+    T("M8 -17 L-17 8", 1.8, c["grip"])
+    with at(0, 3, 0.85, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+
+
+def skill_deadweight():
+    """The deadweight skill's picture (approved 2026-11-28)."""
+    T("M-15 -15 L-2 -2", 2.6, c["metalDark"])
+    RING(-14, -14, 3.4, 3.4, 1.8, c["metal"])
+    RING(-9, -9, 3.4, 3.4, 1.8, c["metal"])
+    RING(-4, -4, 3.4, 3.4, 1.8, c["metal"])
+    C(6, 7, 11, c["wheel"])
+    C(2.5, 3.5, 2.8, c["hatKnitRib"], NO)
+
+
+def skill_second_opinion():
+    """The second opinion skill's picture (approved 2026-11-28)."""
+    T("M9 3 A12 12 0 1 1 0.5999999999999996 -8.399999999999999", 3, c["rainbow3"])
+    P("M-1.7999999999999998 -13.200000000000003 L6 -7.800000000000001 L-2.4 -3.6000000000000005 Z", c["rainbow3"])
+    with at(13, -10, 0.6, 0):
+        P("M-4.5 12 L-4.5 1 L-10 1 L0 -12 L10 1 L4.5 1 L4.5 12 Z", c["rainbow3"])
+
+
+def skill_curiosity():
+    """The curiosity skill's picture (approved 2026-11-28)."""
+    with at(-8, 5, 1, -16):
+        R(-8, -11, 16, 22, 3.5, c["uiPaper"])
+        R(-5, -8, 10, 9, 2, mix(c["uiPaper"], c["eye"], 0.5), NO)
+    with at(0, 3, 1, 0):
+        R(-8, -11, 16, 22, 3.5, c["uiPaper"])
+        R(-5, -8, 10, 9, 2, mix(c["uiPaper"], c["eye"], 0.5), NO)
+    with at(8, 5, 1, 16):
+        R(-8, -11, 16, 22, 3.5, c["uiPaper"])
+        R(-5, -8, 10, 9, 2, mix(c["uiPaper"], c["eye"], 0.5), NO)
+    with at(12, -12, 0.72, 0):
+        P("M-3.2 -9 L3.2 -9 L3.2 -3.2 L9 -3.2 L9 3.2 L3.2 3.2 L3.2 9 L-3.2 9 L-3.2 3.2 L-9 3.2 L-9 -3.2 L-3.2 -3.2 Z", c["uiGreen"])
+
+
+def skill_funnel():
+    """The funnel skill's picture (approved 2026-11-28)."""
+    with at(-2, 9, 0.6, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    T("M-12 -2 L-12 -9 C -12 -18, 8 -18, 8 -9 L8 -8", 3.2, c["rainbow4"])
+    P("M8 -1.5 L3.32 -9.5 L12.68 -9.5 Z", c["rainbow4"])
+
+
+def skill_swarm():
+    """The swarm skill's picture (approved 2026-11-28)."""
+    with at(-10, 9, 0.48, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(4, 11, 0.44, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(-4, -3, 0.44, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(13, -8, 0.7, 0):
+        P("M-4.5 12 L-4.5 1 L-10 1 L0 -12 L10 1 L4.5 1 L4.5 12 Z", c["rainbow3"])
+
+
+def skill_gridlock():
+    """The gridlock skill's picture (approved 2026-11-28)."""
+    T("M-17 -8 L8 17", 1.8, c["grip"])
+    T("M-8 -17 L17 8", 1.8, c["grip"])
+    T("M17 -8 L-8 17", 1.8, c["grip"])
+    T("M8 -17 L-17 8", 1.8, c["grip"])
+    with at(0, 0, 1.1, 0):
+        E2(-8, -3, 9, 6, -25, c["mothWing"])
+        E2(8, -3, 9, 6, 25, c["mothWing"])
+        E2(-6, 6, 6, 4, 25, c["mothWing2"])
+        E2(6, 6, 6, 4, -25, c["mothWing2"])
+        E(0, 1, 3.6, 9.5, c["mothBody"])
+        T("M-1.5 -8 L-5 -14", 1.6, "INK")
+        T("M1.5 -8 L5 -14", 1.6, "INK")
+
+
+def skill_blueprint():
+    """The blueprint skill's picture (approved 2026-11-28)."""
+    R(-17, -15, 34, 30, 3, c["rainbow4"])
+    T("M-17 -5 L17 -5", 1, mix(c["rainbow4"], c["eye"], 0.35), NO)
+    T("M-17 5 L17 5", 1, mix(c["rainbow4"], c["eye"], 0.35), NO)
+    T("M-7 -15 L-7 15", 1, mix(c["rainbow4"], c["eye"], 0.35), NO)
+    T("M7 -15 L7 15", 1, mix(c["rainbow4"], c["eye"], 0.35), NO)
+    T("M-6 -10 L6 -10 L6 10 L-6 10 Z", 2.2, c["uiWhite"], NO)
+    T("M-3 -5 L3 -5", 2.2, c["uiWhite"], NO)
+
+
+def skill_overtime():
+    """The overtime skill's picture (approved 2026-11-28)."""
+    C(-4, 4, 12, c["uiPaper"])
+    T("M-4 4 L-4 -3.4399999999999995", 2.4, "INK")
+    T("M-4 4 L1.4000000000000004 7", 2.4, "INK")
+    C(-4, 4, 1.8, "INK")
+    T("M18 -11 A6 6 0 1 1 13.8 -16.7", 3, c["rainbow3"])
+    P("M12.6 -19.1 L16.5 -16.4 L12.3 -14.3 Z", c["rainbow3"])
+
+
+def skill_prototype():
+    """The prototype skill's picture (approved 2026-11-28)."""
+    with at(-5, 4, 1, -8):
+        R(-8, -11, 16, 22, 3.5, c["uiPaper"])
+        R(-5, -8, 10, 9, 2, mix(c["uiPaper"], c["eye"], 0.5), NO)
+    with at(11, -6, 0.75, 0):
+        P("M-4.5 12 L-4.5 1 L-10 1 L0 -12 L10 1 L4.5 1 L4.5 12 Z", c["rainbow3"])
+
+
+def skill_infestation():
+    """The infestation skill's picture (approved 2026-11-28)."""
+    E(0, 13, 17, 6, mix(c["grip"], INK, 0.35))
+    E(0, 13, 10, 3, "INK")
+    with at(-6, 1, 0.5, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(8, -6, 0.5, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+
+
+def skill_pied_piper():
+    """The pied piper skill's picture (approved 2026-11-28)."""
+    with at(0, 0, 0.45, 0):
+        E(0, 7, 10.5, 8.5, c["catFur"])
+        C(-11.5, -4, 4.8, c["catFur"])
+        C(-4.5, -11, 4.8, c["catFur"])
+        C(4.5, -11, 4.8, c["catFur"])
+        C(11.5, -4, 4.8, c["catFur"])
+        E(0, 8, 5.5, 4, c["pink"], NO)
+    with at(0, -15, 0.3, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(14, -5, 0.3, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(9, 12, 0.3, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(-9, 12, 0.3, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(-14, -5, 0.3, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+
+
+def skill_traps():
+    """The traps skill's picture (approved 2026-11-28)."""
+    P("M-18 -3 C -18 -17, 18 -17, 18 -3 L13 -3 L10.5 -9 L8 -3 L5.5 -9 L3 -3 L0.5 -9 L-2 -3 L-4.5 -9 L-7 -3 L-9.5 -9 L-12 -3 Z", c["metal"])
+    P("M-18 3 C -18 17, 18 17, 18 3 L13 3 L10.5 9 L8 3 L5.5 9 L3 3 L0.5 9 L-2 3 L-4.5 9 L-7 3 L-9.5 9 L-12 3 Z", c["metal"])
+    C(-19, 0, 3.2, c["metalDark"])
+    C(19, 0, 3.2, c["metalDark"])
+
+
+def skill_play_with_food():
+    """The play with food skill's picture (approved 2026-11-28)."""
+    R(-16, -17, 26, 8, 4, c["uiTrack"])
+    R(-16, -17, 7, 8, 4, c["uiRedSoft"], NO)
+    with at(-5, 6, 0.68, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(13, 7, 0.5, 0):
+        P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+        T("M-12 10 L9 -9", 2, "INK")
+
+
+def skill_unlock_unicorn():
+    """The unlock unicorn skill's picture (approved 2026-11-28)."""
+    with at(0, 0, 1.05, 0):
+        P("M-7 16 L0 -19 L7 16 Z", c["horn"])
+        T("M-4 7 L4 5", 1.8, "INK")
+        T("M-2.5 -2 L2.5 -3.5", 1.8, "INK")
+
+
+def skill_unlock_poop():
+    """The unlock poop skill's picture (approved 2026-11-28)."""
+    with at(0, 1, 1, 0):
+        E(0, 12, 16, 5.5, c["rainbow0"])
+        E(0, 6, 12.5, 5, c["rainbow1"])
+        E(0, 0.5, 9, 4.5, c["rainbow2"])
+        E(0, -4.5, 6, 3.6, c["rainbow3"])
+        P("M-2 -7 C -1 -12, 2 -15, 5 -16 C 5 -12, 3.5 -9, 2.5 -7.5 Z", c["rainbow4"])
+    P("M-15 -14 Q-14.2 -10.8 -11 -10 Q-14.2 -9.2 -15 -6 Q-15.8 -9.2 -19 -10 Q-15.8 -10.8 -15 -14 Z", c["uiWhite"], {"lw": 1.6})
+    P("M14 -17.5 Q14.7 -14.7 17.5 -14 Q14.7 -13.3 14 -10.5 Q13.3 -13.3 10.5 -14 Q13.3 -14.7 14 -17.5 Z", c["uiWhite"], {"lw": 1.6})
+
+
+def skill_unicorn():
+    """The unicorn skill's picture (approved 2026-11-28)."""
+    with at(-3, 3, 0.95, 0):
+        E(0, 12, 16, 5.5, c["rainbow0"])
+        E(0, 6, 12.5, 5, c["rainbow1"])
+        E(0, 0.5, 9, 4.5, c["rainbow2"])
+        E(0, -4.5, 6, 3.6, c["rainbow3"])
+        P("M-2 -7 C -1 -12, 2 -15, 5 -16 C 5 -12, 3.5 -9, 2.5 -7.5 Z", c["rainbow4"])
+    with at(12, -12, 0.6, 0):
+        P("M-14 -14 C -3 -7, 1 5, -6 16 C -11 5, -15 -5, -14 -14 Z", c["plusRed"])
+        P("M-5 -17 C 6 -10, 10 2, 3 13 C -2 2, -6 -8, -5 -17 Z", c["plusRed"])
+        P("M4 -14 C 15 -7, 19 5, 12 16 C 7 5, 3 -5, 4 -14 Z", c["plusRed"])
+
+
+def skill_unlock_prism():
+    """The unlock prism skill's picture (approved 2026-11-28)."""
+    with at(-12, 11, 0.62, 45):
+        P("M-7 16 L0 -19 L7 16 Z", c["horn"])
+        T("M-4 7 L4 5", 1.8, "INK")
+        T("M-2.5 -2 L2.5 -3.5", 1.8, "INK")
+    T("M-5 4 L7 -8", 6, c["rainbow5"])
+    T("M-5 4 L7 -8", 2.2, c["uiWhite"], NO)
+    with at(12, -11, 0.46, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+
+
+def skill_refraction():
+    """The refraction skill's picture (approved 2026-11-28)."""
+    T("M-19 -12 L-12 8 L0 -8 L12 8", 6, c["rainbow5"])
+    T("M-19 -12 L-12 8 L0 -8 L12 8", 2.2, c["uiWhite"], NO)
+    with at(-12, 8, 0.4, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(0, -8, 0.4, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+    with at(12, 8, 0.4, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+
+
+def skill_spectrum():
+    """The spectrum skill's picture (approved 2026-11-28)."""
+    T("M-18 15 L1 -1", 6, c["rainbow5"])
+    T("M-18 15 L1 -1", 2.2, c["uiWhite"], NO)
+    with at(8, -6, 0.72, 0):
+        P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+        T("M-12 10 L9 -9", 2, "INK")
+
+
+def skill_unlock_full_spectrum():
+    """The unlock full spectrum skill's picture (approved 2026-11-28)."""
+    T("M-15 15 L12 -10", 6, c["rainbow5"])
+    T("M-15 15 L12 -10", 2.2, c["uiWhite"], NO)
+    T("M17 -2 C 16 6, 12 11, 6 14", 2.4, "INK")
+    P("M2.59 15.51 L8.51 8.38 L11.71 17.17 Z", "INK")
+    C(-15, 15, 4, c["horn"])
+
+
+def skill_critical_mass():
+    """The critical mass skill's picture (approved 2026-11-28)."""
+    P("M0 -16 L3.06 -7.39 L11.31 -11.31 L7.39 -3.06 L16 0 L7.39 3.06 L11.31 11.31 L3.06 7.39 L0 16 L-3.06 7.39 L-11.31 11.31 L-7.39 3.06 L-16 0 L-7.39 -3.06 L-11.31 -11.31 L-3.06 -7.39 Z", c["uiWhite"])
+    P("M-7 -5.700000000000001 L-2.38 2 L-7 9.700000000000001 L-11.62 2 Z", c["rainbow4"])
+    P("M2 -11.75 L7.25 -3 L2 5.75 L-3.25 -3 Z", c["rainbow5"])
+    P("M9 -2 L13.2 5 L9 12 L4.8 5 Z", c["rainbow2"])
+
+
+def badge_kills_0():
+    """The kills badge, bronze (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", mix(c["gooseBeak"], c["grip"], 0.45))
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        T("M-7 0 L-2 5", 2, "INK")
+        T("M-2 0 L-7 5", 2, "INK")
+        T("M2 0 L7 5", 2, "INK")
+        T("M7 0 L2 5", 2, "INK")
+        C(0, 10, 2.2, c["pink"], NO)
+
+
+def badge_kills_1():
+    """The kills badge, silver (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["metal"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        T("M-7 0 L-2 5", 2, "INK")
+        T("M-2 0 L-7 5", 2, "INK")
+        T("M2 0 L7 5", 2, "INK")
+        T("M7 0 L2 5", 2, "INK")
+        C(0, 10, 2.2, c["pink"], NO)
+
+
+def badge_kills_2():
+    """The kills badge, gold (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["gold"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        T("M-7 0 L-2 5", 2, "INK")
+        T("M-2 0 L-7 5", 2, "INK")
+        T("M2 0 L7 5", 2, "INK")
+        T("M7 0 L2 5", 2, "INK")
+        C(0, 10, 2.2, c["pink"], NO)
+
+
+def badge_catnip_0():
+    """The catnip badge, bronze (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", mix(c["gooseBeak"], c["grip"], 0.45))
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        with at(-8, 6, 0.62, -35):
+            P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+            T("M-12 10 L9 -9", 2, "INK")
+        with at(8, 6, 0.62, 50):
+            P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+            T("M-12 10 L9 -9", 2, "INK")
+        with at(0, -4, 0.75, 0):
+            P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+            T("M-12 10 L9 -9", 2, "INK")
+
+
+def badge_catnip_1():
+    """The catnip badge, silver (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["metal"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        with at(-8, 6, 0.62, -35):
+            P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+            T("M-12 10 L9 -9", 2, "INK")
+        with at(8, 6, 0.62, 50):
+            P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+            T("M-12 10 L9 -9", 2, "INK")
+        with at(0, -4, 0.75, 0):
+            P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+            T("M-12 10 L9 -9", 2, "INK")
+
+
+def badge_catnip_2():
+    """The catnip badge, gold (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["gold"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        with at(-8, 6, 0.62, -35):
+            P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+            T("M-12 10 L9 -9", 2, "INK")
+        with at(8, 6, 0.62, 50):
+            P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+            T("M-12 10 L9 -9", 2, "INK")
+        with at(0, -4, 0.75, 0):
+            P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+            T("M-12 10 L9 -9", 2, "INK")
+
+
+def badge_reawaken_0():
+    """The reawaken badge, bronze (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", mix(c["gooseBeak"], c["grip"], 0.45))
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        T("M11 -11 C 4 -18, -12 -15, -14 -2 C -15 10, -4 17, 8 13", 4.5, c["uiStardust"])
+        P("M6 -21 L17 -11 L4 -6 Z", c["uiStardust"])
+        P("M3 -6 Q4.2 -1.2 9 0 Q4.2 1.2 3 6 Q1.8 1.2 -3 0 Q1.8 -1.2 3 -6 Z", c["gold"])
+
+
+def badge_reawaken_1():
+    """The reawaken badge, silver (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["metal"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        T("M11 -11 C 4 -18, -12 -15, -14 -2 C -15 10, -4 17, 8 13", 4.5, c["uiStardust"])
+        P("M6 -21 L17 -11 L4 -6 Z", c["uiStardust"])
+        P("M3 -6 Q4.2 -1.2 9 0 Q4.2 1.2 3 6 Q1.8 1.2 -3 0 Q1.8 -1.2 3 -6 Z", c["gold"])
+
+
+def badge_reawaken_2():
+    """The reawaken badge, gold (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["gold"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        T("M11 -11 C 4 -18, -12 -15, -14 -2 C -15 10, -4 17, 8 13", 4.5, c["uiStardust"])
+        P("M6 -21 L17 -11 L4 -6 Z", c["uiStardust"])
+        P("M3 -6 Q4.2 -1.2 9 0 Q4.2 1.2 3 6 Q1.8 1.2 -3 0 Q1.8 -1.2 3 -6 Z", c["gold"])
+
+
+def badge_stage_0():
+    """The stage badge, bronze (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", mix(c["gooseBeak"], c["grip"], 0.45))
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        P("M-14 -1 L-13 -17 L-4 -9 Z", c["catFur"])
+        P("M12 -1 L11 -17 L2 -9 Z", c["catFur"])
+        E(-1, 4, 14, 11, c["catFur"])
+        T("M-4 -6 L-4 -2", 2, c["catStripe"], NO)
+        T("M2 -6 L2 -2", 2, c["catStripe"], NO)
+        C(-6, 3, 3.2, c["eye"], NO)
+        C(4, 3, 3.2, c["eye"], NO)
+        E(-6, 3, 1, 2.6, "INK")
+        E(4, 3, 1, 2.6, "INK")
+        T("M-10 -1 L-3 1", 1.8, "INK")
+        T("M8 -1 L1 1", 1.8, "INK")
+        with at(14, -11, 0.62, 0):
+            P("M-4.5 12 L-4.5 1 L-10 1 L0 -12 L10 1 L4.5 1 L4.5 12 Z", c["rainbow3"])
+
+
+def badge_stage_1():
+    """The stage badge, silver (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["metal"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        P("M-14 -1 L-13 -17 L-4 -9 Z", c["catFur"])
+        P("M12 -1 L11 -17 L2 -9 Z", c["catFur"])
+        E(-1, 4, 14, 11, c["catFur"])
+        T("M-4 -6 L-4 -2", 2, c["catStripe"], NO)
+        T("M2 -6 L2 -2", 2, c["catStripe"], NO)
+        C(-6, 3, 3.2, c["eye"], NO)
+        C(4, 3, 3.2, c["eye"], NO)
+        E(-6, 3, 1, 2.6, "INK")
+        E(4, 3, 1, 2.6, "INK")
+        T("M-10 -1 L-3 1", 1.8, "INK")
+        T("M8 -1 L1 1", 1.8, "INK")
+        with at(14, -11, 0.62, 0):
+            P("M-4.5 12 L-4.5 1 L-10 1 L0 -12 L10 1 L4.5 1 L4.5 12 Z", c["rainbow3"])
+
+
+def badge_stage_2():
+    """The stage badge, gold (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["gold"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        P("M-14 -1 L-13 -17 L-4 -9 Z", c["catFur"])
+        P("M12 -1 L11 -17 L2 -9 Z", c["catFur"])
+        E(-1, 4, 14, 11, c["catFur"])
+        T("M-4 -6 L-4 -2", 2, c["catStripe"], NO)
+        T("M2 -6 L2 -2", 2, c["catStripe"], NO)
+        C(-6, 3, 3.2, c["eye"], NO)
+        C(4, 3, 3.2, c["eye"], NO)
+        E(-6, 3, 1, 2.6, "INK")
+        E(4, 3, 1, 2.6, "INK")
+        T("M-10 -1 L-3 1", 1.8, "INK")
+        T("M8 -1 L1 1", 1.8, "INK")
+        with at(14, -11, 0.62, 0):
+            P("M-4.5 12 L-4.5 1 L-10 1 L0 -12 L10 1 L4.5 1 L4.5 12 Z", c["rainbow3"])
+
+
+def badge_boss_0():
+    """The boss badge, bronze (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", mix(c["gooseBeak"], c["grip"], 0.45))
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        with at(0, 5, 0.95, 0):
+            R(-7, 3, 14, 10, 3, c["catBelly"])
+            C(0, -3, 12, c["catBelly"])
+            C(-4.6, -3, 3.4, "INK")
+            C(4.6, -3, 3.4, "INK")
+            P("M0 2.5 L-2 6 L2 6 Z", "INK")
+            T("M-3 9.5 L-3 13", 1.6, "INK")
+            T("M0 9.5 L0 13", 1.6, "INK")
+            T("M3 9.5 L3 13", 1.6, "INK")
+        P("M-7.6499999999999995 -8.6 L-8.5 -17.1 L-3.4 -12.85 L0 -18.8 L3.4 -12.85 L8.5 -17.1 L7.6499999999999995 -8.6 Z", c["crown"])
+        C(0, -11.15, 1.36, c["plume"], NO)
+
+
+def badge_boss_1():
+    """The boss badge, silver (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["metal"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        with at(0, 5, 0.95, 0):
+            R(-7, 3, 14, 10, 3, c["catBelly"])
+            C(0, -3, 12, c["catBelly"])
+            C(-4.6, -3, 3.4, "INK")
+            C(4.6, -3, 3.4, "INK")
+            P("M0 2.5 L-2 6 L2 6 Z", "INK")
+            T("M-3 9.5 L-3 13", 1.6, "INK")
+            T("M0 9.5 L0 13", 1.6, "INK")
+            T("M3 9.5 L3 13", 1.6, "INK")
+        P("M-7.6499999999999995 -8.6 L-8.5 -17.1 L-3.4 -12.85 L0 -18.8 L3.4 -12.85 L8.5 -17.1 L7.6499999999999995 -8.6 Z", c["crown"])
+        C(0, -11.15, 1.36, c["plume"], NO)
+
+
+def badge_boss_2():
+    """The boss badge, gold (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["gold"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        with at(0, 5, 0.95, 0):
+            R(-7, 3, 14, 10, 3, c["catBelly"])
+            C(0, -3, 12, c["catBelly"])
+            C(-4.6, -3, 3.4, "INK")
+            C(4.6, -3, 3.4, "INK")
+            P("M0 2.5 L-2 6 L2 6 Z", "INK")
+            T("M-3 9.5 L-3 13", 1.6, "INK")
+            T("M0 9.5 L0 13", 1.6, "INK")
+            T("M3 9.5 L3 13", 1.6, "INK")
+        P("M-7.6499999999999995 -8.6 L-8.5 -17.1 L-3.4 -12.85 L0 -18.8 L3.4 -12.85 L8.5 -17.1 L7.6499999999999995 -8.6 Z", c["crown"])
+        C(0, -11.15, 1.36, c["plume"], NO)
+
+
+def badge_br_instinct_0():
+    """The br instinct badge, bronze (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", mix(c["gooseBeak"], c["grip"], 0.45))
+    R(-13.2, -13.2, 26.4, 26.4, 4.8, c["uiPaper2"])
+    with at(0, 0, 0.68, 0):
+        with at(0, 2, 1.15, 0):
+            P("M-13 -2 L-12 -18 L-3 -9 Z", c["kitten"])
+            P("M13 -2 L12 -18 L3 -9 Z", c["kitten"])
+            E(0, 3, 14, 11, c["kitten"])
+            C(-5, 2, 3.2, c["eye"], NO)
+            C(5, 2, 3.2, c["eye"], NO)
+            C(-5, 2, 1.6, "INK")
+            C(5, 2, 1.6, "INK")
+
+
+def badge_br_instinct_1():
+    """The br instinct badge, silver (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["metal"])
+    R(-13.2, -13.2, 26.4, 26.4, 4.8, c["uiPaper2"])
+    with at(0, 0, 0.68, 0):
+        with at(0, 2, 1.15, 0):
+            P("M-13 -2 L-12 -18 L-3 -9 Z", c["kitten"])
+            P("M13 -2 L12 -18 L3 -9 Z", c["kitten"])
+            E(0, 3, 14, 11, c["kitten"])
+            C(-5, 2, 3.2, c["eye"], NO)
+            C(5, 2, 3.2, c["eye"], NO)
+            C(-5, 2, 1.6, "INK")
+            C(5, 2, 1.6, "INK")
+
+
+def badge_br_instinct_2():
+    """The br instinct badge, gold (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["gold"])
+    R(-13.2, -13.2, 26.4, 26.4, 4.8, c["uiPaper2"])
+    with at(0, 0, 0.68, 0):
+        with at(0, 2, 1.15, 0):
+            P("M-13 -2 L-12 -18 L-3 -9 Z", c["kitten"])
+            P("M13 -2 L12 -18 L3 -9 Z", c["kitten"])
+            E(0, 3, 14, 11, c["kitten"])
+            C(-5, 2, 3.2, c["eye"], NO)
+            C(5, 2, 3.2, c["eye"], NO)
+            C(-5, 2, 1.6, "INK")
+            C(5, 2, 1.6, "INK")
+
+
+def badge_br_unicorn_0():
+    """The br unicorn badge, bronze (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", mix(c["gooseBeak"], c["grip"], 0.45))
+    C(0, 0, 14.5, c["uiPaper2"])
+    with at(0, 0, 0.68, 0):
+        with at(0, 0, 1.05, 0):
+            P("M-7 16 L0 -19 L7 16 Z", c["horn"])
+            T("M-4 7 L4 5", 1.8, "INK")
+            T("M-2.5 -2 L2.5 -3.5", 1.8, "INK")
+
+
+def badge_br_unicorn_1():
+    """The br unicorn badge, silver (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["metal"])
+    C(0, 0, 14.5, c["uiPaper2"])
+    with at(0, 0, 0.68, 0):
+        with at(0, 0, 1.05, 0):
+            P("M-7 16 L0 -19 L7 16 Z", c["horn"])
+            T("M-4 7 L4 5", 1.8, "INK")
+            T("M-2.5 -2 L2.5 -3.5", 1.8, "INK")
+
+
+def badge_br_unicorn_2():
+    """The br unicorn badge, gold (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["gold"])
+    C(0, 0, 14.5, c["uiPaper2"])
+    with at(0, 0, 0.68, 0):
+        with at(0, 0, 1.05, 0):
+            P("M-7 16 L0 -19 L7 16 Z", c["horn"])
+            T("M-4 7 L4 5", 1.8, "INK")
+            T("M-2.5 -2 L2.5 -3.5", 1.8, "INK")
+
+
+def badge_up_paw_damage_0():
+    """The up paw damage badge, bronze (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", mix(c["gooseBeak"], c["grip"], 0.45))
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        E(0, 7, 10.5, 8.5, c["catFur"])
+        C(-11.5, -4, 4.8, c["catFur"])
+        C(-4.5, -11, 4.8, c["catFur"])
+        C(4.5, -11, 4.8, c["catFur"])
+        C(11.5, -4, 4.8, c["catFur"])
+        E(0, 8, 5.5, 4, c["pink"], NO)
+
+
+def badge_up_paw_damage_1():
+    """The up paw damage badge, silver (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["metal"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        E(0, 7, 10.5, 8.5, c["catFur"])
+        C(-11.5, -4, 4.8, c["catFur"])
+        C(-4.5, -11, 4.8, c["catFur"])
+        C(4.5, -11, 4.8, c["catFur"])
+        C(11.5, -4, 4.8, c["catFur"])
+        E(0, 8, 5.5, 4, c["pink"], NO)
+
+
+def badge_up_paw_damage_2():
+    """The up paw damage badge, gold (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["gold"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        E(0, 7, 10.5, 8.5, c["catFur"])
+        C(-11.5, -4, 4.8, c["catFur"])
+        C(-4.5, -11, 4.8, c["catFur"])
+        C(4.5, -11, 4.8, c["catFur"])
+        C(11.5, -4, 4.8, c["catFur"])
+        E(0, 8, 5.5, 4, c["pink"], NO)
+
+
+def badge_up_aura_radius_0():
+    """The up aura radius badge, bronze (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", mix(c["gooseBeak"], c["grip"], 0.45))
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        RING(0, 0, 12, 12, 4.5, c["halo"])
+        P("M17 -5 L24 0 L17 5 Z", "INK")
+        P("M-17 -5 L-24 0 L-17 5 Z", "INK")
+
+
+def badge_up_aura_radius_1():
+    """The up aura radius badge, silver (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["metal"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        RING(0, 0, 12, 12, 4.5, c["halo"])
+        P("M17 -5 L24 0 L17 5 Z", "INK")
+        P("M-17 -5 L-24 0 L-17 5 Z", "INK")
+
+
+def badge_up_aura_radius_2():
+    """The up aura radius badge, gold (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["gold"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        RING(0, 0, 12, 12, 4.5, c["halo"])
+        P("M17 -5 L24 0 L17 5 Z", "INK")
+        P("M-17 -5 L-24 0 L-17 5 Z", "INK")
+
+
+def badge_up_currency_find_0():
+    """The up currency find badge, bronze (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", mix(c["gooseBeak"], c["grip"], 0.45))
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+        T("M-12 10 L9 -9", 2, "INK")
+
+
+def badge_up_currency_find_1():
+    """The up currency find badge, silver (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["metal"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+        T("M-12 10 L9 -9", 2, "INK")
+
+
+def badge_up_currency_find_2():
+    """The up currency find badge, gold (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["gold"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        P("M-15 13 C -17 -6, -3 -17, 15 -15 C 15 3, 3 15, -15 13 Z", c["uiCatnip"])
+        T("M-12 10 L9 -9", 2, "INK")
+
+
+def badge_up_kitten_count_0():
+    """The up kitten count badge, bronze (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", mix(c["gooseBeak"], c["grip"], 0.45))
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        P("M-13 -2 L-12 -18 L-3 -9 Z", c["kitten"])
+        P("M13 -2 L12 -18 L3 -9 Z", c["kitten"])
+        E(0, 3, 14, 11, c["kitten"])
+        C(-5, 2, 3.2, c["eye"], NO)
+        C(5, 2, 3.2, c["eye"], NO)
+        C(-5, 2, 1.6, "INK")
+        C(5, 2, 1.6, "INK")
+
+
+def badge_up_kitten_count_1():
+    """The up kitten count badge, silver (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["metal"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        P("M-13 -2 L-12 -18 L-3 -9 Z", c["kitten"])
+        P("M13 -2 L12 -18 L3 -9 Z", c["kitten"])
+        E(0, 3, 14, 11, c["kitten"])
+        C(-5, 2, 3.2, c["eye"], NO)
+        C(5, 2, 3.2, c["eye"], NO)
+        C(-5, 2, 1.6, "INK")
+        C(5, 2, 1.6, "INK")
+
+
+def badge_up_kitten_count_2():
+    """The up kitten count badge, gold (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["gold"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        P("M-13 -2 L-12 -18 L-3 -9 Z", c["kitten"])
+        P("M13 -2 L12 -18 L3 -9 Z", c["kitten"])
+        E(0, 3, 14, 11, c["kitten"])
+        C(-5, 2, 3.2, c["eye"], NO)
+        C(5, 2, 3.2, c["eye"], NO)
+        C(-5, 2, 1.6, "INK")
+        C(5, 2, 1.6, "INK")
+
+
+def badge_up_kitten_power_0():
+    """The up kitten power badge, bronze (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", mix(c["gooseBeak"], c["grip"], 0.45))
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        with at(-3, 3, 0.86, 0):
+            P("M-13 -2 L-12 -18 L-3 -9 Z", c["kitten"])
+            P("M13 -2 L12 -18 L3 -9 Z", c["kitten"])
+            E(0, 3, 14, 11, c["kitten"])
+            C(-5, 2, 3.2, c["eye"], NO)
+            C(5, 2, 3.2, c["eye"], NO)
+            C(-5, 2, 1.6, "INK")
+            C(5, 2, 1.6, "INK")
+        P("M11 -20 L12.76 -15.25 L17.36 -17.36 L15.25 -12.76 L20 -11 L15.25 -9.24 L17.36 -4.64 L12.76 -6.75 L11 -2 L9.24 -6.75 L4.64 -4.64 L6.75 -9.24 L2 -11 L6.75 -12.76 L4.64 -17.36 L9.24 -15.25 Z", c["rainbow0"])
+
+
+def badge_up_kitten_power_1():
+    """The up kitten power badge, silver (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["metal"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        with at(-3, 3, 0.86, 0):
+            P("M-13 -2 L-12 -18 L-3 -9 Z", c["kitten"])
+            P("M13 -2 L12 -18 L3 -9 Z", c["kitten"])
+            E(0, 3, 14, 11, c["kitten"])
+            C(-5, 2, 3.2, c["eye"], NO)
+            C(5, 2, 3.2, c["eye"], NO)
+            C(-5, 2, 1.6, "INK")
+            C(5, 2, 1.6, "INK")
+        P("M11 -20 L12.76 -15.25 L17.36 -17.36 L15.25 -12.76 L20 -11 L15.25 -9.24 L17.36 -4.64 L12.76 -6.75 L11 -2 L9.24 -6.75 L4.64 -4.64 L6.75 -9.24 L2 -11 L6.75 -12.76 L4.64 -17.36 L9.24 -15.25 Z", c["rainbow0"])
+
+
+def badge_up_kitten_power_2():
+    """The up kitten power badge, gold (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["gold"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        with at(-3, 3, 0.86, 0):
+            P("M-13 -2 L-12 -18 L-3 -9 Z", c["kitten"])
+            P("M13 -2 L12 -18 L3 -9 Z", c["kitten"])
+            E(0, 3, 14, 11, c["kitten"])
+            C(-5, 2, 3.2, c["eye"], NO)
+            C(5, 2, 3.2, c["eye"], NO)
+            C(-5, 2, 1.6, "INK")
+            C(5, 2, 1.6, "INK")
+        P("M11 -20 L12.76 -15.25 L17.36 -17.36 L15.25 -12.76 L20 -11 L15.25 -9.24 L17.36 -4.64 L12.76 -6.75 L11 -2 L9.24 -6.75 L4.64 -4.64 L6.75 -9.24 L2 -11 L6.75 -12.76 L4.64 -17.36 L9.24 -15.25 Z", c["rainbow0"])
+
+
+def badge_up_kitten_speed_0():
+    """The up kitten speed badge, bronze (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", mix(c["gooseBeak"], c["grip"], 0.45))
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        with at(-3, 3, 0.86, 0):
+            P("M-13 -2 L-12 -18 L-3 -9 Z", c["kitten"])
+            P("M13 -2 L12 -18 L3 -9 Z", c["kitten"])
+            E(0, 3, 14, 11, c["kitten"])
+            C(-5, 2, 3.2, c["eye"], NO)
+            C(5, 2, 3.2, c["eye"], NO)
+            C(-5, 2, 1.6, "INK")
+            C(5, 2, 1.6, "INK")
+        P("M14 -21 L6 -9 L11 -9 L7 1 L18 -13 L12 -13 Z", c["gold"])
+
+
+def badge_up_kitten_speed_1():
+    """The up kitten speed badge, silver (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["metal"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        with at(-3, 3, 0.86, 0):
+            P("M-13 -2 L-12 -18 L-3 -9 Z", c["kitten"])
+            P("M13 -2 L12 -18 L3 -9 Z", c["kitten"])
+            E(0, 3, 14, 11, c["kitten"])
+            C(-5, 2, 3.2, c["eye"], NO)
+            C(5, 2, 3.2, c["eye"], NO)
+            C(-5, 2, 1.6, "INK")
+            C(5, 2, 1.6, "INK")
+        P("M14 -21 L6 -9 L11 -9 L7 1 L18 -13 L12 -13 Z", c["gold"])
+
+
+def badge_up_kitten_speed_2():
+    """The up kitten speed badge, gold (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["gold"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        with at(-3, 3, 0.86, 0):
+            P("M-13 -2 L-12 -18 L-3 -9 Z", c["kitten"])
+            P("M13 -2 L12 -18 L3 -9 Z", c["kitten"])
+            E(0, 3, 14, 11, c["kitten"])
+            C(-5, 2, 3.2, c["eye"], NO)
+            C(5, 2, 3.2, c["eye"], NO)
+            C(-5, 2, 1.6, "INK")
+            C(5, 2, 1.6, "INK")
+        P("M14 -21 L6 -9 L11 -9 L7 1 L18 -13 L12 -13 Z", c["gold"])
+
+
+def badge_up_overkill_0():
+    """The up overkill badge, bronze (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", mix(c["gooseBeak"], c["grip"], 0.45))
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        P("M6 -20 L8.68 -12.47 L15.9 -15.9 L12.47 -8.68 L20 -6 L12.47 -3.32 L15.9 3.9 L8.68 0.47 L6 8 L3.32 0.47 L-3.9 3.9 L-0.47 -3.32 L-8 -6 L-0.47 -8.68 L-3.9 -15.9 L3.32 -12.47 Z", c["rainbow1"])
+        P("M-4 -12 L-1.13 -3.93 L6.61 -7.61 L2.93 0.13 L11 3 L2.93 5.87 L6.61 13.61 L-1.13 9.93 L-4 18 L-6.87 9.93 L-14.61 13.61 L-10.93 5.87 L-19 3 L-10.93 0.13 L-14.61 -7.61 L-6.87 -3.93 Z", c["rainbow0"])
+
+
+def badge_up_overkill_1():
+    """The up overkill badge, silver (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["metal"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        P("M6 -20 L8.68 -12.47 L15.9 -15.9 L12.47 -8.68 L20 -6 L12.47 -3.32 L15.9 3.9 L8.68 0.47 L6 8 L3.32 0.47 L-3.9 3.9 L-0.47 -3.32 L-8 -6 L-0.47 -8.68 L-3.9 -15.9 L3.32 -12.47 Z", c["rainbow1"])
+        P("M-4 -12 L-1.13 -3.93 L6.61 -7.61 L2.93 0.13 L11 3 L2.93 5.87 L6.61 13.61 L-1.13 9.93 L-4 18 L-6.87 9.93 L-14.61 13.61 L-10.93 5.87 L-19 3 L-10.93 0.13 L-14.61 -7.61 L-6.87 -3.93 Z", c["rainbow0"])
+
+
+def badge_up_overkill_2():
+    """The up overkill badge, gold (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["gold"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        P("M6 -20 L8.68 -12.47 L15.9 -15.9 L12.47 -8.68 L20 -6 L12.47 -3.32 L15.9 3.9 L8.68 0.47 L6 8 L3.32 0.47 L-3.9 3.9 L-0.47 -3.32 L-8 -6 L-0.47 -8.68 L-3.9 -15.9 L3.32 -12.47 Z", c["rainbow1"])
+        P("M-4 -12 L-1.13 -3.93 L6.61 -7.61 L2.93 0.13 L11 3 L2.93 5.87 L6.61 13.61 L-1.13 9.93 L-4 18 L-6.87 9.93 L-14.61 13.61 L-10.93 5.87 L-19 3 L-10.93 0.13 L-14.61 -7.61 L-6.87 -3.93 Z", c["rainbow0"])
+
+
+def badge_up_pounce_power_0():
+    """The up pounce power badge, bronze (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", mix(c["gooseBeak"], c["grip"], 0.45))
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        with at(0, 3, 0.9, 0):
+            E(0, 7, 10.5, 8.5, c["catFur"])
+            C(-11.5, -4, 4.8, c["catFur"])
+            C(-4.5, -11, 4.8, c["catFur"])
+            C(4.5, -11, 4.8, c["catFur"])
+            C(11.5, -4, 4.8, c["catFur"])
+            E(0, 8, 5.5, 4, c["pink"], NO)
+        T("M-17 -13 L-22 -17", 2.6, "INK")
+        T("M17 -13 L22 -17", 2.6, "INK")
+        T("M0 -18 L0 -24", 2.6, "INK")
+
+
+def badge_up_pounce_power_1():
+    """The up pounce power badge, silver (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["metal"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        with at(0, 3, 0.9, 0):
+            E(0, 7, 10.5, 8.5, c["catFur"])
+            C(-11.5, -4, 4.8, c["catFur"])
+            C(-4.5, -11, 4.8, c["catFur"])
+            C(4.5, -11, 4.8, c["catFur"])
+            C(11.5, -4, 4.8, c["catFur"])
+            E(0, 8, 5.5, 4, c["pink"], NO)
+        T("M-17 -13 L-22 -17", 2.6, "INK")
+        T("M17 -13 L22 -17", 2.6, "INK")
+        T("M0 -18 L0 -24", 2.6, "INK")
+
+
+def badge_up_pounce_power_2():
+    """The up pounce power badge, gold (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["gold"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        with at(0, 3, 0.9, 0):
+            E(0, 7, 10.5, 8.5, c["catFur"])
+            C(-11.5, -4, 4.8, c["catFur"])
+            C(-4.5, -11, 4.8, c["catFur"])
+            C(4.5, -11, 4.8, c["catFur"])
+            C(11.5, -4, 4.8, c["catFur"])
+            E(0, 8, 5.5, 4, c["pink"], NO)
+        T("M-17 -13 L-22 -17", 2.6, "INK")
+        T("M17 -13 L22 -17", 2.6, "INK")
+        T("M0 -18 L0 -24", 2.6, "INK")
+
+
+def badge_up_shield_pierce_0():
+    """The up shield pierce badge, bronze (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", mix(c["gooseBeak"], c["grip"], 0.45))
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        with at(-2, 0, 1, -6):
+            P("M0 -17 C -6 -13, -12 -13, -16 -13 C -16 3, -9 12, 0 17 L0 16 L-3 10 L0 5 L-4 0 L1 -5 L-3 -10 L0 -16 Z", c["metal"])
+        with at(3, 1, 1, 7):
+            P("M0 -17 L0 -16 L-3 -10 L1 -5 L-4 0 L0 5 L-3 10 L0 16 C 9 12, 16 3, 16 -13 C 12 -13, 6 -13, 0 -17 Z", c["metal"])
+        P("M17 -19 L22 -16 L18 -13 Z", c["metalDark"], {"lw": 1.8})
+        P("M2 -4 L5 -6 L5 -1 Z", c["metalDark"], {"lw": 1.6})
+
+
+def badge_up_shield_pierce_1():
+    """The up shield pierce badge, silver (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["metal"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        with at(-2, 0, 1, -6):
+            P("M0 -17 C -6 -13, -12 -13, -16 -13 C -16 3, -9 12, 0 17 L0 16 L-3 10 L0 5 L-4 0 L1 -5 L-3 -10 L0 -16 Z", c["metal"])
+        with at(3, 1, 1, 7):
+            P("M0 -17 L0 -16 L-3 -10 L1 -5 L-4 0 L0 5 L-3 10 L0 16 C 9 12, 16 3, 16 -13 C 12 -13, 6 -13, 0 -17 Z", c["metal"])
+        P("M17 -19 L22 -16 L18 -13 Z", c["metalDark"], {"lw": 1.8})
+        P("M2 -4 L5 -6 L5 -1 Z", c["metalDark"], {"lw": 1.6})
+
+
+def badge_up_shield_pierce_2():
+    """The up shield pierce badge, gold (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["gold"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        with at(-2, 0, 1, -6):
+            P("M0 -17 C -6 -13, -12 -13, -16 -13 C -16 3, -9 12, 0 17 L0 16 L-3 10 L0 5 L-4 0 L1 -5 L-3 -10 L0 -16 Z", c["metal"])
+        with at(3, 1, 1, 7):
+            P("M0 -17 L0 -16 L-3 -10 L1 -5 L-4 0 L0 5 L-3 10 L0 16 C 9 12, 16 3, 16 -13 C 12 -13, 6 -13, 0 -17 Z", c["metal"])
+        P("M17 -19 L22 -16 L18 -13 Z", c["metalDark"], {"lw": 1.8})
+        P("M2 -4 L5 -6 L5 -1 Z", c["metalDark"], {"lw": 1.6})
+
+
+def badge_up_spawn_rate_0():
+    """The up spawn rate badge, bronze (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", mix(c["gooseBeak"], c["grip"], 0.45))
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+
+
+def badge_up_spawn_rate_1():
+    """The up spawn rate badge, silver (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["metal"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
+
+
+def badge_up_spawn_rate_2():
+    """The up spawn rate badge, gold (approved 2026-11-28)."""
+    P("M18 0 A3.4 3.4 0 0 1 16.91 6.16 A3.4 3.4 0 0 1 13.79 11.57 A3.4 3.4 0 0 1 9 15.59 A3.4 3.4 0 0 1 3.13 17.73 A3.4 3.4 0 0 1 -3.13 17.73 A3.4 3.4 0 0 1 -9 15.59 A3.4 3.4 0 0 1 -13.79 11.57 A3.4 3.4 0 0 1 -16.91 6.16 A3.4 3.4 0 0 1 -18 0 A3.4 3.4 0 0 1 -16.91 -6.16 A3.4 3.4 0 0 1 -13.79 -11.57 A3.4 3.4 0 0 1 -9 -15.59 A3.4 3.4 0 0 1 -3.13 -17.73 A3.4 3.4 0 0 1 3.13 -17.73 A3.4 3.4 0 0 1 9 -15.59 A3.4 3.4 0 0 1 13.79 -11.57 A3.4 3.4 0 0 1 16.91 -6.16 A3.4 3.4 0 0 1 18 0 Z", c["gold"])
+    C(0, 0, 15, c["uiPaper"])
+    with at(0, 0, 0.68, 0):
+        C(-9, -7, 6.5, c["mouseFur"])
+        C(9, -7, 6.5, c["mouseFur"])
+        E(0, 5, 12, 10, c["mouseFur"])
+        C(-4, 3, 2, "INK")
+        C(4, 3, 2, "INK")
+        C(0, 9, 2.2, c["pink"], NO)
 
 
 # The cast: python name -> (the game's file stems, the figure). Stems follow SourceArt/svg.
@@ -2074,6 +3868,143 @@ JOB_HATS = {
     "magician": hat_magician,
     "sphinx": hat_sphinx,
     "town_crier": hat_town_crier,
+}
+
+# The skill pictures (S6, approved 2026-11-28, tools/art/concept_skills.js): the game's file (SourceArt/svg/skills) -> its
+# figure, at the icon line. Extra Kittens is not here: its picture is kitten_plus_icon.py's (C6, D35).
+SKILL_ICONS = {
+    "skill_claws": skill_claws,
+    "skill_butchers_rhythm": skill_butchers_rhythm,
+    "skill_anvil_paw": skill_anvil_paw,
+    "skill_dent": skill_dent,
+    "skill_hammerfall": skill_hammerfall,
+    "skill_crash_landing": skill_crash_landing,
+    "skill_momentum": skill_momentum,
+    "skill_nine_lives_insurance": skill_nine_lives_insurance,
+    "skill_swarm_logic": skill_swarm_logic,
+    "skill_last_stand": skill_last_stand,
+    "skill_unlock_overkill": skill_unlock_overkill,
+    "skill_overkill": skill_overkill,
+    "skill_overflow": skill_overflow,
+    "skill_unlock_pounce": skill_unlock_pounce,
+    "skill_pounce": skill_pounce,
+    "skill_unlock_reflex": skill_unlock_reflex,
+    "skill_fortune": skill_fortune,
+    "skill_compound_interest": skill_compound_interest,
+    "skill_compound": skill_compound,
+    "skill_deep_pockets": skill_deep_pockets,
+    "skill_audit": skill_audit,
+    "skill_levy": skill_levy,
+    "skill_long_lunch": skill_long_lunch,
+    "skill_severance": skill_severance,
+    "skill_union_rules": skill_union_rules,
+    "skill_legacy": skill_legacy,
+    "skill_auto_card": skill_auto_card,
+    "skill_auto_travel": skill_auto_travel,
+    "skill_auto_bait": skill_auto_bait,
+    "skill_cartography": skill_cartography,
+    "skill_second_helping": skill_second_helping,
+    "skill_instinct": skill_instinct,
+    "skill_kitten_foreman": skill_kitten_foreman,
+    "skill_whisker_trade": skill_whisker_trade,
+    "skill_sixth_sense": skill_sixth_sense,
+    "skill_reputation": skill_reputation,
+    "skill_body_count": skill_body_count,
+    "skill_grudge_ledger": skill_grudge_ledger,
+    "skill_cat_burglars_cut": skill_cat_burglars_cut,
+    "skill_fence": skill_fence,
+    "skill_pickpocket": skill_pickpocket,
+    "skill_inscrutable": skill_inscrutable,
+    "skill_patience": skill_patience,
+    "skill_riddle": skill_riddle,
+    "skill_unlock_aura": skill_unlock_aura,
+    "skill_aura_damage": skill_aura_damage,
+    "skill_aura_reach": skill_aura_reach,
+    "skill_standing_wave": skill_standing_wave,
+    "skill_grand_finale": skill_grand_finale,
+    "skill_misdirection": skill_misdirection,
+    "skill_sleight_of_hand": skill_sleight_of_hand,
+    "skill_carry": skill_carry,
+    "skill_crowd_work": skill_crowd_work,
+    "skill_echo": skill_echo,
+    "skill_unlock_snare": skill_unlock_snare,
+    "skill_deadweight": skill_deadweight,
+    "skill_second_opinion": skill_second_opinion,
+    "skill_curiosity": skill_curiosity,
+    "skill_funnel": skill_funnel,
+    "skill_swarm": skill_swarm,
+    "skill_gridlock": skill_gridlock,
+    "skill_blueprint": skill_blueprint,
+    "skill_overtime": skill_overtime,
+    "skill_prototype": skill_prototype,
+    "skill_infestation": skill_infestation,
+    "skill_pied_piper": skill_pied_piper,
+    "skill_traps": skill_traps,
+    "skill_play_with_food": skill_play_with_food,
+    "skill_unlock_unicorn": skill_unlock_unicorn,
+    "skill_unlock_poop": skill_unlock_poop,
+    "skill_unicorn": skill_unicorn,
+    "skill_unlock_prism": skill_unlock_prism,
+    "skill_refraction": skill_refraction,
+    "skill_spectrum": skill_spectrum,
+    "skill_unlock_full_spectrum": skill_unlock_full_spectrum,
+    "skill_critical_mass": skill_critical_mass,
+}
+
+# The achievement badges (S6, approved 2026-11-28, tools/art/concept_badges.js): (family, tier: 0 bronze, 1 silver, 2 gold)
+# -> its figure. sticker_art gives each achievement its family's badge at its tier (sweet_ui's rule: rank in thirds).
+BADGES = {
+    ("kills", 0): badge_kills_0,
+    ("kills", 1): badge_kills_1,
+    ("kills", 2): badge_kills_2,
+    ("catnip", 0): badge_catnip_0,
+    ("catnip", 1): badge_catnip_1,
+    ("catnip", 2): badge_catnip_2,
+    ("reawaken", 0): badge_reawaken_0,
+    ("reawaken", 1): badge_reawaken_1,
+    ("reawaken", 2): badge_reawaken_2,
+    ("stage", 0): badge_stage_0,
+    ("stage", 1): badge_stage_1,
+    ("stage", 2): badge_stage_2,
+    ("boss", 0): badge_boss_0,
+    ("boss", 1): badge_boss_1,
+    ("boss", 2): badge_boss_2,
+    ("br_instinct", 0): badge_br_instinct_0,
+    ("br_instinct", 1): badge_br_instinct_1,
+    ("br_instinct", 2): badge_br_instinct_2,
+    ("br_unicorn", 0): badge_br_unicorn_0,
+    ("br_unicorn", 1): badge_br_unicorn_1,
+    ("br_unicorn", 2): badge_br_unicorn_2,
+    ("up_paw_damage", 0): badge_up_paw_damage_0,
+    ("up_paw_damage", 1): badge_up_paw_damage_1,
+    ("up_paw_damage", 2): badge_up_paw_damage_2,
+    ("up_aura_radius", 0): badge_up_aura_radius_0,
+    ("up_aura_radius", 1): badge_up_aura_radius_1,
+    ("up_aura_radius", 2): badge_up_aura_radius_2,
+    ("up_currency_find", 0): badge_up_currency_find_0,
+    ("up_currency_find", 1): badge_up_currency_find_1,
+    ("up_currency_find", 2): badge_up_currency_find_2,
+    ("up_kitten_count", 0): badge_up_kitten_count_0,
+    ("up_kitten_count", 1): badge_up_kitten_count_1,
+    ("up_kitten_count", 2): badge_up_kitten_count_2,
+    ("up_kitten_power", 0): badge_up_kitten_power_0,
+    ("up_kitten_power", 1): badge_up_kitten_power_1,
+    ("up_kitten_power", 2): badge_up_kitten_power_2,
+    ("up_kitten_speed", 0): badge_up_kitten_speed_0,
+    ("up_kitten_speed", 1): badge_up_kitten_speed_1,
+    ("up_kitten_speed", 2): badge_up_kitten_speed_2,
+    ("up_overkill", 0): badge_up_overkill_0,
+    ("up_overkill", 1): badge_up_overkill_1,
+    ("up_overkill", 2): badge_up_overkill_2,
+    ("up_pounce_power", 0): badge_up_pounce_power_0,
+    ("up_pounce_power", 1): badge_up_pounce_power_1,
+    ("up_pounce_power", 2): badge_up_pounce_power_2,
+    ("up_shield_pierce", 0): badge_up_shield_pierce_0,
+    ("up_shield_pierce", 1): badge_up_shield_pierce_1,
+    ("up_shield_pierce", 2): badge_up_shield_pierce_2,
+    ("up_spawn_rate", 0): badge_up_spawn_rate_0,
+    ("up_spawn_rate", 1): badge_up_spawn_rate_1,
+    ("up_spawn_rate", 2): badge_up_spawn_rate_2,
 }
 
 # The mouse cursor over menus (the game's file -> its figure), drawn at the kit's cursor line (2.8) with the rim.

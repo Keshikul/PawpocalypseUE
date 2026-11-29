@@ -377,8 +377,8 @@ namespace Pc
 
 	int64_t BaitShortfall(const PcGameData& D, const PcProgress& P, const PcBoss& Boss)
 	{
-		// Read against the CURRENT biome: working biome 6 does not earn biome 8's fight.
-		if (Boss.BaitRequired <= 0)
+		// Read against the CURRENT biome: working biome 6 does not earn biome 8's fight. D33 E2: no Bait at all.
+		if (Boss.BaitRequired <= 0 || D.Code.BossSummonFree != 0)
 		{
 			return 0;
 		}
@@ -392,7 +392,11 @@ namespace Pc
 	double SummonCatnipCost(const PcGameData& D, const PcProgress& P, const PcBoss& Boss)
 	{
 		// AUDIT charges a multiple of the price the boss already carries: bait_required counts KILLS, and there is no
-		// authored exchange rate between a kill and a Catnip.
+		// authored exchange rate between a kill and a Catnip. D33 E2: a summon is free.
+		if (D.Code.BossSummonFree != 0)
+		{
+			return 0.0;
+		}
 		double Cost = std::max(Boss.BaitCostCatnip, 0.0);
 		const double Audit = AuditCatnipMultiple(D, P);
 		if (Audit > 0.0 && Boss.BaitRequired > 0)

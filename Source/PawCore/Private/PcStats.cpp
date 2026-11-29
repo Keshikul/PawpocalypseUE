@@ -1,5 +1,6 @@
 #include "PcStats.h"
 
+#include "PcCards.h"
 #include "PcJobs.h"
 
 #include <algorithm>
@@ -184,8 +185,8 @@ namespace Pc
 			const int64_t Level = It == P.CardLevels.end() ? 0 : It->second;
 			if (Level > 0)
 			{
-				const bool bHasCost = Card.Cost != CardCost::NONE && Level >= 1 && Level <= static_cast<int64_t>(Card.CostValues.size());
-				Product *= bHasCost ? Card.CostValues[static_cast<size_t>(Level - 1)] : 0.0;
+				// D33 E4: through CardCostAt, which carries a cost past the table (0 for a level the card does not have).
+				Product *= Card.Cost != CardCost::NONE ? CardCostAt(Card, Level) : 0.0;
 			}
 		}
 		return Product;
@@ -202,9 +203,9 @@ namespace Pc
 			}
 			const auto It = P.CardLevels.find(Card.Id);
 			const int64_t Level = It == P.CardLevels.end() ? 0 : It->second;
-			if (Level > 0 && Card.Cost != CardCost::NONE && Level <= static_cast<int64_t>(Card.CostValues.size()))
+			if (Level > 0 && Card.Cost != CardCost::NONE)
 			{
-				Total += Card.CostValues[static_cast<size_t>(Level - 1)];
+				Total += CardCostAt(Card, Level);
 			}
 		}
 		return Total;
@@ -266,7 +267,10 @@ namespace Pc
 		}
 		S.AuraRadiusBranchMultiplier = BranchFactor(D, P, "aura_reach");
 
-		S.KittenSpeedMultiplier = EffectTotal(Upgrade(D, "kitten_speed"), UpgradeLevel(P, "kitten_speed"));
+		// D33 E3 (P1.15, found 2026-11-26): capped like every other capped line. The first try used the uncapped total, so a
+		// third level reached x3.996 against the 3.0 cap and Legacy's starting levels made it unbounded (x1.5869^26).
+		S.KittenSpeedMultiplier = D.Code.KittenSpeedCapped != 0 ? CappedEffect(Upgrade(D, "kitten_speed"), UpgradeLevel(P, "kitten_speed"), P)
+			: EffectTotal(Upgrade(D, "kitten_speed"), UpgradeLevel(P, "kitten_speed"));
 		S.PouncePowerMultiplier = EffectTotal(Upgrade(D, "pounce_power"), UpgradeLevel(P, "pounce_power"))
 			* CardCostMultiplier(D, P, CardCost::POUNCE_DAMAGE);
 		const PcUpgrade& Cooldown = Upgrade(D, "pounce_cooldown");

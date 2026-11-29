@@ -285,6 +285,10 @@ namespace Pc
 
 	bool BuyBait(const PcGameData& D, PcProgress& P, const PcBoss& Boss)
 	{
+		if (D.Code.BossSummonFree != 0)
+		{
+			return true; // D33 E2: nothing to buy
+		}
 		if (!IsBaitUnlocked(D, P, Boss))
 		{
 			return false;

@@ -231,7 +231,7 @@ def record(name, take):
         shutil.rmtree(out)
     log = "PawStoreClips_%s.log" % name
     cmd = [EDITOR, str(ROOT / "Pawpocalypse.uproject"), "/Game/Pawpocalypse/Maps/L_Realm", "-game", "-windowed",
-           "-ResX=1920", "-ResY=1080", "-unattended", "-NoSave", "-nosplash", "-nosound", "-SCCProvider=None",
+           "-ResX=1920", "-ResY=1080", "-unattended", "-NoSave", "-NoTutorial", "-nosplash", "-nosound", "-SCCProvider=None",
            "-UseFixedTimeStep", "-FPS=%d" % FPS, "-PawSaveDir=%s" % SAVES, "-ExecCmds=" + ",".join(steps), "-log=" + log]
     t0 = time.time()
     # The editor build's -game run crashes AFTER its log closes on every quit (0xC0000005, 2026-11-25, also with a plain

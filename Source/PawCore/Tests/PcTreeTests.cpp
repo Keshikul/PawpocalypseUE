@@ -375,10 +375,16 @@ TEST_CASE("D-e: auto-pick is free; a retired skill is hidden, never for sale, no
 	CHECK(Pc::TreeNodeReveal(D, P, "auto_card") == Pc::PcTreeReveal::Hidden);
 	const std::vector<std::string> Order = Pc::BranchOrder(D);
 	CHECK(std::find(Order.begin(), Order.end(), "auto_card") == Order.end());
-	CHECK(Order.size() == D.Branches.size() - 1);
+	CHECK(Order.size() == D.Branches.size() - 4); // auto_card, and D33 E2's audit, deep_pockets, auto_bait
 	const Pc::PcTreeLayout L = Pc::LayOutTree(D);
 	CHECK(L.Nodes.count("auto_card") == 0);
-	CHECK(L.Nodes.size() == D.Branches.size() - 1);
+	CHECK(L.Nodes.size() == D.Branches.size() - 4);
+	for (const char* Bait : { "audit", "deep_pockets", "auto_bait" })
+	{
+		CAPTURE(Bait);
+		CHECK(Pc::IsBranchRetired(D, Bait)); // D33 E2: Bait's skills went with Bait
+		CHECK(L.Nodes.count(Bait) == 0);
+	}
 	for (const Pc::PcTreeLink& K : Pc::TreeLinks(D, P))
 	{
 		CHECK(K.To != "auto_card");

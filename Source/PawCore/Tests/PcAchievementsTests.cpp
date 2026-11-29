@@ -5,6 +5,7 @@
 #include "PcCsv.h"
 #include "PcData.h"
 #include "PcProgress.h"
+#include "PcRecordedRoster.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -32,6 +33,14 @@ namespace
 			REQUIRE(Pc::LoadGameData(DataDir(), Data, Errors));
 			bLoaded = true;
 		}
+		return Data;
+	}
+
+	// The roster this fixture was recorded on (PcRecordedRoster.h: D32 changed the roster, not the rules).
+	const Pc::PcGameData& RecordedRoster()
+	{
+		static const Pc::PcGameData Data = PcTest::RecordedRoster(Game());
+		REQUIRE(Data.Achievements.size() == 39);
 		return Data;
 	}
 
@@ -155,7 +164,7 @@ namespace
 			if (!V.at("roster").empty())
 			{
 				std::vector<std::string> Roster;
-				for (const Pc::PcAchievement& A : Game().Achievements)
+				for (const Pc::PcAchievement& A : RecordedRoster().Achievements)
 				{
 					Roster.push_back(A.Id);
 				}
@@ -168,7 +177,7 @@ namespace
 			const bool bEdited = !V.at("overrides").empty();
 			if (bEdited)
 			{
-				Edited = Game();
+				Edited = RecordedRoster();
 				for (const std::string& O : SplitKeep(V.at("overrides"), ';'))
 				{
 					const std::vector<std::string> F = SplitKeep(O, ',');
@@ -188,7 +197,7 @@ namespace
 				Edited.RebuildIndex();
 				R.Paths["edited roster"] += 1;
 			}
-			const Pc::PcGameData& D = bEdited ? Edited : Game();
+			const Pc::PcGameData& D = bEdited ? Edited : RecordedRoster();
 
 			Pc::PcProgress P;
 			P.LifetimeKills = Int(V.at("s0_kills"));
@@ -383,9 +392,33 @@ TEST_CASE("Achievement rules from the Godot comments")
 	const Pc::PcGameData& D = Game();
 
 	// The roster is in display order (the numbered file names), not the CSV's id order.
-	REQUIRE(D.Achievements.size() == 39); // 41 until F2 (2026-11-03) removed the two that counted merged-away branches
+	// 41 until F2 (2026-11-03) removed the two that counted merged-away branches; 39 until D32 (2026-11-27): the Reawaken
+	// achievements are the 1st ("Reawakened") and the 9th ("Nine Lives", 5 Stardust) only.
+	REQUIRE(D.Achievements.size() == 35);
 	CHECK(D.Achievements.front().Id == "kills_1");
 	CHECK(D.Achievements.back().Id == "br_unicorn_5");
+
+	// D32: the Reawaken achievements are reawaken_1 then reawaken_9, side by side in the display order.
+	{
+		std::vector<std::string> Reawakens;
+		for (const Pc::PcAchievement& A : D.Achievements)
+		{
+			if (A.Metric == Pc::AchievementMetric::REAWAKEN_COUNT)
+			{
+				Reawakens.push_back(A.Id + ":" + std::to_string(static_cast<int>(A.Threshold)) + ":" +
+				                    std::to_string(static_cast<int>(A.StardustReward)) + ":" + A.DisplayName);
+			}
+		}
+		CHECK(Reawakens == std::vector<std::string>{ "reawaken_1:1:1:Reawakened", "reawaken_9:9:5:Nine Lives" });
+		Pc::PcProgress P;
+		P.ReawakenCount = 8;
+		Pc::EvaluateAchievements(D, P);
+		CHECK(Pc::IsAchievementEarned(P, "reawaken_1"));
+		CHECK_FALSE(Pc::IsAchievementEarned(P, "reawaken_9"));
+		P.ReawakenCount = 9;
+		CHECK(Pc::EvaluateAchievements(D, P) == std::vector<std::string>{ "reawaken_9" });
+		CHECK(Pc::ClaimAchievement(D, P, "reawaken_9") == 5.0);
+	}
 
 	// Earning and collecting are two events; a claim pays once, into Stardust AND Stardust ever granted.
 	{

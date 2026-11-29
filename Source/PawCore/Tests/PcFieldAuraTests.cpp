@@ -319,7 +319,10 @@ TEST_CASE("Zones: Echo drops ONE full-size zone at the cat per beat, living exac
 
 TEST_CASE("Edge Burn: the band along the rim burns at aura DPS x the card; the middle does not")
 {
-	const Pc::PcGameData& D = Game();
+	// The first try's rule (every enemy in the band): the Godot replays' (edge_burn_outward 0).
+	Pc::PcGameData First = Game();
+	First.Code.EdgeBurnOutward = 0;
+	const Pc::PcGameData& D = First;
 	Aura A(D, true, -5000.0, -5000.0); // the cat off the field: no aura contact
 	A.P.CardLevels["hot_borders"] = 3;
 	A.Refresh();
@@ -331,6 +334,69 @@ TEST_CASE("Edge Burn: the band along the rim burns at aura DPS x the card; the m
 	A.Steps(1);
 	CHECK(1e9 - A.Hp(Rim) == doctest::Approx(Pc::AuraDps(D.Combat, A.F.Stats) * Fraction * Step).epsilon(1e-6));
 	CHECK(A.Hp(Middle) == 1e9);
+}
+
+TEST_CASE("D33 E5: Hot Borders burns only an enemy heading out through its nearest rim")
+{
+	// Playtest 2026-11-26, note 30 ("hot borders is too powerful"): every enemy is born in the band and the first try
+	// burned all of them. The card says "Enemies leaving the area".
+	const Pc::PcGameData& D = Game();
+	REQUIRE(D.Code.EdgeBurnOutward == 1);
+	Aura A(D, true, -5000.0, -5000.0);
+	A.P.CardLevels["hot_borders"] = 3;
+	A.Refresh();
+	const double Fraction = Pc::CardEffectValue(D, A.P, Pc::CardEffect::EDGE_BURN);
+	REQUIRE(Fraction > 0.0);
+	const double Band = D.Code.EdgeBurnBandPx * 0.5;
+	// The left rim: heading right (in) does not burn, heading left (out) does. The bottom rim: heading down (out) burns.
+	const int32_t In = A.Mouse("alley_mouse", Arena.X + Band, 450.0);
+	const int32_t Out = A.Mouse("alley_mouse", Arena.X + Band, 300.0);
+	A.F.DirX[static_cast<size_t>(Out)] = -1.0;
+	const int32_t Down = A.Mouse("alley_mouse", 800.0, Arena.Y + Arena.H - Band);
+	A.F.DirX[static_cast<size_t>(Down)] = 0.0;
+	A.F.DirY[static_cast<size_t>(Down)] = 1.0;
+	const int32_t Middle = A.Mouse("alley_mouse", 800.0, 450.0);
+	A.F.DirX[static_cast<size_t>(Middle)] = -1.0;
+	A.Steps(1);
+	const double Want = Pc::AuraDps(D.Combat, A.F.Stats) * Fraction * Step;
+	CHECK(A.Hp(In) == 1e9);
+	CHECK(1e9 - A.Hp(Out) == doctest::Approx(Want).epsilon(1e-6));
+	CHECK(1e9 - A.Hp(Down) == doctest::Approx(Want).epsilon(1e-6));
+	CHECK(A.Hp(Middle) == 1e9);
+}
+
+TEST_CASE("D33 E5: Slow Burn: an enemy the aura touched burns for afterburn_sec after it leaves, then stops")
+{
+	// Playtest 2026-11-26, note 40 ("slow burn should not be bound to borders"): its own effect, AFTERBURN.
+	const Pc::PcGameData& D = Game();
+	REQUIRE(D.Code.AfterburnSec == 3.0);
+	const auto Card = std::find_if(D.Cards.begin(), D.Cards.end(), [](const Pc::PcCard& C) { return C.Id == "slow_burn"; });
+	REQUIRE(Card != D.Cards.end());
+	CHECK(Card->Effect == Pc::CardEffect::AFTERBURN);
+	Aura A(D, true, 800.0, 450.0);
+	A.P.CardLevels["slow_burn"] = 1;
+	A.Refresh();
+	A.F.Stats.AttackSpeedMultiplier = 0.0; // the aura alone
+	const double Fraction = Pc::CardEffectValue(D, A.P, Pc::CardEffect::AFTERBURN);
+	REQUIRE(Fraction > 0.0);
+	CHECK(Pc::CardEffectValue(D, A.P, Pc::CardEffect::EDGE_BURN) == 0.0); // no longer the borders
+	const int32_t Touched = A.Mouse("alley_mouse", 800.0, 450.0); // under the cat
+	const int32_t Never = A.Mouse("alley_mouse", 300.0, 450.0);   // never in the aura
+	A.Steps(1);
+	const double AfterTouch = A.Hp(Touched);
+	CHECK(AfterTouch < 1e9); // the aura's own contact
+	// The cat walks away: the touched enemy burns at aura DPS x the card for afterburn_sec, then stops.
+	A.In.CatX = A.F.CatX = -5000.0;
+	A.In.CatY = A.F.CatY = -5000.0;
+	const double Dps = Pc::AuraDps(D.Combat, A.F.Stats) * Fraction;
+	A.Steps(60);
+	CHECK(AfterTouch - A.Hp(Touched) == doctest::Approx(Dps * 60.0 * Step).epsilon(1e-6));
+	A.Steps(static_cast<int>(std::ceil(D.Code.AfterburnSec / Step)));
+	const double Settled = A.Hp(Touched);
+	CHECK(AfterTouch - Settled == doctest::Approx(Dps * D.Code.AfterburnSec).epsilon(1e-3));
+	A.Steps(30);
+	CHECK(A.Hp(Touched) == Settled);
+	CHECK(A.Hp(Never) == 1e9);
 }
 
 TEST_CASE("Aura pulse: every interval the aura detonates for (card + Standing Wave) seconds of aura DPS")

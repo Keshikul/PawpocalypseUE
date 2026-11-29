@@ -89,10 +89,11 @@ enemy_bat.svg ground tier_7_portal tier_8_mythic
 enemy_factory_rat.svg ground tier_11_factory
 enemy_factory_robot_mouse.svg ground tier_11_factory
 enemy_park_rat.svg ground tier_2_alley
-enemy_rooftop_pigeon.svg ground tier_4_rooftops tier_5_sewers
+enemy_rooftop_pigeon.svg ground tier_4_rooftops
 enemy_rooftop_seagull.svg ground tier_4_rooftops
 enemy_sewer_rat.svg ground tier_5_sewers
-enemy_vet_hamster.svg ground tier_10_vets
+enemy_vet_hamster.svg ground tier_10_vets tier_9_kitchen
+enemy_litterbox_dust_bunny.svg ground tier_11_factory
 player_cat_base.svg ground tier_11_factory tier_2_alley tier_5_sewers tier_7_portal
 player_cat_stage_1.svg ground tier_11_factory tier_2_alley tier_5_sewers tier_7_portal
 player_cat_stage_2.svg ground tier_11_factory tier_2_alley tier_5_sewers tier_7_portal
@@ -101,6 +102,10 @@ player_cat_stage_4.svg ground tier_10_vets tier_9_kitchen
 player_cat_stage_5.svg ground tier_10_vets tier_9_kitchen
 player_cat_stage_7.svg ground tier_12_litterbox tier_6_turf
 """
+# 2026-11-27, D33 E1 (the roster ladder the designer took): each biome's rare is the NEXT biome's common, so the Vet's
+# hamster now also walks the Kitchen (its rare) and the Litterbox's dust bunny the Factory, both on floors as pale as
+# their own (the rim and the ink line part them, as above). The pigeon left the Sewers' pool (the ladder has no
+# leftovers from the biome before). Each a consequence of D33, not a new drawing.
 
 
 
@@ -459,6 +464,8 @@ UNIQUE_APPROVED = {
     ("boss_add.svg", "enemy_mouse_flying.svg"),
     ("enemy_kitchen_cockroach.svg", "enemy_kitchen_gristle.svg"),
     ("enemy_rooftop_pigeon.svg", "enemy_rooftop_seagull.svg"),
+    # 2026-11-27, D33 E1: the ladder brings the Litterbox's dust bunny to the Factory as its rare, beside the robot mouse.
+    ("enemy_factory_robot_mouse.svg", "enemy_litterbox_dust_bunny.svg"),
 }
 
 

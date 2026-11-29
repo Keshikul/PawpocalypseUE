@@ -43,7 +43,10 @@ ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT / "Source" / "PawCore"
 UI = ROOT / "Source" / "Pawpocalypse" / "UI"
 ST_UI = ROOT / "Content" / "Pawpocalypse" / "Localization" / "Strings" / "ST_UI.csv"
-UI_KEY = re.compile(r'TEXT\("((?:TAB|PAGE|SHOP|ZONE|WAVE|BOSS|REALMS|BAIT|REAWAKEN|CATCHES|AWARDS|JOBS|PICK|TREE|PROMPT|CEREMONY|JOBPICK|VICTORY|DURATION|TITLE|PAUSE|SETTINGS|CONTROLS|INPUT|KEY|HUD|QUICK|TIP)_[a-z0-9_]+)"\)')
+UI_KEY = re.compile(r'TEXT\("((?:TAB|PAGE|SHOP|ZONE|WAVE|BOSS|REALMS|BAIT|REAWAKEN|CATCHES|AWARDS|JOBS|PICK|TREE|PROMPT|CEREMONY|JOBPICK|VICTORY|DURATION|TITLE|PAUSE|SETTINGS|CONTROLS|INPUT|KEY|HUD|QUICK|TIP|TUTORIAL)_[a-z0-9_]+)"\)')
+# Keys PawCore picks (the achievements' how-to lines, PcHud AchievementHow; the tutorial's lines, PcTutorial): plain
+# string literals in its sources, which the UI turns into text.
+CORE_KEY = re.compile(r'"((?:AWARD_how|TUTORIAL)_[a-z0-9_]+)"')
 # A colour built from numbers: FLinearColor(1, 0, 0), FColor Name{255, ...}, FromHex(...); not a function returning one.
 UI_COLOUR = re.compile(r"\bF(?:Linear)?Color\s*(?:\w+\s*)?[({]\s*[-+]?[\d.]|FromHex|FromSRGBColor")
 UI_TEXT = re.compile(r"FText::FromString\s*\(|\bLOCTEXT\s*\(|\bNSLOCTEXT\s*\(")
@@ -165,6 +168,8 @@ def check_ui(ui_dir, st_ui):
     with open(st_ui, encoding="utf-8", newline="") as f:
         table = {row["Key"] for row in csv.DictReader(f)}
     named = set()
+    for path in sorted((CORE / "Private").glob("*.cpp")):
+        named |= set(CORE_KEY.findall(path.read_text(encoding="utf-8")))
     for path in sorted(list(ui_dir.glob("*.cpp")) + list(ui_dir.glob("*.h"))):
         raw = path.read_text(encoding="utf-8")
         named |= set(UI_KEY.findall(raw))

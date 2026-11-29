@@ -393,6 +393,18 @@ class Enemy:
     is_flier: bool = False
 
 
+# D33 E1: the State whose Spawn Rate the roster ladder reads (Tier.pool); the last State made.
+LADDER_STATE: list = [None]
+
+
+def roster_scale(state) -> float:
+    """PcFieldRules RosterScale: the Spawn Rate upgrade's own multiplier, capped; 1 without a State."""
+    if state is None:
+        return 1.0
+    u = state.g.upgrades["spawn_rate"]
+    return max(1.0, u.clamped(state.upgrade_levels.get("spawn_rate", 0), state.floors_reached(), state.reawaken_count))
+
+
 @dataclass
 class Tier:
     id: str
@@ -412,6 +424,18 @@ class Tier:
     # dataclass because they carry defaults and `pool`/`boss` do not.
     catnip_to_unlock: float = 0.0
     reward_multiplier: float = 1.0
+
+    def __getattribute__(self, name):
+        # D33 E1 (the roster ladder, PcFieldRules WeightAt): with TierData's spawn_growth / spawn_from, an entry weighs
+        # spawn_weights x s^growth once the Spawn Rate upgrade's own multiplier s (RosterScale) reaches its spawn_from.
+        # s is read from the State being simulated (LADDER_STATE, set by State.__post_init__); without one, s = 1.
+        if name == "pool":
+            d = object.__getattribute__(self, "__dict__")
+            ladder = d.get("_ladder")
+            if ladder:
+                s = roster_scale(LADDER_STATE[0])
+                return [(e, w * (s ** a if a else 1.0)) for e, w, a, f in ladder if s >= f]
+        return object.__getattribute__(self, name)
 
     def _pool_mean(self, value) -> float:
         """Weighted mean of value(enemy) over the pool. Goldens excluded — they
@@ -574,7 +598,7 @@ CSV_DIR = Path(__file__).resolve().parent.parent / "Data"
 
 # Columns the exporter writes as ';'-joined arrays (a one-element array has no ';', so the type cannot be guessed).
 _CSV_LIST_COLUMNS = {
-    "spawn_pool", "spawn_weights", "level_costs", "level_effects", "phase_hp_thresholds", "phase_vulnerable_sec",
+    "spawn_pool", "spawn_weights", "spawn_growth", "spawn_from", "level_costs", "level_effects", "phase_hp_thresholds", "phase_vulnerable_sec",
     "phase_shield_sec", "ability_ids", "exclusive_with", "tint",
 }
 # Enums are written by NAME (docs/06 §3); these are the ones the sim reads as numbers, with the Godot enum order.
@@ -626,10 +650,19 @@ def load_code_constants_csv() -> dict:
         return {row["id"]: row["value"] for row in csv.DictReader(f)}
 
 
+# D33 E2 (CodeConstants boss_summon_free): a boss is summoned free, any time; strength (the fight's time limit) is the
+# gate. And the skills taken out of the game (retired_branches: D-e's auto_card, D33 E2's Bait skills), never bought.
+BOSS_SUMMON_FREE = False
+RETIRED_BRANCHES: set = set()
+
+
 def load_game_data_csv() -> GameData:
     # The cap is read from the same CSV PawCore reads, so the two cannot drift (the Godot pawsim copied it by hand).
-    global MAX_GOLDEN_CHANCE
-    MAX_GOLDEN_CHANCE = float(load_code_constants_csv()["max_golden_chance"])
+    global MAX_GOLDEN_CHANCE, BOSS_SUMMON_FREE, RETIRED_BRANCHES
+    consts = load_code_constants_csv()
+    MAX_GOLDEN_CHANCE = float(consts["max_golden_chance"])
+    BOSS_SUMMON_FREE = consts.get("boss_summon_free", "0").strip() not in ("", "0")
+    RETIRED_BRANCHES = {x for x in consts.get("retired_branches", "").split(";") if x}
     enemies = {d["id"]: d for d in _csv_rows("EnemyData")}
     bosses = {d["id"]: d for d in _csv_rows("BossData")}
 
@@ -667,6 +700,19 @@ def load_game_data_csv() -> GameData:
                 golden=enemy(d["golden_enemy"]) if "golden_enemy" in d else None,
             )
         )
+        growth = d.get("spawn_growth") or []
+        joins = d.get("spawn_from") or []
+        if any(growth) or any(joins):
+            tiers[-1].__dict__["_ladder"] = [
+                (e, w, float(growth[k]) if k < len(growth) else 0.0, float(joins[k]) if k < len(joins) else 0.0)
+                for k, (e, w) in enumerate(tiers[-1].__dict__["pool"])]
+
+    if BOSS_SUMMON_FREE:
+        # D33 E2: the player summons a boss once it would fall inside its time limit (the fight's clock is the only gate);
+        # TUNE_FIGHT_SEC x engage_tolerance (3) is that limit, as econ_review's fight<sec> lever set it for r7.
+        for t in tiers:
+            if t.boss and float(t.boss.get("time_limit_sec", 0.0) or 0.0) > 0.0:
+                TUNE_FIGHT_SEC[t.index] = float(t.boss["time_limit_sec"]) / 3.0
 
     global ACHIEVEMENT_STARDUST_TOTAL
     ACHIEVEMENT_STARDUST_TOTAL = 0.0
@@ -758,6 +804,7 @@ class State:
         return card_effects(self.run_picks)
 
     def __post_init__(self):
+        LADDER_STATE[0] = self
         for k in self.g.upgrades:
             self.upgrade_levels.setdefault(k, 0)
         for k in self.g.branches:
@@ -1205,6 +1252,12 @@ class State:
                          self.floors_reached(), self.reawaken_count)
         return max(tier.spawn_rate_per_min * mult * self.card_fx()["spawn"] / 60.0, 1e-4)
 
+    def shield_pierce_fraction(self) -> float:
+        """Mirrors PcStats: the Shield Pierce line's total, clamped to its cap."""
+        u = self.g.upgrades["shield_pierce"]
+        return min(u.effect_total(self.upgrade_levels.get("shield_pierce", 0)),
+                   u.effective_cap(self.floors_reached(), self.reawaken_count))
+
     def overkill_fraction(self) -> float:
         """Mirrors GameState._rebuild_stats(): the shop line, plus the Overkill
         skill branch on top, both clamped to the line's own cap."""
@@ -1548,6 +1601,8 @@ class State:
         to 8 seconds of income for the first boss and 0.00 min for every one
         after, which is why Bait exists.
         """
+        if BOSS_SUMMON_FREE:
+            return 0.0
         return float(tier.boss.get("bait_cost_catnip", 0.0)) if tier.boss else 0.0
 
     # --- the Bait gate, mirroring GameState --------------------------------
@@ -1597,6 +1652,8 @@ class State:
         """Mirrors GameState.is_bait_unlocked() — bait in hand, not waves done."""
         if tier is None or not tier.boss:
             return False
+        if BOSS_SUMMON_FREE:
+            return True  # D33 E2: no Bait
         return self.bait_held(tier) >= self.bait_count_required(tier)
 
     def spend_bait(self, tier) -> None:
@@ -1716,6 +1773,8 @@ class State:
             base = self.utility(tier)
             best, best_ratio, best_cost = None, 0.0, 0.0
             for bid, b in self.g.branches.items():
+                if bid in RETIRED_BRANCHES:
+                    continue  # taken out of the game (CodeConstants retired_branches)
                 if bid == "claws" and LEGACY_MYSTIQUE_GATE:
                     continue
                 if bid == "unlock_pounce" and not self.is_pounce_unlocked():
@@ -2045,7 +2104,7 @@ _CARDS_CACHE = {}
 _CARD_FX_CACHE = {}
 _PULSE_INTERVAL = []
 _CARD_MULTIPLIER_EFFECTS = {"SIGNATURE_BOUNTY", "SIGNATURE_FREQUENCY", "GOLDEN_FREQUENCY", "GOLDEN_KITTEN"}
-_CARD_MODELLED = {"EDGE_BURN", "SIGNATURE_BOUNTY", "SIGNATURE_FREQUENCY", "GOLDEN_FREQUENCY", "AURA_PULSE", "AURA_TRAIL",
+_CARD_MODELLED = {"EDGE_BURN", "AFTERBURN", "SIGNATURE_BOUNTY", "SIGNATURE_FREQUENCY", "GOLDEN_FREQUENCY", "AURA_PULSE", "AURA_TRAIL",
                   "GOLDEN_KITTEN"}
 
 
@@ -2115,7 +2174,9 @@ def card_effects(picks: int) -> dict:
         if lv <= 0.0:
             continue
         e = c["effect"]
-        if e == "EDGE_BURN":
+        if e in ("EDGE_BURN", "AFTERBURN"):
+            # D33 E5: Slow Burn's afterburn (enemies the aura touched burn 3 s after) is priced like edge burn: it too closes
+            # what would walk off (an assumption, like EDGE_BURN_CLOSE; pawsim has no space).
             fx["edge"] += _card_table_at(c["values"], lv, 0.0)
         elif e == "SIGNATURE_BOUNTY":
             fx["bounty"] *= _card_table_at(c["values"], lv, 1.0)
@@ -2182,8 +2243,14 @@ TARGET_TIER_MINUTES = {1: 15.0, 2: 22.0, 3: 30.0, 4: 40.0, 5: 52.0, 6: 65.0, 7: 
 # --------------------------------------------------------------------------
 
 
-def boss_uptime_factor(boss: dict) -> float:
+def boss_uptime_factor(boss: dict, pierce: float = 0.0) -> float:
     """Effective-HP multiplier from the invulnerability windows.
+
+    pierce: the player's Shield Pierce fraction. While shielded, the paw, the aura
+    and the kittens land that fraction (PcField BossTakeDamage), so a phase deals
+    (vuln + pierce * shield) / (vuln + shield) of full damage. 2026-11-28: was
+    vuln / (vuln + shield), shield time as no damage; mirrors PawCore's
+    BossUptimeFactor(B, ShieldPierce).
 
     Boss.gd alternates vulnerable/shield per phase; a phase's vulnerable
     uptime is vuln/(vuln+shield). Each phase covers a slice of total HP
@@ -2198,10 +2265,11 @@ def boss_uptime_factor(boss: dict) -> float:
     shield = list(boss["phase_shield_sec"])
 
     bounds = [1.0] + thresholds + [0.0]
+    p = min(max(pierce, 0.0), 1.0)
     factor = 0.0
     for i in range(len(vuln)):
         slice_fraction = bounds[i] - bounds[i + 1]
-        uptime = vuln[i] / (vuln[i] + shield[i])
+        uptime = max((vuln[i] + p * shield[i]) / (vuln[i] + shield[i]), 0.01)
         factor += slice_fraction / uptime
     return factor
 
@@ -2232,8 +2300,8 @@ def boss_add_hp_factor(boss: dict, ttk_seconds: float) -> float:
     return min(1.0 + leaked * heal, 4.0)
 
 
-def boss_effective_hp(tier: Tier, scale: float = 1.0) -> float:
-    return boss_total_hp(tier, scale) * boss_uptime_factor(tier.boss)
+def boss_effective_hp(tier: Tier, scale: float = 1.0, pierce: float = 0.0) -> float:
+    return boss_total_hp(tier, scale) * boss_uptime_factor(tier.boss, pierce)
 
 
 # --------------------------------------------------------------------------
@@ -2592,7 +2660,7 @@ def simulate(
                 tier_last_utility, tier_last_check = util, t
                 stalled = growth < tier_stall_growth
 
-                eff_hp = boss_effective_hp(boss_tier, boss_uptime_scale)
+                eff_hp = boss_effective_hp(boss_tier, boss_uptime_scale, s.shield_pierce_fraction())
                 dps = s.total_dps()
                 # Add healing scales with how long the fight runs, so it is
                 # measured against the naive TTK and then folded back into the

@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="64" height="64">
-<g stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round">
-<ellipse cx="56.6" cy="92.2" rx="32.8" ry="32.8" fill="#2A2131" stroke="none"/>
-<ellipse cx="56.6" cy="92.2" rx="29.7" ry="29.7" fill="#F2C65B" stroke="none"/>
-<ellipse cx="56.6" cy="92.2" rx="16.0" ry="16.0" fill="#B6944E" stroke="none"/>
-<rect x="40.6" y="26.8" width="63.6" height="31.9" rx="9.0" fill="#2A2131" stroke="none"/>
-<rect x="58.5" y="3.0" width="27.9" height="31.9" rx="8.0" fill="#2A2131" stroke="none"/>
-<rect x="43.7" y="29.8" width="57.4" height="25.7" rx="5.9" fill="#4E7A52" stroke="none"/>
-<rect x="61.5" y="6.1" width="21.8" height="25.7" rx="5.0" fill="#3A5C3E" stroke="none"/>
-<rect x="46.7" y="52.6" width="51.5" height="7.9" rx="3.0" fill="#2E4A32" stroke="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" data-look="sticker" data-rim="0.000" data-ink="6.589">
+<g stroke-linejoin="round" stroke-linecap="round">
+<polygon points="17.48,62.54 17.29,54.94 18.35,48.05 20.54,41.91 23.77,36.56 27.93,32.05 32.93,28.42 38.67,25.71 45.04,23.96 51.95,23.22 59.29,23.52 58.80,30.78 57.35,37.48 55.00,43.54 51.80,48.89 47.79,53.48 43.03,57.23 37.57,60.08 31.46,61.96 24.75,62.80" fill="#5DB33D" stroke="#2A2131" stroke-width="6.59"/>
+<polyline points="21.66,58.36 50.93,31.88" fill="none" stroke="#2A2131" stroke-width="2.79"/>
+<polyline points="51.05,62.16 57.14,68.24" fill="none" stroke="#2A2131" stroke-width="6.59"/>
+<polygon points="71.48,82.59 48.75,76.63 65.52,59.85" fill="#2A2131" stroke="none"/>
+<polyline points="98.14,57.65 98.14,78.07 97.83,80.67 96.98,82.78 95.72,84.39 94.17,85.52 92.44,86.13 90.67,86.22 88.98,85.78 87.48,84.81 86.30,83.29 85.57,81.22" fill="none" stroke="#2A2131" stroke-width="3.46"/>
+<polygon points="60.43,98.50 63.56,94.68 67.22,91.69 71.25,89.51 75.51,88.12 79.87,87.50 84.19,87.64 88.31,88.51 92.10,90.10 95.43,92.39 98.14,95.36 95.43,98.33 92.10,100.66 88.31,102.37 84.19,103.48 79.87,104.00 75.51,103.95 71.25,103.36 67.22,102.24 63.56,100.62" fill="#FF9B3D" stroke="#2A2131" stroke-width="6.59"/>
+<polygon points="98.14,95.36 110.71,85.93 110.71,104.78" fill="#FF9B3D" stroke="#2A2131" stroke-width="6.59"/>
+<ellipse cx="71.43" cy="95.36" rx="2.67" ry="2.67" fill="#2A2131" stroke="none"/>
 </g>
 </svg>

@@ -209,8 +209,10 @@ def inside_editor(groups):
                 tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_BC7)
                 tex.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_FROM_TEXTURE_GROUP)
                 tex.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_WORLD)
-                tex.set_editor_property("address_x", unreal.TextureAddress.TA_WRAP)
-                tex.set_editor_property("address_y", unreal.TextureAddress.TA_WRAP)
+                # The realm's picture (2026-11-27): drawn once over the view, never tiled; clamped, so its edges never
+                # sample the far side.
+                tex.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP)
+                tex.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
             else:
                 tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
                 tex.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)

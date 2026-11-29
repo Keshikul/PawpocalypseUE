@@ -16,7 +16,12 @@
 namespace Pc
 {
 	// CardData.max_level() / value_at() / cost_at(): levels are 1-based; outside 1..max the value and the cost are 0.
+	// The card's last level; 0 when it has none (D33 E4: a take past the table adds its step again).
 	PAWCORE_API int64_t CardMaxLevel(const PcCard& Card);
+	// No further take changes anything: past the last level, or (D33 E4) value and cost both held at their limits.
+	PAWCORE_API bool IsCardMaxed(const PcCard& Card, int64_t Level);
+	// A saved level past this is a damaged file, not a player (D33 E4: the load's sanity bound for a card with no last level).
+	inline constexpr int64_t CardSaneLevel = 1000;
 	PAWCORE_API double CardValueAt(const PcCard& Card, int64_t Level);
 	PAWCORE_API double CardCostAt(const PcCard& Card, int64_t Level);
 	// level_of(): the level owned this run, 0 for none.

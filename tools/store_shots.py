@@ -106,7 +106,7 @@ def main(argv):
     SAVES.mkdir(parents=True)
     steps = steps_for(scenes, tag)
     cmd = [EDITOR, str(ROOT / "Pawpocalypse.uproject"), "/Game/Pawpocalypse/Maps/L_Realm", "-game", "-windowed",
-           "-ResX=%d" % w, "-ResY=%d" % h, "-unattended", "-NoSave", "-nosplash", "-nosound", "-SCCProvider=None", "-culture=" + args.culture,
+           "-ResX=%d" % w, "-ResY=%d" % h, "-unattended", "-NoSave", "-NoTutorial", "-nosplash", "-nosound", "-SCCProvider=None", "-culture=" + args.culture,
            "-PawSaveDir=%s" % SAVES, "-ExecCmds=" + ",".join(steps), "-log=PawStoreShots.log"]
     subprocess.run(cmd, timeout=1800)
     out.mkdir(parents=True, exist_ok=True)

@@ -232,7 +232,13 @@ namespace
 		return First;
 	}
 
-	// Takes the card to its maximum level the way the game will: dealt into the hand, chosen through the realm.
+	// Takes the card to its table's last level the way the game will: dealt into the hand, chosen through the realm. (D33
+	// E4: a card has no last level now; its table's last is where the first try stopped and the cases were measured.)
+	int64 TableTop(const Pc::PcCard& Card)
+	{
+		return Pc::CardMaxLevel(Card) > 0 ? Pc::CardMaxLevel(Card) : static_cast<int64>(Card.LevelValues.size());
+	}
+
 	bool TakeToMax(FAutomationTestBase& T, UPawRealmSubsystem* Realm, const Pc::PcGameData& D, Pc::PcProgress& P,
 		const Pc::PcCard& Card, bool bCheckEligible)
 	{
@@ -241,7 +247,7 @@ namespace
 		{
 			return false;
 		}
-		for (int64 Guard = 0; Pc::CardLevel(P, Card.Id) < Pc::CardMaxLevel(Card) && Guard < 16; ++Guard)
+		for (int64 Guard = 0; Pc::CardLevel(P, Card.Id) < TableTop(Card) && Guard < 16; ++Guard)
 		{
 			P.Hand = { Card.Id };
 			if (!T.TestTrue(FString::Printf(TEXT("%s is taken from the hand"), *Id), Realm->ChooseCard(Id)))
@@ -249,7 +255,7 @@ namespace
 				return false;
 			}
 		}
-		return T.TestEqual(FString::Printf(TEXT("%s reached its maximum level"), *Id), Pc::CardLevel(P, Card.Id), Pc::CardMaxLevel(Card));
+		return T.TestEqual(FString::Printf(TEXT("%s reached its table's last level"), *Id), Pc::CardLevel(P, Card.Id), TableTop(Card));
 	}
 
 	FMetrics RunCase(FAutomationTestBase& T, FLiveGame& G, const FCardCase& C, const Pc::PcCard* Card)
@@ -364,7 +370,8 @@ namespace
 			Cases.Add(C);
 		}
 		{
-			// A fat mouse frozen in the rim's band, the cat in the far corner: nothing else can reach it.
+			// A fat mouse frozen in the rim's band, heading OUT through it (D33 E5: only an enemy leaving burns), the cat in the
+			// far corner: nothing else can reach it.
 			FCardCase C;
 			C.Effect = Pc::CardEffect::EDGE_BURN;
 			C.Prereq.bAura = true;
@@ -372,10 +379,43 @@ namespace
 			C.Place = [](FCardWorld& W)
 			{
 				W.Realm->SetCat(W.F.Bounds.X + W.F.Bounds.W - 100.0, W.F.Bounds.Y + W.F.Bounds.H - 100.0);
-				W.Place(W.Tier().SpawnPool.front(), W.F.Bounds.X + 45.0, W.F.Bounds.CentreY(), 0.0, 1.0, true);
+				W.Place(W.Tier().SpawnPool.front(), W.F.Bounds.X + 45.0, W.F.Bounds.CentreY(), -1.0, 0.0, true);
 			};
 			C.Observe = [](FCardWorld& W, int32, FMetrics& M) { M.FindOrAdd(TEXT("damage at the rim")) = W.FatDamage(); };
 			C.Judge = [](FAutomationTestBase& T, const FString& N, const FMetrics& Ctl, const FMetrics& S, double) { JudgeOnlyWithCard(T, N, Ctl, S, TEXT("damage at the rim")); };
+			Cases.Add(C);
+		}
+		{
+			// D33 E5 (Slow Burn's AFTERBURN): a fat mouse frozen mid-field; the cat stands on it for half a second, then goes
+			// to the far corner. Only the afterburn can hurt it once the cat has left.
+			FCardCase C;
+			C.Effect = Pc::CardEffect::AFTERBURN;
+			C.Prereq.bAura = true;
+			C.Frames = 120;
+			C.Place = [](FCardWorld& W)
+			{
+				W.Place(W.Tier().SpawnPool.front(), W.F.Bounds.CentreX(), W.F.Bounds.CentreY(), 0.0, 1.0, true);
+				W.Realm->SetCat(W.F.Bounds.CentreX(), W.F.Bounds.CentreY());
+			};
+			C.Drive = [](FCardWorld& W, int32 Frame)
+			{
+				if (Frame == 30)
+				{
+					W.Realm->SetCat(W.F.Bounds.X + W.F.Bounds.W - 60.0, W.F.Bounds.Y + W.F.Bounds.H - 60.0);
+				}
+			};
+			C.Observe = [](FCardWorld& W, int32 Frame, FMetrics& M)
+			{
+				if (Frame == 31)
+				{
+					M.FindOrAdd(TEXT("damage when the cat left")) = W.FatDamage();
+				}
+				if (Frame > 31)
+				{
+					M.FindOrAdd(TEXT("damage after the cat left")) = W.FatDamage() - Get(M, TEXT("damage when the cat left"));
+				}
+			};
+			C.Judge = [](FAutomationTestBase& T, const FString& N, const FMetrics& Ctl, const FMetrics& S, double) { JudgeOnlyWithCard(T, N, Ctl, S, TEXT("damage after the cat left")); };
 			Cases.Add(C);
 		}
 
@@ -557,7 +597,8 @@ namespace
 			C.Effect = Pc::CardEffect::KITTEN_MIMIC_POUNCE;
 			C.Prereq.bPounce = true;
 			C.Prereq.Kittens = 6;
-			C.Frames = 122;
+			// D33 E3: kittens at 180 px/s (260 before) need ~2.3 s to reach a ring 400 px out: the Pounce comes at 3 s.
+			C.Frames = 182;
 			C.Place = [](FCardWorld& W)
 			{
 				const double CX = W.F.Bounds.CentreX(), CY = W.F.Bounds.CentreY();
@@ -568,14 +609,14 @@ namespace
 					W.Place(W.Tier().SpawnPool.front(), CX + 400.0 * FMath::Cos(A), CY + 400.0 * FMath::Sin(A), 1.0, 0.0, true);
 				}
 			};
-			C.Drive = [](FCardWorld& W, int32 Frame) { PressOn(W, Frame, 120); };
+			C.Drive = [](FCardWorld& W, int32 Frame) { PressOn(W, Frame, 180); };
 			C.Observe = [](FCardWorld& W, int32 Frame, FMetrics& M)
 			{
-				if (Frame == 119)
+				if (Frame == 179)
 				{
 					M.FindOrAdd(TEXT("_before")) = W.FatDamage();
 				}
-				if (Frame == 120)
+				if (Frame == 180)
 				{
 					M.FindOrAdd(TEXT("damage on the Pounce frame")) = W.FatDamage() - Get(M, TEXT("_before"));
 					M.FindOrAdd(TEXT("damage before it")) = Get(M, TEXT("_before"));
@@ -874,7 +915,7 @@ namespace
 	double GrantedByTakes(const Pc::PcCard& Card)
 	{
 		double Sum = 0.0;
-		for (int64 L = 1; L <= Pc::CardMaxLevel(Card); ++L)
+		for (int64 L = 1; L <= TableTop(Card); ++L)
 		{
 			Sum += static_cast<int64>(Pc::CardValueAt(Card, L));
 		}
@@ -974,7 +1015,7 @@ bool FPawCardEffectsTest::RunTest(const FString& Parameters)
 		}
 		else
 		{
-			C.Judge(*this, FString::Printf(TEXT("%s (%hs)"), *Name, Card->Id.c_str()), Control, Subject, Pc::CardValueAt(*Card, Pc::CardMaxLevel(*Card)));
+			C.Judge(*this, FString::Printf(TEXT("%s (%hs)"), *Name, Card->Id.c_str()), Control, Subject, Pc::CardValueAt(*Card, TableTop(*Card)));
 		}
 		UE_LOG(LogPaw, Display, TEXT("PAW_CARD %s (%hs): control %s | card %s"), *Name, Card->Id.c_str(),
 			*FString::JoinBy(Control, TEXT(", "), [](const TPair<FString, double>& KV) { return FString::Printf(TEXT("%s=%g"), *KV.Key, KV.Value); }),

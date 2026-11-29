@@ -3,6 +3,7 @@
 #include "ThirdParty/doctest/doctest.h"
 #include "PcCsv.h"
 #include "PcData.h"
+#include "PcRecordedData.h"
 #include "PcEconomy.h"
 #include "PcJobs.h"
 #include "PcProgress.h"
@@ -265,7 +266,7 @@ namespace
 		ProgressResult R;
 		std::string Text;
 		REQUIRE_MESSAGE(Pc::ReadTextFile(Path, Text), "missing " << Path);
-		const Pc::PcGameData& D = Game();
+		const Pc::PcGameData& D = PcTest::RecordedData(); // D33: the numbers the rows were recorded on (PcRecordedData.h)
 		std::vector<std::string> UpgradeIds;
 		for (const Pc::PcUpgrade& U : D.Upgrades)
 		{
@@ -502,7 +503,8 @@ TEST_CASE("Long: PcProgress matches all 3,000 Godot mutation rows" * doctest::te
 
 TEST_CASE("Progress rules from the Godot comments")
 {
-	const Pc::PcGameData& D = Game();
+	const Pc::PcGameData Bait = PcTest::WithBait(Game()); // the Bait code (D33 E2 off)
+	const Pc::PcGameData& D = Bait;
 	const std::string Final = D.Code.BossRealms.back();
 
 	// The final boss: the ending flag and the clock stop on the FIRST clear only.

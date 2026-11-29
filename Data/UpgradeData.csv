@@ -4,7 +4,7 @@ aura_radius,Aura Radius,120.0,2.082,1.2653,MULTIPLICATIVE,3.0,0.15,0.2,AURA_RADI
 crit_chance,Crit Chance,120.0,2.3131,0.18,ADDITIVE,0.3,0.015,0.02,,Chance for a critical hit.,data/upgrade_crit_chance.tres
 currency_find,Currency Find,90.0,3.2611,1.1941,MULTIPLICATIVE,-1.0,,,CURRENCY_FIND,More Catnip from every kill.,data/upgrade_currency_find.tres
 execute,Execute,350.0,2.6996,0.048,ADDITIVE,0.08,0.004,0.005,,Kills enemies under this much health at once.,data/upgrade_execute.tres
-kitten_count,Kitten Count,150.0,1.35,2.0,ADDITIVE,10.0,2.0,0.5,KITTEN_COUNT,More kittens.,data/upgrade_kitten_count.tres
+kitten_count,Kitten Count,700.0,1.35,1.0,ADDITIVE,10.0,2.0,0.5,KITTEN_COUNT,More kittens.,data/upgrade_kitten_count.tres
 kitten_power,Kitten Power,20.0,3.6372,1.6,MULTIPLICATIVE,-1.0,,,KITTEN_POWER,Damage per kitten.,data/upgrade_kitten_power.tres
 kitten_speed,Kitten Speed,45.0,2.195,1.5869,MULTIPLICATIVE,3.0,0.15,0.2,KITTEN_SPEED,How fast kittens move.,data/upgrade_kitten_speed.tres
 overkill,Overkill,900.0,1.9738,0.12,ADDITIVE,0.60,0.02,0.01,OVERKILL,Damage past a kill hits the nearest enemy.,data/upgrade_overkill.tres
@@ -13,4 +13,4 @@ pounce_cooldown,Pounce Recovery,220.0,3.2973,0.36,ADDITIVE,0.60,0.015,0.01,POUNC
 pounce_power,Pounce Power,180.0,2.4364,1.8704,MULTIPLICATIVE,4.0,0.35,0.4,POUNCE_POWER,Pounce damage.,data/upgrade_pounce_power.tres
 shield_pierce,Shield Pierce,260.0,2.082,0.24,ADDITIVE,0.8,0.01,0,SHIELD_PIERCE,Damage that gets through shields.,data/upgrade_shield_pierce.tres
 shred,Shred,200.0,2.4364,0.072,ADDITIVE,0.05,0.002,0.003,,Each hit on the same enemy does more damage.,data/upgrade_shred.tres
-spawn_rate,Spawn Rate,14.0,4.8268,1.7716,MULTIPLICATIVE,8.0,0.6,0.3,SPAWN_RATE,How many enemies arrive.,data/upgrade_spawn_rate.tres
+spawn_rate,Spawn Rate,40.0,4.8268,1.4,MULTIPLICATIVE,8.0,0.6,0.3,SPAWN_RATE,How many enemies arrive.,data/upgrade_spawn_rate.tres

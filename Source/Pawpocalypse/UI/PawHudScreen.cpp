@@ -1,4 +1,8 @@
 #include "UI/PawHudScreen.h"
+#include "UI/PawTutorialOverlay.h"
+#include "PcTreeLayout.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "UI/PawUiTime.h"
 
 #include "Audio/PawAudioSubsystem.h"
@@ -97,6 +101,19 @@ namespace
 	constexpr double CardHeadingPx = 21.0;     // hud.gd _refresh_catches_page: the heading's font_size
 	constexpr double ClaimWidth = 112.0, ClaimHeight = 42.0; // hud.gd _build_achievement_list
 	constexpr double ButtonIconPx = 26.0;      // currency_icons.gd BUTTON_ICON_PX (icon_max_width)
+	constexpr double SummonIconPx = 52.0;      // D35 (C5): the boss's portrait on the Summon button (the concept's, at the dock's scale)
+	// D35: the boss a biome holds (its BossData id), for the Summon button's portrait outside it ("the next boss is in ...").
+	std::string NextBossOf(const Pc::PcGameData& D, const std::string& TierId)
+	{
+		for (const Pc::PcTier& T : D.Tiers)
+		{
+			if (T.Id == TierId)
+			{
+				return T.BossData;
+			}
+		}
+		return std::string();
+	}
 	constexpr double QuickBarHeight = 66.0;    // hud.tscn QuickBar custom_minimum_size.y
 	constexpr double AchievementIconPx = 36.0; // hud.gd _build_achievement_list
 	constexpr double JobIconPx = 40.0;         // hud.gd _build_job_page
@@ -850,6 +867,7 @@ void UPawHudScreen::ShowRowTip(int32 Index)
 	Tooltip->SetBlock(!Tip.bLocked && !Tip.bMaxed && !Tip.bAffordable, PawText::Ui(TEXT("TIP_short"), ShortArgs));
 	Tooltip->SetVisibility(ESlateVisibility::HitTestInvisible);
 	TipRow = Index;
+	TipAward = INDEX_NONE;
 
 	// Beside the dock on the field side, level with the row (Pc::PlaceTip), all in this screen's own space.
 	const FGeometry& Hud = GetCachedGeometry();
@@ -875,6 +893,86 @@ void UPawHudScreen::ShowRowTip(int32 Index)
 	Tooltip->SetRenderTranslation(FVector2D(At.X, At.Y));
 }
 
+void UPawHudScreen::ShowAwardTip(int32 Index)
+{
+	const UPawGameSubsystem* G = Game();
+	if (!Tooltip || !G || !G->IsDataReady() || !AchievementPlates.IsValidIndex(Index)
+		|| Index >= static_cast<int32>(G->Data().Achievements.size()))
+	{
+		HideTip();
+		return;
+	}
+	const Pc::PcGameData& D = G->Data();
+	const Pc::PcAchievementsPage Page = Pc::AchievementsPage(D, G->Progress());
+	const Pc::PcAchievementRow& S = Page.Rows[static_cast<size_t>(Index)];
+	const FString Id = UTF8_TO_TCHAR(S.Id.c_str());
+	if (S.Kind == Pc::PcAchievementRowKind::Secret)
+	{
+		HideTip(); // a secret stays a secret
+		return;
+	}
+	Tooltip->SetHeader(PawUi::AchievementIconName(Id), PawText::Data(TEXT("ACH"), S.Id), FText::GetEmpty());
+	// How it is earned (AWARD_how_*, approved 2026-11-27), filled from the data.
+	const Pc::PcAchievementHow How = Pc::AchievementHow(D, S.Id);
+	FFormatNamedArguments A;
+	A.Add(TEXT("n"), PawText::Count(static_cast<int64>(How.Number)));
+	A.Add(TEXT("level"), PawText::Count(static_cast<int64>(How.Number)));
+	A.Add(TEXT("stage"), PawText::Count(static_cast<int64>(How.Number)));
+	A.Add(TEXT("amount"), PawText::Amount(How.Number));
+	if (!How.BossId.empty())
+	{
+		A.Add(TEXT("boss"), PawText::Data(TEXT("BOSS"), How.BossId));
+	}
+	if (!How.SkillId.empty())
+	{
+		A.Add(TEXT("skill"), PawText::TreeLabel(How.SkillId));
+	}
+	if (!How.UpgradeId.empty())
+	{
+		A.Add(TEXT("upgrade"), PawText::DataField(TEXT("UPG"), How.UpgradeId, TEXT("name")));
+	}
+	Tooltip->SetLine(How.Key.empty() ? FText::GetEmpty() : PawText::Ui(UTF8_TO_TCHAR(How.Key.c_str()), A));
+	// Still going: how far, as Now (the progress "value / threshold"); done: no numbers.
+	const bool bGoing = S.Kind == Pc::PcAchievementRowKind::Progress;
+	FFormatNamedArguments Progress;
+	Progress.Add(TEXT("value"), PawText::Amount(S.Value));
+	Progress.Add(TEXT("threshold"), PawText::Amount(S.Threshold));
+	Tooltip->SetNumbers(bGoing, PawText::Ui(TEXT("AWARDS_progress"), Progress), FText::GetEmpty(), false);
+	// The reward, on the Stardust chip (yellow while it waits to be claimed).
+	Tooltip->SetCost(S.Reward > 0.0, PawText::Amount(S.Reward), S.bClaimable, false, PawUi::CurrencyIconName(TEXT("stardust")));
+	Tooltip->SetBlock(false, FText::GetEmpty());
+	Tooltip->SetVisibility(ESlateVisibility::HitTestInvisible);
+	TipRow = INDEX_NONE;
+	TipAward = Index;
+	PlaceTipBeside(AchievementPlates[Index]);
+}
+
+void UPawHudScreen::PlaceTipBeside(const UWidget* Row)
+{
+	// Beside the dock on the field side, level with the row (Pc::PlaceTip), all in this screen's own space.
+	const FGeometry& Hud = GetCachedGeometry();
+	const FVector2D Screen = Hud.GetLocalSize();
+	if (Screen.X <= 0.0 || !DockBox || !Row)
+	{
+		return; // not laid out yet (a test that never drew the screen): the content is right, the place waits for a frame
+	}
+	auto Local = [&Hud](const UWidget* W)
+	{
+		const FGeometry& G = W->GetCachedGeometry();
+		const FVector2D TL = Hud.AbsoluteToLocal(G.GetAbsolutePosition());
+		const FVector2D BR = Hud.AbsoluteToLocal(G.GetAbsolutePosition() + G.GetAbsoluteSize());
+		return Pc::PcRect{ TL.X, TL.Y, BR.X - TL.X, BR.Y - TL.Y };
+	};
+	Tooltip->ForceLayoutPrepass();
+	FVector2D Size = Tooltip->GetDesiredSize();
+	if (Size.X <= 0.0)
+	{
+		Size = FVector2D(PawUi::DockTipWidth, 200.0);
+	}
+	const Pc::PcRect At = Pc::PlaceTip(Local(DockBox), Local(Row), Size.X, Size.Y, Screen.X, Screen.Y, PawUi::DockTipGap, PawUi::DockTipMargin);
+	Tooltip->SetRenderTranslation(FVector2D(At.X, At.Y));
+}
+
 void UPawHudScreen::HideTip()
 {
 	if (Tooltip)
@@ -882,6 +980,7 @@ void UPawHudScreen::HideTip()
 		Tooltip->SetVisibility(ESlateVisibility::Collapsed);
 	}
 	TipRow = INDEX_NONE;
+	TipAward = INDEX_NONE;
 }
 
 void UPawHudScreen::RefreshTooltip()
@@ -899,12 +998,32 @@ void UPawHudScreen::RefreshTooltip()
 			}
 		}
 	}
-	if (Ringed == INDEX_NONE)
+	// P4.1 (note 23): on the Achievements page, the plate under the mouse, or the one whose Claim button rings.
+	int32 Award = INDEX_NONE;
+	if (ActiveTabRef() == Pc::PcDockTab::Achievements && DockBox && DockBox->IsVisible())
 	{
-		if (TipRow != INDEX_NONE)
+		for (int32 I = 0; I < AchievementPlates.Num(); ++I)
+		{
+			const bool bPlate = AchievementPlates[I] && AchievementPlates[I]->IsVisible() && AchievementPlates[I]->IsHovered();
+			const bool bClaim = ClaimButtons.IsValidIndex(I) && ClaimButtons[I] && ClaimButtons[I]->IsVisible() && ClaimButtons[I]->ShowsRing();
+			if (bPlate || bClaim)
+			{
+				Award = I;
+				break;
+			}
+		}
+	}
+	if (Ringed == INDEX_NONE && Award == INDEX_NONE)
+	{
+		if (TipRow != INDEX_NONE || TipAward != INDEX_NONE)
 		{
 			HideTip();
 		}
+		return;
+	}
+	if (Award != INDEX_NONE)
+	{
+		ShowAwardTip(Award);
 		return;
 	}
 	// Shown again each frame it rings: the price, what is short and the numbers follow the Catnip and the buy amount.
@@ -988,7 +1107,8 @@ void UPawHudScreen::BuildAchievementRows()
 		// D18 (S4, the UI concept's scrAwards): each achievement on its plate (RefreshAchievements paints it).
 		UBorder* Plate = T->ConstructWidget<UBorder>();
 		Plate->SetPadding(FMargin(static_cast<float>(PawUi::AwardPlatePadX), static_cast<float>(PawUi::AwardPlatePadY)));
-		Plate->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		// P4.1 (note 23): hit-testable, so the mouse over it shows its tooltip (the Claim button inside still takes the click).
+		Plate->SetVisibility(ESlateVisibility::Visible);
 		UHorizontalBox* Line = T->ConstructWidget<UHorizontalBox>();
 		Plate->SetContent(Line);
 		// The icon, by constructed name (hud.gd: Art.texture("achievement_%s")), 36 px, 8 px before the text.
@@ -1752,6 +1872,218 @@ void UPawHudScreen::NativeTick(const FGeometry& Geometry, float DeltaSeconds)
 	ReportDockForSize(FVector2D(Geometry.GetLocalSize()));
 	PlaceBossPanel();
 	Pump(DeltaSeconds);
+	TickTutorial(DeltaSeconds);
+}
+
+Pc::PcTutorialFacts UPawHudScreen::TutorialFacts() const
+{
+	Pc::PcTutorialFacts F;
+	const UPawGameSubsystem* G = Game();
+	const UPawRealmSubsystem* R = Realm();
+	if (!G || !G->IsDataReady() || !R)
+	{
+		return F;
+	}
+	const Pc::PcGameData& D = G->Data();
+	const Pc::PcProgress& P = G->Progress();
+	const Pc::PcField& Field = R->GetSim().Field;
+	F.LifetimeKills = P.LifetimeKills;
+	for (const auto& [Id, Level] : P.UpgradeLevels)
+	{
+		F.bAnyUpgradeBought = F.bAnyUpgradeBought || Level > 0;
+	}
+	F.bAnyKitten = Pc::KittenCount(D, P) > 0;
+	F.bAnyCardTaken = P.CardsTakenThisRun > 0 || P.ReawakenCount > 0;
+	F.bAnyClaimed = !P.AchievementsClaimed.empty();
+	F.bDeeperThanFirst = P.ReawakenCount > 0 || (Field.TierIndex > 0);
+	F.bAnyBossBeaten = !P.BossesDefeated.empty();
+	F.ReawakenCount = P.ReawakenCount;
+	for (const auto& [Id, Level] : P.BranchLevels)
+	{
+		F.bAnySkillBought = F.bAnySkillBought || Level > 0;
+	}
+	F.bPounceUsed = bPounceSeen;
+	F.bCardOpen = CardPick && CardPick->IsActivated();
+	F.bTreeSpend = SkillTree && SkillTree->IsActivated() && SkillTree->IsSpendMode();
+	F.bBossUp = Field.bBossUp;
+	F.bReawakenReady = Pc::CanReawaken(D, P);
+	const Pc::PcBaitButton Bait = Pc::BaitButton(Field, D, P);
+	F.bSummonReady = Bait.Kind == Pc::PcBaitKind::Summon && Bait.bEnabled;
+	F.bNewBiomeOpen = Pc::ZonePlate(Field, D, P).Kind == Pc::PcZonePlateKind::Ready;
+	F.bKittenAffordable = Pc::ShopRow(D, P, "kitten_count", 1).bEnabled;
+	F.bUpgradeAffordable = Pc::ShopRow(D, P, "paw_damage", 1).bEnabled;
+	F.bClaimable = Pc::UnclaimedAchievementCount(D, P) > 0;
+	F.bPounceReady = Pc::BranchLevel(P, "unlock_pounce") > 0 && Field.PounceCooldownLeft <= 0.0;
+	F.bEnemiesOnField = !Field.Live.empty();
+	F.bFieldFree = DockActive() && !(Ceremony && Ceremony->IsPlaying());
+	return F;
+}
+
+bool UPawHudScreen::TutorialTarget(Pc::PcTutorialStep Step, FBox2D& Out) const
+{
+	if (!TutorialOverlay)
+	{
+		return false;
+	}
+	const FGeometry& Space = TutorialOverlay->GetCachedGeometry();
+	auto RectOf = [&Space, &Out](const UWidget* W)
+	{
+		if (!W || !W->IsVisible())
+		{
+			return false;
+		}
+		const FGeometry& G = W->GetCachedGeometry();
+		if (G.GetLocalSize().X <= 0.0)
+		{
+			return false;
+		}
+		Out = FBox2D(Space.AbsoluteToLocal(G.GetAbsolutePosition()), Space.AbsoluteToLocal(G.GetAbsolutePosition() + G.GetAbsoluteSize()));
+		return true;
+	};
+	// A dock target is its tab while another page is open (the tab first: Godot's _dock_target).
+	auto DockRow = [&](Pc::PcDockTab Tab, const UWidget* Row)
+	{
+		return ActiveTabRef() == Tab ? RectOf(Row) : RectOf(GetTabButton(Tab));
+	};
+	auto ShopRowWidget = [this](const char* Id) -> const UWidget*
+	{
+		const std::vector<std::string>& Order = Pc::ShopRowOrder();
+		for (int32 I = 0; I < static_cast<int32>(Order.size()) && I < Rows.Num(); ++I)
+		{
+			if (Order[static_cast<size_t>(I)] == Id)
+			{
+				return Rows[I];
+			}
+		}
+		return nullptr;
+	};
+	switch (Step)
+	{
+	case Pc::PcTutorialStep::Card:
+		return CardPick && RectOf(CardPick->GetCard(0));
+	case Pc::PcTutorialStep::Tree:
+	{
+		const UPawGameSubsystem* G = Game();
+		if (!SkillTree || !G || !G->IsDataReady())
+		{
+			return false;
+		}
+		const std::string Id = Pc::CheapestAffordableBranch(G->Data(), G->Progress());
+		if (Id.empty())
+		{
+			return false;
+		}
+		const FVector2D C = SkillTree->NodeOnScreen(UTF8_TO_TCHAR(Id.c_str()));
+		const FVector2D At = Space.AbsoluteToLocal(SkillTree->GetCachedGeometry().LocalToAbsolute(C));
+		Out = FBox2D(At - FVector2D(40.0, 40.0), At + FVector2D(40.0, 40.0));
+		return true;
+	}
+	case Pc::PcTutorialStep::Boss:
+		return RectOf(WidgetTree->FindWidget(TEXT("BossBox")));
+	case Pc::PcTutorialStep::Reawaken:
+		return DockRow(Pc::PcDockTab::Reawaken, ReawakenButton);
+	case Pc::PcTutorialStep::Summon:
+		return DockRow(Pc::PcDockTab::Realms, BaitButton);
+	case Pc::PcTutorialStep::Travel:
+	{
+		// The first row that can be travelled to and has not been reached (the Realms page), else the tab.
+		const UWidget* Row = nullptr;
+		for (int32 I = 0; I < RealmRows.Num() && !Row; ++I)
+		{
+			Row = RealmRows[I] && RealmRows[I]->IsVisible() && !RealmRows[I]->IsLocked() && RealmRows[I]->HasCallLook() ? RealmRows[I].Get() : nullptr;
+		}
+		return DockRow(Pc::PcDockTab::Realms, Row ? Row : BaitButton.Get());
+	}
+	case Pc::PcTutorialStep::Kitten:
+		return DockRow(Pc::PcDockTab::Upgrades, ShopRowWidget("kitten_count"));
+	case Pc::PcTutorialStep::Buy:
+		return DockRow(Pc::PcDockTab::Upgrades, ShopRowWidget("paw_damage"));
+	case Pc::PcTutorialStep::Claim:
+		return DockRow(Pc::PcDockTab::Achievements, ClaimAllButton && ClaimAllButton->IsVisible() ? ClaimAllButton.Get() : nullptr);
+	case Pc::PcTutorialStep::Pounce:
+		return RectOf(PounceClock);
+	case Pc::PcTutorialStep::Hover:
+	{
+		// The live enemy nearest the cat (the field's space is this screen's).
+		const UPawRealmSubsystem* R = Realm();
+		if (!R)
+		{
+			return false;
+		}
+		const Pc::PcField& Field = R->GetSim().Field;
+		double Best = 1e300;
+		FVector2D At = FVector2D::ZeroVector;
+		for (const int32 S : Field.Live)
+		{
+			const size_t I = static_cast<size_t>(S);
+			const double Dist = FMath::Square(Field.X[I] - Field.CatX) + FMath::Square(Field.Y[I] - Field.CatY);
+			if (Field.Active[I] && Dist < Best)
+			{
+				Best = Dist;
+				At = FVector2D(Field.X[I], Field.Y[I]);
+			}
+		}
+		if (Best >= 1e300)
+		{
+			return false;
+		}
+		At = Space.AbsoluteToLocal(GetCachedGeometry().LocalToAbsolute(At));
+		Out = FBox2D(At - FVector2D(24.0, 24.0), At + FVector2D(24.0, 24.0));
+		return true;
+	}
+	default:
+		return false;
+	}
+}
+
+void UPawHudScreen::TickTutorial(double DeltaSeconds)
+{
+	UPawGameSubsystem* G = Game();
+	if (!G || !G->IsDataReady())
+	{
+		return;
+	}
+	if (!TutorialOverlay)
+	{
+		TutorialOverlay = GetGameInstance() ? CreateWidget<UPawTutorialOverlay>(GetGameInstance(), PawUi::Resolve<UPawTutorialOverlay>()) : nullptr;
+		if (TutorialOverlay && GetGameInstance()->GetGameViewportClient())
+		{
+			TutorialOverlay->AddToViewport(880); // over the HUD, the card hand and the tree; under Boba (900), who takes nothing
+		}
+		TutorialState.Done = G->Slot().TutorialDone;
+	}
+	const UPawRealmSubsystem* R = Realm();
+	if (R && R->GetSim().Field.PounceCooldownLeft > 0.0)
+	{
+		bPounceSeen = true; // Pounce has been cast once
+	}
+	TutorialClock += DeltaSeconds;
+	const double Think = 1.0 / Pc::Tutorial::ThinkHz;
+	if (TutorialClock < Think)
+	{
+		return;
+	}
+	const double Dt = TutorialClock;
+	TutorialClock = 0.0;
+	const UPawSettingsSubsystem* Settings = GetGameInstance() ? GetGameInstance()->GetSubsystem<UPawSettingsSubsystem>() : nullptr;
+	const bool bOn = (!Settings || Settings->Get().bTutorialTips) && !FParse::Param(FCommandLine::Get(), TEXT("NoTutorial"));
+	TutorialShown = Pc::ThinkTutorial(TutorialState, TutorialFacts(), Dt, bOn);
+	G->Slot().TutorialDone = TutorialState.Done; // the save keeps what is done
+	FBox2D Target;
+	if (TutorialShown == Pc::PcTutorialStep::None || !TutorialOverlay || !TutorialTarget(TutorialShown, Target))
+	{
+		if (TutorialOverlay)
+		{
+			TutorialOverlay->Hide();
+		}
+		return;
+	}
+	FText Line = PawText::Ui(UTF8_TO_TCHAR(Pc::TutorialLineKey(TutorialShown)));
+	if (TutorialShown == Pc::PcTutorialStep::Travel && ActiveTabRef() == Pc::PcDockTab::Realms)
+	{
+		Line = PawText::Ui(TEXT("TUTORIAL_travel_go")); // on the page: the row itself
+	}
+	TutorialOverlay->Show(Target, Line);
 }
 
 void UPawHudScreen::Pump(double DeltaSeconds)
@@ -2057,7 +2389,8 @@ void UPawHudScreen::ReadFieldEvents()
 			}
 			break;
 		case Pc::PcFieldEventKind::BossTimeout:
-			BossMessage = PawText::Ui(TEXT("BOSS_out_of_time"), Args);
+			// D33 E2: nothing was paid, so nothing is lost; summon it again when stronger (BOSS_left, approved 2026-11-26).
+			BossMessage = PawText::Ui(D.Code.BossSummonFree != 0 ? TEXT("BOSS_left") : TEXT("BOSS_out_of_time"), Args);
 			BossMessageTier = F.TierIndex;
 			break;
 		default:
@@ -2192,7 +2525,7 @@ void UPawHudScreen::RefreshStatus(const UPawRealmSubsystem& R, const UPawGameSub
 		{
 		case Pc::PcZonePlateKind::Bait:
 			Args.Add(TEXT("boss"), PawText::Data(TEXT("BOSS"), Zone.BossId));
-			SetText(ZoneText, PawText::Ui(TEXT("ZONE_bait"), Args));
+			SetText(ZoneText, PawText::Ui(D.Code.BossSummonFree != 0 ? TEXT("BOSS_summon") : TEXT("ZONE_bait"), Args));
 			break;
 		case Pc::PcZonePlateKind::Ready:
 			SetText(ZoneText, PawText::Ui(TEXT("ZONE_ready")));
@@ -2304,6 +2637,7 @@ void UPawHudScreen::BuildRealmsPage(UVerticalBox* Page)
 	StageText = PawUi::Heavy(PageText(Page, PawTokens::UI_TEXT, PageWrap, TEXT("StageText"))); // D18 (S4): the concept's, heavy
 	UTextBlock* Hint = PageText(Page, PawTokens::UI_TEXT, PageWrap, TEXT("RealmsBlurb")); // named: a graft finds parts by name
 	Hint->SetText(PawText::Ui(TEXT("REALMS_hint")));
+	RealmsBlurb = Hint;
 
 	BaitButton = T->ConstructWidget<UPawButton>(PawUi::Resolve<UPawButton>(), TEXT("BaitButton"));
 	BaitButton->SetMinDimensions(0, static_cast<int32>(RealmRowHeight));
@@ -2426,6 +2760,15 @@ void UPawHudScreen::RefreshRealms(const UPawRealmSubsystem& R, const UPawGameSub
 	// leaves a running lean alone. Godot's _refresh_bait_button stopped it at its top and started it again at its end, 15
 	// times a second, so it never finished a lean and trembled (F42, a Godot fault the port does not copy: D16).
 	const Pc::PcBaitButton Bait = Pc::BaitButton(R.GetSim().Field, D, P);
+	if (RealmsBlurb)
+	{
+		// D33 E2: no Bait to buy, so the hint says how a boss is fought now (SetText only on a change: a refresh is 15 Hz).
+		const FText Want = PawText::Ui(D.Code.BossSummonFree != 0 ? TEXT("REALMS_hint_summon") : TEXT("REALMS_hint"));
+		if (!RealmsBlurb->GetText().EqualTo(Want))
+		{
+			RealmsBlurb->SetText(Want);
+		}
+	}
 	SetShown(BaitButton, Bait.Kind != Pc::PcBaitKind::Hidden, ESlateVisibility::Visible);
 	if (Bait.Kind != Pc::PcBaitKind::Hidden)
 	{
@@ -2434,11 +2777,28 @@ void UPawHudScreen::RefreshRealms(const UPawRealmSubsystem& R, const UPawGameSub
 		{
 			Args.Add(TEXT("boss"), PawText::Data(TEXT("BOSS"), Bait.BossId));
 		}
+		const bool bFree = D.Code.BossSummonFree != 0;
+		BaitButton->SetDetail(FText::GetEmpty(), PawTokens::UI_TEXT_MUTED);
 		switch (Bait.Kind)
 		{
 		case Pc::PcBaitKind::Elsewhere:
 			Args.Add(TEXT("biome"), PawText::Data(TEXT("TIER"), Bait.NextBossTier));
-			BaitButton->SetLabel(PawText::Ui(TEXT("BAIT_elsewhere"), Args));
+			BaitButton->SetLabel(PawText::Ui(bFree ? TEXT("BOSS_elsewhere") : TEXT("BAIT_elsewhere"), Args));
+			break;
+		case Pc::PcBaitKind::Summon:
+		{
+			// D33 E2 / D35 (C5): "Summon <boss>", and the strength meter under it: the player's damage per second against
+			// what beats the boss in its time (ink on the salmon plate once it is enough: then the button calls).
+			BaitButton->SetLabel(PawText::Ui(TEXT("BOSS_summon"), Args));
+			FFormatNamedArguments S;
+			S.Add(TEXT("have"), PawText::Amount(Bait.Strength.Have));
+			S.Add(TEXT("need"), PawText::Amount(Bait.Strength.Need));
+			BaitButton->SetDetail(PawText::Ui(TEXT("BOSS_strength"), S),
+				Bait.Strength.bStrongEnough ? PawTokens::UI_TEXT : PawTokens::UI_TEXT_MUTED);
+			break;
+		}
+		case Pc::PcBaitKind::Beaten:
+			BaitButton->SetLabel(PawText::Ui(TEXT("BOSS_beaten"), Args));
 			break;
 		case Pc::PcBaitKind::BossHere:
 			BaitButton->SetLabel(PawText::Ui(TEXT("BAIT_here"), Args));
@@ -2455,8 +2815,20 @@ void UPawHudScreen::RefreshRealms(const UPawRealmSubsystem& R, const UPawGameSub
 			BaitButton->SetLabel(PawText::Ui(TEXT("BAIT_ready"), Args));
 			break;
 		}
-		// hud.gd: the Bait icon, or Catnip's where Catnip is what is missing (decorate_button: 26 px).
-		BaitButton->SetIcon(PawUi::CurrencyIconName(Bait.Kind == Pc::PcBaitKind::CatnipShort ? TEXT("catnip") : TEXT("bait")), ButtonIconPx);
+		// hud.gd: the Bait icon, or Catnip's where Catnip is what is missing (decorate_button: 26 px). D35 (C5): without Bait,
+		// the boss's own portrait (the next boss's, elsewhere), bigger, and the button wears the boss's own plate so it is not
+		// one more menu row (playtest note 33: "it is impossible to see it because it's the same").
+		if (bFree)
+		{
+			const std::string Who = !Bait.BossId.empty() ? Bait.BossId : NextBossOf(D, Bait.NextBossTier);
+			BaitButton->SetIcon(Who.empty() ? FString() : PawUi::BossIconName(UTF8_TO_TCHAR(Who.c_str())), SummonIconPx);
+			BaitButton->SetPlate(Bait.Kind == Pc::PcBaitKind::Summon || Bait.Kind == Pc::PcBaitKind::BossHere,
+				Bait.Strength.bStrongEnough ? PawTokens::UI_SUMMON_READY : PawTokens::UI_SUMMON);
+		}
+		else
+		{
+			BaitButton->SetIcon(PawUi::CurrencyIconName(Bait.Kind == Pc::PcBaitKind::CatnipShort ? TEXT("catnip") : TEXT("bait")), ButtonIconPx);
+		}
 		BaitButton->SetLocked(!Bait.bEnabled);
 		// Ready, and the boss still stands in the way: it calls (Godot warms it GOLD at 45 %; R4a: the Butter call plate).
 		BaitButton->SetCallLook(Bait.bCalling);
@@ -2720,9 +3092,8 @@ void UPawHudScreen::RefreshCatches(const UPawGameSubsystem& G)
 	}
 	else
 	{
-		FFormatNamedArguments Args;
-		Args.Add(TEXT("n"), PawText::Count(Page.Taken));
-		Summary = PawText::Ui(Page.Taken == 1 ? TEXT("CATCHES_taken_one") : TEXT("CATCHES_taken"), Args);
+		// P4.6 (note 19): the page is this run's cards ("This run's cards", approved 2026-11-26).
+		Summary = PawText::Ui(TEXT("CATCHES_head"));
 	}
 	if (Page.bPickingAuto)
 	{
@@ -2731,6 +3102,7 @@ void UPawHudScreen::RefreshCatches(const UPawGameSubsystem& G)
 		Summary = PawText::Ui(TEXT("CATCHES_auto_suffix"), Args);
 	}
 	SetText(CatchesSummary, Summary);
+	// D29: auto-pick is the card screen's and Settings' now; the old switch here stays hidden (nobody owns Auto-Card).
 	SetShown(AutoPickButton, Page.bAutoPickShown, ESlateVisibility::Visible);
 	AutoPickButton->SetCheck(true, G.Slot().bAutoPickCard);
 
@@ -2749,6 +3121,15 @@ void UPawHudScreen::RefreshCatches(const UPawGameSubsystem& G)
 	}
 	Order.StableSort([&](int32 A, int32 B) { return Rank(Page.Rows[static_cast<size_t>(A)]) < Rank(Page.Rows[static_cast<size_t>(B)]); });
 	CardRowIds.SetNum(CardRows.Num());
+	// P4.6: a row per card taken this run; the rest of the deck's rows (built once, one per card) are hidden.
+	for (int32 I = 0; I < CardRows.Num(); ++I)
+	{
+		SetShown(CardRows[I], I < Order.Num(), ESlateVisibility::Visible);
+		if (I >= Order.Num())
+		{
+			CardRowIds[I].Reset();
+		}
+	}
 	for (int32 I = 0; I < CardRows.Num() && I < Order.Num(); ++I)
 	{
 		const Pc::PcCatchesRow& S = Page.Rows[static_cast<size_t>(Order[I])];
@@ -2774,8 +3155,9 @@ void UPawHudScreen::RefreshCatches(const UPawGameSubsystem& G)
 			FFormatNamedArguments Heading;
 			Heading.Add(TEXT("name"), Name);
 			Heading.Add(TEXT("level"), PawText::Count(S.Level));
-			Heading.Add(TEXT("max"), PawText::Count(S.MaxLevel));
+			Heading.Add(TEXT("max"), PawText::Count(S.MaxLevel)); // only a stale translation still asks for it (D28)
 			Row->SetLabel(PawText::Ui(TEXT("CATCHES_held"), Heading));
+			// P4.6: the card's words with its effect's TOTAL (every card sharing the effect counted: CardEffectTotal).
 			FFormatNamedArguments Values;
 			Values.Add(TEXT("v"), PawText::CardNumber(S.Value));
 			Values.Add(TEXT("c"), PawText::CardNumber(S.Cost));

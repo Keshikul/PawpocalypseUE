@@ -1,8 +1,11 @@
 """The Steamworks upload files (doc 10 §5), made from the game's own data, and the checks that keep them and the game agreeing:
 
   achievements_definitions.csv   Stats & Achievements > Achievements > Bulk Import/Export (Steamworks' own export format)
-  achievements_localization.csv  the same page: the name in every language of the game (the string tables' ACH_<id>_name),
-                                 the description (docs/STEAM-ACHIEVEMENTS-DRAFT-*.csv: English, a draft for the designer)
+  achievements_localization.csv  the same page: the name in every language of the game (the string tables' ACH_<id>_name,
+                                 where the game has a current translation), the description (docs/STEAM-ACHIEVEMENTS-DRAFT-*.csv:
+                                 the English); every other cell from docs/STEAM-ACHIEVEMENTS-L10N-*.csv (the Steam texts'
+                                 own translations, 2026-11-27: Steamworks flags "Achievements Missing a Name or Description"
+                                 for any blank cell, so none may be blank)
   icons/<id>_ACHIEVED.png, icons/<id>_UNACHIEVED.png
                                  256 px, the game's own icon (SourceArt/svg/ui/achievement_<id>.svg) on the panel; Steamworks
                                  links an icon to its achievement by this file name
@@ -14,7 +17,8 @@
 
 The API names are the ids of Data/AchievementData.csv: the game sets those (Platform/PawSteam). Hidden on Steam = the CSV's
 `secret`. The presence tokens are "#Biome_" + the tier ids of Data/TierData.csv: the game sends that (PawPlatformSubsystem).
---check fails when: an achievement has no name in a language the game offers, or no icon; a tier has no name in a language;
+--check fails when: an achievement has no name or no description in a language the game offers (from the game's tables or
+the L10N file, whose row must translate today's English), or no icon; a tier has no name in a language;
 the descriptions file misses an achievement or names one that does not exist; the game's presence token or App ID is not the
 one these files and tools/steam_upload.py assume.
 """
@@ -81,29 +85,63 @@ def descriptions():
     return {r["id"]: r["description"] for r in read_csv(drafts[-1])}, drafts[-1]
 
 
+def steam_l10n():
+    """(achievement id, field) -> the row of the newest docs/STEAM-ACHIEVEMENTS-L10N-*.csv: id, field (name or description),
+    english (the English it translates), then one column per Steam language."""
+    files = sorted((ROOT / "docs").glob("STEAM-ACHIEVEMENTS-L10N-*.csv"))
+    if not files:
+        return {}
+    return {(r["id"], r["field"]): r for r in read_csv(files[-1])}
+
+
+def steam_text(a_id, field, culture, steam, tables, desc, l10n):
+    """What Steam gets for one achievement's name or description in one language ('' when there is nothing to give).
+    A name: the game's current translation first (the player sees the same words in the game and on Steam). Else the
+    L10N file's cell, and only while its row translates today's English (a changed English line is translated again)."""
+    if field == "name":
+        english = tables["en"].get("ACH_%s_name" % a_id, "").strip()
+        if culture == "en":
+            return english
+        game = tables[culture].get("ACH_%s_name" % a_id, "").strip()
+        if game:
+            return game
+    else:
+        english = desc.get(a_id, "").strip()
+        if culture == "en":
+            return english
+    row = l10n.get((a_id, field))
+    if row and english and (row.get("english") or "").strip() == english:
+        return (row.get(steam) or "").strip()
+    return ""
+
+
 def gather():
     achievements = read_csv(DATA / "AchievementData.csv")
     tiers = [r["id"] for r in read_csv(DATA / "TierData.csv")]
     langs = languages()
     tables = {c: table(c) for c, _ in langs}
     desc, desc_file = descriptions()
-    return achievements, tiers, langs, tables, desc, desc_file
+    return achievements, tiers, langs, tables, desc, desc_file, steam_l10n()
 
 
-def problems(achievements, tiers, langs, tables, desc, desc_file, icons_dir=ICONS, platform_cpp=PLATFORM_CPP, steam_h=STEAM_H,
-             is_frozen=None):
+def problems(achievements, tiers, langs, tables, desc, desc_file, l10n=None, icons_dir=ICONS, platform_cpp=PLATFORM_CPP,
+             steam_h=STEAM_H, is_frozen=None):
     out = []
     if is_frozen is None:
         is_frozen = frozen()
     if not langs or langs[0] != ("en", "english"):
         out.append("languages: PcLocales.cpp's table not read (English first)")
     ids = [a["id"] for a in achievements]
+    l10n = l10n if l10n is not None else {}
     for a in achievements:
-        for culture, steam in langs:
-            if is_frozen and culture != "en":
-                continue  # D28: until the retranslation, a name with no current translation shows its English
-            if not tables[culture].get("ACH_%s_name" % a["id"], "").strip():
-                out.append("achievement %s: no name in %s (%s)" % (a["id"], culture, steam))
+        # Every cell Steam shows: a blank one is "Achievements Missing a Name or Description" on the release checklist
+        # (2026-11-27), whatever the game's own translation freeze (D28) lets the game show.
+        for field in ("name", "description"):
+            for culture, steam in langs:
+                if not steam_text(a["id"], field, culture, steam, tables, desc, l10n):
+                    out.append("achievement %s: no %s in %s (%s)%s" % (
+                        a["id"], field, culture, steam,
+                        "" if culture == "en" else ": the game has none and docs/STEAM-ACHIEVEMENTS-L10N-*.csv has none for today's English"))
         if not (icons_dir / ("achievement_%s.svg" % a["id"])).exists():
             out.append("achievement %s: no icon %s" % (a["id"], icons_dir / ("achievement_%s.svg" % a["id"])))
     if desc_file is None:
@@ -159,7 +197,7 @@ def icon(svg_path, size, locked):
     return img
 
 
-def write(out, achievements, tiers, langs, tables, desc):
+def write(out, achievements, tiers, langs, tables, desc, l10n):
     (out / "icons").mkdir(parents=True, exist_ok=True)
     with io.open(out / "achievements_definitions.csv", "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
@@ -173,11 +211,13 @@ def write(out, achievements, tiers, langs, tables, desc):
         w = csv.writer(f)
         w.writerow(["api_name (required; must match an api_name from the definitions CSV)", "field (name or description)"] + [s for _, s in langs])
         for a in achievements:
-            # A name with no current translation is left blank: Steam shows the English (D28, the freeze).
-            w.writerow([a["id"], "name"] + [tables[c].get("ACH_%s_name" % a["id"], "") for c, _ in langs])
-            # The descriptions are English only until the designer approves them (then they are translated): Steam shows
-            # English where a language has none.
-            w.writerow([a["id"], "description"] + [desc[a["id"]] if c == "en" else "" for c, _ in langs])
+            for field in ("name", "description"):
+                w.writerow([a["id"], field] + [steam_text(a["id"], field, c, s, tables, desc, l10n) for c, s in langs])
+    # An icon of an achievement that left the roster (D32 removed five) would go up with the folder: remove it.
+    keep = {"%s_%s.png" % (a["id"], k) for a in achievements for k in ("ACHIEVED", "UNACHIEVED")}
+    for old in (out / "icons").glob("*.png"):
+        if old.name not in keep:
+            old.unlink()
     for a in achievements:
         svg = ICONS / ("achievement_%s.svg" % a["id"])
         icon(svg, ICON_PX, False).save(out / "icons" / ("%s_ACHIEVED.png" % a["id"]))
@@ -206,7 +246,13 @@ def self_test():
         mutate(args)
         cases.append((name, bool(problems(*args, **kw))))
 
-    plant("a name missing in German (no freeze)", lambda a: a[3]["de"].pop("ACH_%s_name" % a[0][0]["id"], None), is_frozen=False)
+    plant("a name missing in German (frozen too: Steam flags it)", lambda a: a[3]["de"].pop("ACH_%s_name" % a[0][0]["id"], None), is_frozen=True)
+    l10n_desc = next((k for k in base[6] if k[1] == "description"), None)
+    if l10n_desc:
+        plant("a German description blank in the L10N file", lambda a: a[6][l10n_desc].__setitem__("german", ""))
+        plant("an L10N row translated from older English", lambda a: a[6][l10n_desc].__setitem__("english", "Old words."))
+    else:
+        cases.append(("the L10N file read (docs/STEAM-ACHIEVEMENTS-L10N-*.csv)", False))
     plant("a tier without a Thai name (no freeze)", lambda a: a[3]["th"].pop("TIER_%s_name" % a[1][0], None), is_frozen=False)
     plant("an English name missing (frozen too)", lambda a: a[3]["en"].pop("ACH_%s_name" % a[0][0]["id"]), is_frozen=True)
     # The freeze lets a translation be missing; a stale one is never read (the game's rule).
@@ -219,8 +265,10 @@ def self_test():
     skill_goal = next((x for x in base[0] if x.get("metric") == "SKILL_BRANCH_LEVEL" and x.get("branch_id")), None)
     if skill_goal:
         plant("a skill goal naming the skill's old name", lambda a: a[4].__setitem__(skill_goal["id"], "Reach Old Name level 5 in the skill tree."))
+    # Everything but the icon (names, the English description and its translations), so only the icon can trip it.
     plant("an achievement with no icon", lambda a: a[0].append(dict(a[0][0], id="no_icon_here")) or a[4].__setitem__("no_icon_here", "x")
-          or [a[3][c].__setitem__("ACH_no_icon_here_name", "x") for c, _ in a[2]])
+          or [a[3][c].__setitem__("ACH_no_icon_here_name", "x") for c, _ in a[2]]
+          or a[6].__setitem__(("no_icon_here", "description"), dict({s: "x" for _, s in a[2]}, english="x")))
     plant("the languages not read", lambda a: a[2].clear())
     with tempfile.TemporaryDirectory() as tmp:
         cpp = Path(tmp) / "PawPlatformSubsystem.cpp"
@@ -254,7 +302,7 @@ def main():
     if found:
         return 1
     out = Path(a.out)
-    write(out, data[0], data[1], data[2], data[3], data[4])
+    write(out, data[0], data[1], data[2], data[3], data[4], data[6])
     print("steam_files: %d achievements (+%d icons), %d presence tokens in %d languages -> %s (descriptions: %s)"
           % (len(data[0]), 2 * len(data[0]), len(data[1]), len(data[2]), out, data[5].name))
     return 0

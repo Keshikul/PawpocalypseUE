@@ -35,11 +35,15 @@ enum class EPawLayer : uint8
 //   Over    among and over the sprites: each vertex at the depth of its Godot z and tree place, so a masked sprite in front
 //           covers it (the Lone Hunter's halo, the aura ring, the slam, the sparkle, the boss's telegraph, then the swipes,
 //           beams, bursts and shards on top)
+//   Backdrop on the floor's picture, under every sprite (2026-11-27, the realms' moving parts: Realm/PawAmbient): what moves
+//           on the ground or under a prop (the Portal's spiral under its holes, the koi under the lily pads, the belts'
+//           kibble under the hopper, the litter box's rim under its scoop) and the shadows of what floats
 enum class EPawFxBand : uint8
 {
 	Ground,
 	Under,
 	Over,
+	Backdrop,
 	Count
 };
 
@@ -97,6 +101,12 @@ public:
 	// each frame. A null texture keeps the flat floor (Add(Floor, ...)).
 	void SetFloorTexture(UTexture2D* Texture, UMaterialInterface* FloorMaterial);
 	void AddFloor(double LogicalW, double LogicalH, double TilePx);
+	// The floor as one picture of PicW x PicH (the realm's, 2026-11-27): scaled to cover the view, centred (a narrower view
+	// shows less of its sides, a wider one less of its top and bottom), never tiled. Returns the picture's placement: its
+	// scale (field px per picture px) and its top-left, so what is drawn over it lines up (APawRealmView, PawAmbient).
+	FVector3d AddFloorPicture(double LogicalW, double LogicalH, double PicW, double PicH);
+	// The world Z of the Backdrop band: over the floor and the backdrop's fill (2), under the props (3).
+	static constexpr double BackdropFxZ = 2.5;
 	UTexture2D* GetFloorTexture() const { return FloorTexture; }
 	// The backdrop's patches, puddles and rims: triangles in field px, sRGB vertex colours, drawn translucent in the order
 	// given (one mesh section: the GPU keeps primitive order, so Godot's painter's order holds). Empty arrays clear it.

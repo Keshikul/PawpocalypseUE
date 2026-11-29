@@ -3,6 +3,7 @@
 #include "ThirdParty/doctest/doctest.h"
 #include "PcCsv.h"
 #include "PcData.h"
+#include "PcRecordedData.h"
 #include "PcEconomy.h"
 #include "PcProgress.h"
 
@@ -96,7 +97,7 @@ namespace
 		EconomyResult R;
 		std::string Text;
 		REQUIRE_MESSAGE(Pc::ReadTextFile(Path, Text), "missing " << Path);
-		const Pc::PcGameData& D = Game();
+		const Pc::PcGameData& D = PcTest::RecordedData(); // D33: the numbers the rows were recorded on (PcRecordedData.h)
 		std::istringstream In(Text);
 		std::string Line;
 		std::vector<std::string> Header;
@@ -340,25 +341,28 @@ TEST_CASE("Economy rules from the Godot comments")
 	CHECK(Pc::BossesClearedForStage(D, Cycle, 2));
 }
 
-TEST_CASE("D17 E3: the Reawaken multiplies Catnip from kills by the square root of the damage multiplier")
+TEST_CASE("D17 E3 / D34: the Reawaken multiplies Catnip from kills by the damage multiplier to the power 0.7")
 {
 	// Designer, 2026-11-12: the Reawaken multiplied damage only, and a run is paced by Catnip (runs 3-6 started exactly as
 	// fast as the one before). x1.37 a Reawaken at the gate's +250 % Stardust; 0 would switch it off.
+	// D34 (2026-11-27): waves (which paid x1.28 a wave) removed; the exponent 0.5 -> 0.7 brings back r7's pace (pawsim:
+	// the game 177 min, waits over 3 min 20 %, against r7's 211 and 19 %; at 0.5 without waves, 380 min and 56 %).
 	const Pc::PcGameData& D = Game();
-	CHECK(D.Reawaken.ReawakenCatnipExponent == doctest::Approx(0.5));
+	const double E = D.Reawaken.ReawakenCatnipExponent;
+	CHECK(E == doctest::Approx(0.7));
 	Pc::PcProgress P;
 	CHECK(Pc::ReawakenCatnipMultiplier(D, P) == 1.0);
 	const double Plain = Pc::KillCatnip(D, P, 1000.0);
 	// Stardust ever such that the damage multiplier is exactly x2 (scale 2.5, exponent 0.5: (1 + 7.5 / 2.5) ^ 0.5).
 	P.StardustGrantedEver = 3.0 * D.Reawaken.ReawakenMultScale;
 	REQUIRE(Pc::ReawakenMultiplier(D.Reawaken, P.StardustGrantedEver) == doctest::Approx(2.0));
-	CHECK(Pc::ReawakenCatnipMultiplier(D, P) == doctest::Approx(std::sqrt(2.0)));
-	CHECK(Pc::KillCatnip(D, P, 1000.0) == Pc::WholeCatnip(Plain * std::sqrt(2.0)));
-	// Every Reawaken at the gate (+250 % Stardust ever) steps it by sqrt(sqrt(3.5)) = x1.37.
+	CHECK(Pc::ReawakenCatnipMultiplier(D, P) == doctest::Approx(std::pow(2.0, E)));
+	CHECK(Pc::KillCatnip(D, P, 1000.0) == Pc::WholeCatnip(Plain * std::pow(2.0, E)));
+	// Every Reawaken at the gate (+250 % Stardust ever) steps it by 3.5 ^ (0.5 x 0.7) = x1.55.
 	P.StardustGrantedEver = 1e6;
 	const double Before = Pc::ReawakenCatnipMultiplier(D, P);
 	P.StardustGrantedEver *= 1.0 + D.Reawaken.ReawakenMinGainFraction;
-	CHECK(Pc::ReawakenCatnipMultiplier(D, P) / Before == doctest::Approx(std::pow(3.5, 0.25)).epsilon(1e-4));
+	CHECK(Pc::ReawakenCatnipMultiplier(D, P) / Before == doctest::Approx(std::pow(3.5, 0.5 * E)).epsilon(1e-4));
 	// The Reawaken tab's "after": the same curve at the Stardust ever after Reawakening now.
 	Pc::PcProgress Q;
 	Q.LifetimeCatnipEver = 1e10;

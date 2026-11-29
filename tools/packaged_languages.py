@@ -36,7 +36,7 @@ def expected_cultures():
 def run(exe, game, extra, timeout):
     """One launch; returns the PAW_LANG lines and the error lines of its log."""
     shutil.rmtree(os.path.join(game, "Saved"), ignore_errors=True)
-    cmd = [exe, "/Game/Pawpocalypse/Maps/L_Title", "-NoSave", "-windowed", "-ResX=1280", "-ResY=800", "-log", "-stdout"] + extra
+    cmd = [exe, "/Game/Pawpocalypse/Maps/L_Title", "-NoSave", "-NoTutorial", "-windowed", "-ResX=1280", "-ResY=800", "-log", "-stdout"] + extra
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
         text = r.stdout + r.stderr

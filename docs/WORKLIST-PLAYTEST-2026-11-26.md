@@ -1,29 +1,32 @@
 # Worklist: the designer's Steam playtest of 2026-11-26 (build 0.1.2)
 
-> **Status: PLAN ONLY. Nothing is built yet.** Written 2026-11-26 (HANDOFF-LOG (156)) from the designer's 44 notes
+> **Status (2026-11-27, HANDOFF-LOG (165)): every one of the 44 notes is built**, the last of them (the economy E1-E6, the
+> waves, the tooltips of the tree and the achievements, the Catches page, the uncapped cards, the tutorial, C4-C6 and the
+> darker tree) on 2026-11-27 after the designer's "make sure every single thing is done" and four answers (r7 and a soak;
+> C4-C6 as recommended; the words; waves removed). Written 2026-11-26 (HANDOFF-LOG (156)) from the designer's 44 notes
 > (the designer: "I did a steam test. Notes in text. Before doing anything read through and make a very detailed plan on
-> how to fix stuff"). Phase 1 can start on the designer's go; the rest waits for the answers in §2.
+> how to fix stuff"). §11 lists each note and where it was built.
 >
 > Notes are numbered by their line in the designer's file (1-44). Every claim below was read in the code or data, or
-> measured with pawsim / `econ_review` in memory (nothing in `Data/` written). Anything only reasoned from the code, not
-> seen running, is marked *(unverified)*.
+> measured with pawsim / `econ_review` in memory. Anything only reasoned from the code, not seen running, is marked
+> *(unverified)*.
 
-**Progress (HANDOFF-LOG (157), (158)):**
-- **Phase 1: built 2026-11-26**, P1.1-P1.14.
-  - Its tests and 21 sabotages were seen failing (one, `vfx_pulse_fades_at_once`, needed a stronger fault).
-  - `check_all` passes every gate; the screen tour was checked.
-  - Not done: the Steamworks icon upload, P1.15's Kitten Speed clamp (moved to E3).
-- **§5 words: approved 2026-11-26** ("Text approved. Dont translate anything though. We still might change stuff. We
-  will retranslate closer to release"; then "Offer them, gaps in English": D28). Each line goes in with its feature,
-  English only. In so far: the Vitality rename (four lines).
-- **P4.2, the Compass tree: built 2026-11-26** (D27; HANDOFF-LOG (158)). The tooltip's redesign waits for P4.1's shared
-  tooltip (its words, `TIP_*`, are approved). The sky stays: the designer asked for it on 2026-09-14.
-- **C1:** https://claude.ai/artifact/5HCPtMKZ3GruMxwa5JR74E.
-  - v1: styles.
-  - v2: the designer said "Darker cards for the skill menu. But i also want you to work on the layout not just style",
-    so v2 has layouts A (Boards) / B (Rings) / today's, and dark or light cards.
-- **E0 started:** `tools/econ_review.py` levers `roster`, `nobait`, `fight<s>`, `up.*`, `tier.*`, `code.*`, plus the
-  milestones line. First sweeps are in `build/econ_e*.txt`.
+**Progress:**
+- **Phase 1: built 2026-11-26** (HANDOFF-LOG (157)), P1.1-P1.14; P1.15's Kitten Speed clamp built 2026-11-27 (D33 E3).
+- **§5 words: approved 2026-11-26 and 2026-11-27** (D28: English only until the retranslation). In: all of them, with
+  their features. Two lines drafted 2026-11-27 wait for approval (BOSS_elsewhere, REALMS_hint_summon: the button outside a
+  boss biome and the Realms hint without Bait; docs/TEXT-DRAFT-2026-11-27.csv).
+- **P4.2, the Compass tree: built 2026-11-26** (D27); its tooltip the shared card 2026-11-27 (note 15); its background
+  the concept's dark ink-plum 2026-11-27 (D36, note 21: the sky had been kept by mistake).
+- **P4.1, the shared tooltip**: Upgrades 2026-11-27 (night); the tree and the achievements 2026-11-27 (HANDOFF-LOG
+  (165)). The Catches rows show their totals on the row itself (P4.6), no tooltip.
+- **P4.3 Boba, P4.5 auto-pick, P4.7 quit, P4.8 the dock: built** (HANDOFF-LOG (158), (159)).
+- **P4.4, the tutorial; P4.6, the Catches page: built 2026-11-27** (HANDOFF-LOG (165)).
+- **E0-E6, the economy: built 2026-11-27** (D33, D34; docs/ECONOMY-REVIEW-2026-11-27.md §8). Waves removed (D34).
+- **C1-C6: built** (C3 D31; C4-C6 D35, 2026-11-27).
+- **Open (the designer's)**: the 5x soak on a local package (calibration; allowed), the two drafted lines, D34's two
+  compensating numbers (exponent 0.7, Kitten Count 700), the late shop and the length (ECONOMY-REVIEW §5), the pause
+  menu's "CEO on duty" photo (new words; not in the notes).
 
 **Rules that apply to every item** (CLAUDE.md):
 - New or changed player words are drafted first (§5); each changed line then needs its 22 translations.
@@ -773,49 +776,49 @@ https://store.steampowered.com/app/3107330/Nodebuster/ , https://riskofrain2.wik
 
 ## 11. Every note and where it is handled
 
-| # | Note (short) | Where |
-|---|---|---|
-| 1 | first launch at the monitor's resolution | P1.10 |
-| 2 | Boba's picture missing; the app icon | P4.3; P1.11, D-m |
-| 3 | Boba's card straight, click, fly/jump/pop | P4.3 |
-| 4 | settings hover cut off; remove "The interface…" | P1.4; P1.5 |
-| 5 | Report a bug → Steam discussions | P1.9 |
-| 6 | slot 1 always large | P1.2 |
-| 7 | the tutorial tips | P4.4 |
-| 8 | remove the wave bar | P1.6, D-f |
-| 9 | too many enemies at the start; mostly mice; half as many | E1, D-b |
-| 10 | remove "Resets Catnip…" | P1.5 |
-| 11 | Esc leaves the tree | P1.1 |
-| 12 | first kitten gave 2 | §1.5, E3, D-g |
-| 13 | kittens slower | E3, D-g |
-| 14 | upgrade hover tooltip | P4.1, C2 |
-| 15 | tree tooltips redesigned, less text | C1, P4.2 |
-| 16 | kittens dearer; biome 2 later | E3, E6, D-a |
-| 17 | moth and dog edges too thick | C3, D-h |
-| 18 | enemy progression research; the ladder | §9, E1, D-b |
-| 19 | no card level cap; Catches shows this run's cards and totals | E4, P4.6, D-d |
-| 20 | goose edge too thick | C3, D-h |
-| 21 | tree redesign, canvas artifact, darker | C1, P4.2 |
-| 22 | remove "This card has a downside." | P1.5 |
-| 23 | achievement tooltips | P4.1, C2 |
-| 24 | narrower side menu | P4.8, D-j |
-| 25 | pause menu centred, no icons | P1.7 |
-| 26 | Upgrades red dot always on | P1.3 |
-| 27 | unspent Stardust warning never leaves | P1.1, P4.7 |
-| 28 | Engineer's hat from the side | C4 |
-| 29 | golden kitten before any kitten | §1.6, D-l |
-| 30 | Hot Borders too strong | E5, D-k |
-| 31 | aura: no ring, just a feather | P1.13 |
-| 32 | Thunderclap has no visual | P1.13 |
-| 33 | Bait button unclear; Bait cheaper but later | E2, C5, D-c |
-| 34 | the game is a speedrun | E6, D-a |
-| 35 | the cat goes under the menu; stays on alt-tab | P1.8 |
-| 36 | auto-pick on the card screen | P4.5, D-e |
-| 37 | music half as loud | P1.12, D-i |
-| 38 | rename Vitality | D-l, §5, C6 |
-| 39 | Ember Trail red | P1.13 |
-| 40 | Slow Burn not tied to the borders | E5, D-k |
-| 41 | getting stronger should take more work | E6, D-a |
-| 42 | Summon bosses, strength is the gate, bigger | E2, C5, D-c, D-n |
-| 43 | quit prompts, Save and quit | P1.14, P4.7 |
-| 44 | autosave? | §4 (yes) |
+| # | Note (short) | Where | Built (HANDOFF-LOG) |
+|---|---|---|---|
+| 1 | first launch at the monitor's resolution | P1.10 | P1.10 (157) |
+| 2 | Boba's picture missing; the app icon | P4.3; P1.11, D-m | P4.3 (159); P1.11, D-m (157); Steam icons (161, 164) |
+| 3 | Boba's card straight, click, fly/jump/pop | P4.3 | P4.3 (159) |
+| 4 | settings hover cut off; remove "The interface…" | P1.4; P1.5 | P1.4, P1.5 (157) |
+| 5 | Report a bug → Steam discussions | P1.9 | P1.9 (157) |
+| 6 | slot 1 always large | P1.2 | P1.2 (157) |
+| 7 | the tutorial tips | P4.4 | P4.4 (165): PcTutorial, the overlay, TUTORIAL_* |
+| 8 | remove the wave bar | P1.6, D-f | P1.6 (157); D34 (165): no waves, the three skills count 300 kills |
+| 9 | too many enemies at the start; mostly mice; half as many | E1, D-b | E1 (165): the ladder, Backyard 60/min |
+| 10 | remove "Resets Catnip…" | P1.5 | P1.5 (157) |
+| 11 | Esc leaves the tree | P1.1 | P1.1 (157) |
+| 12 | first kitten gave 2 | §1.5, E3, D-g | E3 (165): +1 a buy |
+| 13 | kittens slower | E3, D-g | E3 (165): 180 px/s |
+| 14 | upgrade hover tooltip | P4.1, C2 | P4.1 (159) |
+| 15 | tree tooltips redesigned, less text | C1, P4.2 | P4.1 (165): the tree's tooltip is the shared card |
+| 16 | kittens dearer; biome 2 later | E3, E6, D-a | E3, E6 (165): from 700; biome 2 at 1,500 |
+| 17 | moth and dog edges too thick | C3, D-h | C3, D31 (160) |
+| 18 | enemy progression research; the ladder | §9, E1, D-b | §9, E1 (165) |
+| 19 | no card level cap; Catches shows this run's cards and totals | E4, P4.6, D-d | E4, P4.6 (165) |
+| 20 | goose edge too thick | C3, D-h | C3, D31 (160) |
+| 21 | tree redesign, canvas artifact, darker | C1, P4.2 | P4.2 (158); D36 (165): the dark background |
+| 22 | remove "This card has a downside." | P1.5 | P1.5 (157) |
+| 23 | achievement tooltips | P4.1, C2 | P4.1 (165): the achievements' tooltip, AWARD_how_* |
+| 24 | narrower side menu | P4.8, D-j | P4.8, D30 (159) |
+| 25 | pause menu centred, no icons | P1.7 | P1.7 (157) |
+| 26 | Upgrades red dot always on | P1.3 | P1.3 (157) |
+| 27 | unspent Stardust warning never leaves | P1.1, P4.7 | P1.1, P4.7 (157, 158) |
+| 28 | Engineer's hat from the side | C4 | C4, D35 (165) |
+| 29 | golden kitten before any kitten | §1.6, D-l | §1.6; the rename (158) |
+| 30 | Hot Borders too strong | E5, D-k | E5 (165): outward only |
+| 31 | aura: no ring, just a feather | P1.13 | P1.13 (157) |
+| 32 | Thunderclap has no visual | P1.13 | P1.13 (157) |
+| 33 | Bait button unclear; Bait cheaper but later | E2, C5, D-c | E2, C5 (165): Summon, the strength meter, the boss's plate |
+| 34 | the game is a speedrun | E6, D-a | E6, D33, D34 (165) |
+| 35 | the cat goes under the menu; stays on alt-tab | P1.8 | P1.8 (157) |
+| 36 | auto-pick on the card screen | P4.5, D-e | P4.5, D29 (158) |
+| 37 | music half as loud | P1.12, D-i | P1.12 (157) |
+| 38 | rename Vitality | D-l, §5, C6 | D-l (158); C6, D35 (165): the kitten icon |
+| 39 | Ember Trail red | P1.13 | P1.13 (157) |
+| 40 | Slow Burn not tied to the borders | E5, D-k | E5 (165): AFTERBURN |
+| 41 | getting stronger should take more work | E6, D-a | E6, D33 (165) |
+| 42 | Summon bosses, strength is the gate, bigger | E2, C5, D-c, D-n | E2 (165); C5, D35: 1.8x, hits on the whole body |
+| 43 | quit prompts, Save and quit | P1.14, P4.7 | P1.14, P4.7 (157, 158) |
+| 44 | autosave? | §4 (yes) | §4 (yes) |

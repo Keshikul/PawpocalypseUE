@@ -5,6 +5,7 @@
 #include "PcCards.h"
 #include "PcCsv.h"
 #include "PcData.h"
+#include "PcRecordedData.h"
 #include "PcProgress.h"
 
 #include <algorithm>
@@ -262,7 +263,7 @@ namespace
 		DrawResult R;
 		std::string Text;
 		REQUIRE_MESSAGE(Pc::ReadTextFile(Path, Text), "missing " << Path);
-		const Pc::PcGameData& D = Game();
+		const Pc::PcGameData& D = PcTest::RecordedFirstTryData(); // D33: the numbers the rows were recorded on (PcRecordedData.h)
 		std::istringstream In(Text);
 		std::string Line;
 		std::vector<std::string> Header;

@@ -271,7 +271,6 @@ bool FPawChromeTest::RunTest(const FString& Parameters)
 		{ UPawPauseMenu::StaticClass(), TEXT("Window"), EPawChrome::Window, false },
 		{ UPawSettingsDialog::StaticClass(), TEXT("Window"), EPawChrome::Window, false },
 		{ UPawConfirmDialog::StaticClass(), TEXT("Panel"), EPawChrome::Window, false }, // P4.7 (the tree's leave plate before)
-		{ UPawSkillTreeScreen::StaticClass(), TEXT("TipPanel"), EPawChrome::Window, false },
 		{ UPawToast::StaticClass(), TEXT("Plate"), EPawChrome::PlateSmall, false },
 		{ UPawHudScreen::StaticClass(), TEXT("TabSeparator"), EPawChrome::Separator, false },
 		{ UPawRainbowBar::StaticClass(), TEXT("Track"), EPawChrome::BarTrack, false }, // the Reawaken bar since 5d

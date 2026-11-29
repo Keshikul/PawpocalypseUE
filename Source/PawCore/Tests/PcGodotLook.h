@@ -18,11 +18,11 @@ namespace Pc
 	inline constexpr int PcGodotLookCount = 47;
 	inline constexpr PcGodotLookPair PcGodotLook[PcGodotLookCount > 0 ? PcGodotLookCount : 1] = {
 		{ { 26, 26, 26 }, { 42, 33, 49 } }, // #1A1A1A -> #2A2131: ink
-		{ { 37, 29, 51 }, { 45, 58, 99 } }, // #251D33 -> #2D3A63: sky.base
+		{ { 37, 29, 51 }, { 20, 15, 26 } }, // #251D33 -> #140F1A: sky.base
 		{ { 44, 37, 61 }, { 204, 189, 145 } }, // #2C253D -> #CCBD91: backdrops.tier_12_litterbox.detail
-		{ { 49, 37, 64 }, { 53, 66, 104 } }, // #312540 -> #354268: sky.cloud
+		{ { 49, 37, 64 }, { 29, 24, 34 } }, // #312540 -> #1D1822: sky.cloud
 		{ { 49, 42, 67 }, { 213, 195, 143 } }, // #312A43 -> #D5C38F: backdrops.tier_12_litterbox.patch
-		{ { 54, 40, 66 }, { 56, 68, 106 } }, // #362842 -> #38446A: sky.cloud_warm
+		{ { 54, 40, 66 }, { 32, 27, 36 } }, // #362842 -> #201B24: sky.cloud_warm
 		{ { 55, 62, 87 }, { 128, 149, 200 } }, // #373E57 -> #8095C8: backdrops.tier_7_portal.detail
 		{ { 55, 82, 73 }, { 96, 127, 121 } }, // #375249 -> #607F79: backdrops.tier_5_sewers.detail
 		{ { 56, 48, 69 }, { 74, 84, 120 } }, // #383045 -> #4A5478: sky.plate

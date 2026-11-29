@@ -3,7 +3,9 @@
 // Plays a whole game in the running realm as a player would, through the UI's own presses (never the model): the cat hunts
 // the nearest enemy; every half second the Upgrades page's affordable rows are pressed; a dealt hand takes its first card;
 // the job picker takes its first job; every 2 s the Realms page's deepest open row is travelled to (the game's auto-travel
-// too, once owned) and its Bait summons a boss when it can;
+// too, once owned) and its boss is summoned when the Summon button's meter says the cat is strong enough (D33 E2: a
+// summon is free, so pressing it whenever it could, as with Bait, fought every boss at once, earned nothing and never
+// reawakened in an hour: found 2026-11-27; the meter is pawsim's engage rule, a kill inside the time limit);
 // the Reawaken page reawakens when the game SUGGESTS it (the button reads "Reawaken": the payout at least the requirement,
 // pawsim's v4 player), never an early cash-out (after the first Reawaken the button allows one from 1 Stardust: designer
 // 2026-08-20, the player's choice; the soak's first version took every one, 14 Reawakens in an hour; found by the
@@ -447,7 +449,8 @@ namespace
 				if (RealSec >= NextBait)
 				{
 					NextBait = RealSec + 2.0;
-					if (Pc::BaitButton(F, Game->Data(), P).bEnabled) // the rule the Bait button reads
+					if (Pc::BaitButton(F, Game->Data(), P).bEnabled // the rule the Summon button reads
+						&& (Game->Data().Code.BossSummonFree == 0 || Pc::BossStrength(F, Game->Data(), P).bStrongEnough))
 					{
 						H->PressBait();
 						++Baits;

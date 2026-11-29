@@ -126,9 +126,16 @@ namespace
 			{
 				return false;
 			}
+			// D33 E2: a beaten boss cannot be summoned again; the victory screen's rematch cases are the first try's, so the
+			// summon runs under its Bait (the switch at 0 for this summon only).
+			Pc::PcGameData& Rules = const_cast<Pc::PcGameData&>(Data);
+			const int64_t FreeWas = Rules.Code.BossSummonFree;
+			Rules.Code.BossSummonFree = 0;
 			P().BaitKillsByBiome[P().CurrentBiomeId] += Pc::BaitShortfall(Data, P(), *Boss) * Boss->KillsPerBait; // the Bait bank (D17 E2)
 			P().Catnip = 1e300;
-			if (!T.TestTrue(TEXT("summoned"), Realm->SummonBoss()))
+			const bool bSummoned = Realm->SummonBoss();
+			Rules.Code.BossSummonFree = FreeWas;
+			if (!T.TestTrue(TEXT("summoned"), bSummoned))
 			{
 				return false;
 			}

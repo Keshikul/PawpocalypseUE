@@ -2,7 +2,11 @@
    then "Do drafts"): one per skill node (77; the ten job nodes show their approved hats), in the UI concept's kit
    grammar, so an approved one is recorded into the game unchanged (tools/art/sticker_record.js, as concept_icons.js is).
    Runs after the concept's kit, tools/art/concept_cards.js (KC) and tools/art/concept_icons.js (APPROVED_ICONS,
-   FILE_ICONS). Each draws in the kit's ±20 box; the tree draws it at 0.7 inside its hexagon (the concept's treeNode).
+   FILE_ICONS). Each draws in the kit's ±20 box; the tree draws it at 0.72 of its node's box (since 2026-11-26 the Compass
+   tree, D27: a square for a skill with levels, a circle for a one-time skill, a diamond for a job; until then hexagons).
+   Reviewed in the Compass 2026-11-28 (HANDOFF-LOG (170)): Extra Kittens (vitality) is not drafted, it keeps the picture
+   approved in C6 (D35, tools/art/kitten_plus_icon.py); audit, auto_bait, auto_card and deep_pockets are retired from
+   the tree (their drafts stay, unused).
 
    One mark per idea, the same everywhere:
      the aura      the gold ring of the approved Aura Radius icon (RING in L.c.halo)
@@ -94,7 +98,6 @@ const SKILL={
   second_helping:()=>P(star4(-6,5,13),U.stardust)+C(4,-5,1.6,'INK')+C(7,-8,1.6,'INK')+P(star4(13,-12,7.5),mix(U.stardust,'#FFFFFF',.55)),
   // ---- Instinct (kittens, the run's counters, the Cat Burglar and the Sphinx) ----
   instinct:()=>SK.kitten(0,2,1.15),
-  vitality:()=>SK.kitten(-6,6,.75)+SK.kitten(10,10,.55)+SK.plus(11,-10,.8),
   kitten_foreman:()=>SK.kitten(-8,8,.7)+SK.mouse(9,-14,.32)+SK.mouse(16,-7,.32)+SK.mouse(8,-5,.32)+SK.arrow(-2,-2,3,-6,'INK',2.4),
   whisker_trade:()=>SK.paw(-11,-10,.48)+SK.burst(1,-8,.36)+SK.kitten(7,8,.72),
   sixth_sense:()=>P('M0 19 C -6 9, -14 3, -14 -5 C -14 -13, -8 -18, 0 -18 C 8 -18, 14 -13, 14 -5 C 14 3, 6 9, 0 19 Z',L.c.plusRed)+eye(0,-5,7,0,0),
@@ -164,7 +167,7 @@ const SKILL_WHY={
   long_lunch:'a cup of Catnip tea: standing still pays',severance:'Reawaken, and damage',union_rules:'two hats: a second job',
   legacy:'Catnip carried through the Reawaken',auto_card:'the cards and the gear: automatic',auto_travel:'the biome flag and the gear: automatic',
   auto_bait:'the Bait and the gear: automatic',cartography:'the map shows the Catnip',second_helping:'the Stardust in two halves',
-  instinct:'the kitten (the concept\'s Instinct node)',vitality:'one more kitten',kitten_foreman:'the kitten goes for the crowd',
+  instinct:'the kitten (the concept\'s Instinct node)',kitten_foreman:'the kitten goes for the crowd',
   whisker_trade:'your crit passes to the kittens',sixth_sense:'the pin that sees where it will spawn',reputation:'the medal, and damage',
   body_count:'the kill count, and damage',grudge_ledger:'cards taken, and damage',cat_burglars_cut:'overkill turned into Catnip',
   fence:'Catnip increasing with each kill',pickpocket:'the escaping enemy drops its Catnip',inscrutable:'no dice: crits on a count',

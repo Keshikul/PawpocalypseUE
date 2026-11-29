@@ -100,16 +100,16 @@ fx	claws	9	-	+123% damage, x1.66 damage
 fx	claws	10	-	+130% damage, x1.75 damage
 fx	claws	11	-	
 fx	compound	0	-	
-fx	compound	1	-	+0.2% of your Catnip each wave
-fx	compound	2	-	+0.4% of your Catnip each wave
-fx	compound	3	-	+0.6% of your Catnip each wave
-fx	compound	4	-	+0.8% of your Catnip each wave
-fx	compound	5	-	+1.0% of your Catnip each wave
-fx	compound	6	-	+1.2% of your Catnip each wave
-fx	compound	7	-	+1.4% of your Catnip each wave
-fx	compound	8	-	+1.6% of your Catnip each wave
-fx	compound	9	-	+1.8% of your Catnip each wave
-fx	compound	10	-	+2.0% of your Catnip each wave
+fx	compound	1	-	+0.2% of your Catnip every 300 kills
+fx	compound	2	-	+0.4% of your Catnip every 300 kills
+fx	compound	3	-	+0.6% of your Catnip every 300 kills
+fx	compound	4	-	+0.8% of your Catnip every 300 kills
+fx	compound	5	-	+1.0% of your Catnip every 300 kills
+fx	compound	6	-	+1.2% of your Catnip every 300 kills
+fx	compound	7	-	+1.4% of your Catnip every 300 kills
+fx	compound	8	-	+1.6% of your Catnip every 300 kills
+fx	compound	9	-	+1.8% of your Catnip every 300 kills
+fx	compound	10	-	+2.0% of your Catnip every 300 kills
 fx	compound	11	-	
 fx	compound_interest	0	-	
 fx	compound_interest	1	-	+1.0% of your Catnip every minute
@@ -464,16 +464,16 @@ fx	refraction	9	-	the beam chains to 4 more
 fx	refraction	10	-	the beam chains to 5 more
 fx	refraction	11	-	
 fx	reputation	0	-	
-fx	reputation	1	-	+0.5% damage per wave here
-fx	reputation	2	-	+1.0% damage per wave here
-fx	reputation	3	-	+1.5% damage per wave here
-fx	reputation	4	-	+2.0% damage per wave here
-fx	reputation	5	-	+2.5% damage per wave here
-fx	reputation	6	-	+3.0% damage per wave here
-fx	reputation	7	-	+3.5% damage per wave here
-fx	reputation	8	-	+4.0% damage per wave here
-fx	reputation	9	-	+4.5% damage per wave here
-fx	reputation	10	-	+5.0% damage per wave here
+fx	reputation	1	-	+0.5% damage per 300 kills here
+fx	reputation	2	-	+1.0% damage per 300 kills here
+fx	reputation	3	-	+1.5% damage per 300 kills here
+fx	reputation	4	-	+2.0% damage per 300 kills here
+fx	reputation	5	-	+2.5% damage per 300 kills here
+fx	reputation	6	-	+3.0% damage per 300 kills here
+fx	reputation	7	-	+3.5% damage per 300 kills here
+fx	reputation	8	-	+4.0% damage per 300 kills here
+fx	reputation	9	-	+4.5% damage per 300 kills here
+fx	reputation	10	-	+5.0% damage per 300 kills here
 fx	reputation	11	-	
 fx	riddle	0	-	
 fx	riddle	1	-	5% of crits kill the next mouse outright

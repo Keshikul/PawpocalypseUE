@@ -9,6 +9,7 @@
 #include "PcCombat.h"
 #include "PcCsv.h"
 #include "PcData.h"
+#include "PcRecordedData.h"
 #include "PcFieldRules.h"
 
 #include <algorithm>
@@ -93,7 +94,7 @@ namespace
 		AuraResult R;
 		std::string Text;
 		REQUIRE_MESSAGE(Pc::ReadTextFile(Path, Text), "missing " << Path);
-		const Pc::PcGameData& D = Game();
+		const Pc::PcGameData& D = PcTest::RecordedFirstTryData(); // D33: the numbers and rules the rows were recorded on
 		std::istringstream In(Text);
 		std::string Line;
 		std::vector<std::string> Header;

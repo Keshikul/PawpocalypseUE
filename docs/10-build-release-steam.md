@@ -76,8 +76,13 @@ file, package and loose file). `--self-test` (everyday `check_all`, gate `packag
   `%SystemRoot%\System32\tar.exe` by path: a bare `tar` was Git's GNU tar, which read `C:` as a remote host and wrote nothing.
 
 The UAT command (also by hand, ~1-2 min warm on the dev PC):
-`RunUAT.bat BuildCookRun -project=<abs uproject> -noP4 -platform=Win64 -clientconfig=Development -build -cook -stage -pak
--archive -archivedirectory=<abs>/build/package -nodebuginfo -utf8output -unattended`. The
+`RunUAT.bat BuildCookRun -project=<abs uproject> -target=Pawpocalypse -noP4 -platform=Win64 -clientconfig=Development -build
+-cook -stage -pak -archive -archivedirectory=<abs>/build/package -nodebuginfo -utf8output -unattended`. **`-target=` is
+required since the PawpocalypseSteam target exists** (2026-11-27, HANDOFF-LOG (165)): without it UAT stops in 2 s, "Project
+contains multiple Game targets (Pawpocalypse, PawpocalypseSteam) but no DefaultGameTarget is set"; the tool passed it only
+for `--steam`, so the plain package had silently broken since (155). Fixed in the tool (`GAME_TARGET`). **The package of
+(165)** (Development, 0.1.4 + every playtest note, local only, never uploaded): 398.4 MB (exe 255.5, paks 125.9), audit PASS,
+`packaged_languages` PASS, `packaged_bench` PASS (game thread p99 3.03 ms, 43 draws), `packaged_pso` PASS (0 misses). The
 game target is what a package compiles: everyday `check_all` builds it too (gate `UBT game build`, since (41)), because
 editor-only API in game-module code compiles in the editor and fails only here. Zip the archive WITHOUT
 `Pawpocalypse/Saved` (the bench's and the tour's shots and logs land there when they run on the package).
@@ -181,12 +186,33 @@ Override: the team's accounts own and play it before release), 1968923 Beta Test
 | Installation > General | install folder `Pawpocalypse`; launch option 0 `Pawpocalypse.exe`, Launch (Default), Windows, 64-bit only |
 | Installation > Redistributables | Visual C++ 2022 (includes 2019, 2017, 2015) |
 | Application > General | Supported OS: Windows, 64 Bit Only |
-| Stats & Achievements > Achievements | 23 languages (Configure Languages); 39 achievements by Bulk Import (`build/steam/steamworks`, `py tools/steam_files.py`): names in 23 languages, descriptions English only (a DRAFT, `docs/STEAM-ACHIEVEMENTS-DRAFT-2026-11-26.csv`, for the designer; translated after the yes), our own icons achieved and not ("Automatically generate unachieved icons" unticked). **2026-11-27 (HANDOFF-LOG (160), published):** "Boundless Vitality" became "Big Family" (D-l: the skill is Extra Kittens; its old translations cleared, so the other languages show the English until the retranslation), and the two Rainbow Gut goals name their skill (they said "Unicorn"); `steam_files.py --check` now holds a skill goal to the tree's label |
+| Stats & Achievements > Achievements | 23 languages (Configure Languages); 35 achievements since 2026-11-27 (D32; 39 before) by Bulk Import (`build/steam/steamworks`, `py tools/steam_files.py`): names in 23 languages, descriptions English only (a DRAFT, `docs/STEAM-ACHIEVEMENTS-DRAFT-2026-11-26.csv`, for the designer; translated after the yes), our own icons achieved and not ("Automatically generate unachieved icons" unticked). **2026-11-27 (HANDOFF-LOG (160), published):** "Boundless Vitality" became "Big Family" (D-l: the skill is Extra Kittens; its old translations cleared, so the other languages show the English until the retranslation), and the two Rainbow Gut goals name their skill (they said "Unicorn"); `steam_files.py --check` now holds a skill goal to the tree's label. **2026-11-27 (HANDOFF-LOG (164), published):** the checklist said "Achievements Missing a Name or Description" (every description was English only, and Big Family's name had no translation): the descriptions and the two untranslated names ("Big Family", "Reawakened") are translated for Steam in `docs/STEAM-ACHIEVEMENTS-L10N-2026-11-27.csv` (22 languages, the game's own terms; checked by `build/steam/steamworks/l10n/check.py`), and `steam_files.py --check` now fails on any blank cell (a name: the game's current translation first, else the L10N row while it translates today's English). D32: reawaken_2/3/5/8/12 deleted on the Achievements page, reawaken_9 added by the import. The checklist reads "Achievements Configured" **2026-11-27 (HANDOFF-LOG (165), NOT uploaded):** Big Family's icon is now Extra Kittens' kitten with a Stardust plus (D35, C6); `build/steam/steamworks/icons/br_vitality_5_*.png` are regenerated: a Bulk Import of the icons (and a publish) puts it on Steam, on the designer's word |
 | Community > Rich Presence | `rich_presence.vdf`: `#Biome_tier_1` ... `#Biome_tier_12`, 23 languages |
 | Application > Steam Cloud | 10,000,000 bytes (Steam's minimum; a slot is ~3.5 KB), 20 files; Auto-Cloud: root `WinAppDataLocal`, subdirectory `Pawpocalypse/Saved/SaveGames/{64BitSteamID}`, pattern `slot_*.sav` (the slots, their `_bak` and `_tmp`; never `settings`), not recursive, [Cross-Platform]. **"Enable cloud support for developers only" is ticked (Steam's default): untick before release** |
 | Application > Steam Input | opted in: PlayStation, Nintendo Switch, Generic (DirectInput), Any Future Devices (not Xbox: the game reads XInput); default template Generic Gamepad; Deck touchscreen: Left Mouse Click Emulation (default) |
+| Installation > Client Images (2026-11-27, **not published**: App Data Admin > Publish) | Shortcut Icon: the game-art set's `shortcut_icon.png` (256 px PNG; "Convert to app icon" unticked); App Icon: its `app_icon.png` as a 184 px JPG. The game-art set, because its capsules are the ones on Steam. The exe's own icon (D26, `Pawpocalypse.ico`) is still the key art's square: the two differ |
 
 Store page > Supported Features (achievements, Cloud, controller support) is the designer's, with the store page.
+
+### 5.2b The store page (Store Page Admin, store item 1472073; entered 2026-11-27, saved, NOT published)
+
+The release checklist (`/apps/landing/5720010`) counts saved store changes, published or not. On 2026-11-27 every
+"Coming Soon" item is ticked except the **Content Survey** (its AI section and Publish Ratings are the designer's).
+
+| Tab | Entered |
+|---|---|
+| Basic Info > System Requirements | Windows minimum: Windows 10 64-bit; 4 GB; "DirectX 12 graphics card with Shader Model 6"; DirectX 12; 1 GB. Processor blank (unmeasured; STEAM-PAGE-DRAFT) |
+| Basic Info > Support Contact Info | Support Website URL `https://steamcommunity.com/app/5720010/discussions/` (where the game's Report a bug goes); no email, no phone |
+| Basic Info > Supported Languages (2026-11-27, (162)) | Interface for the game's 23 (`PcLocales.cpp`): English, French, Italian, German, Spanish - Spain, Czech, Danish, Dutch, Hungarian, Japanese, Korean, Polish, Portuguese - Brazil, Portuguese - Portugal, Russian, Simplified Chinese, Spanish - Latin America, Swedish, Thai, Traditional Chinese, Turkish, Ukrainian, Vietnamese. No Full Audio, no Subtitles (no spoken dialogue). It had 31: Arabic, Bulgarian, Finnish, Greek, Indonesian, Malay, Norwegian and Romanian unticked (not in the game; WORKLIST-LOC: only Dutch and Danish were added). Steam's warnings about both Spanish, both Portuguese and both Chinese stand: each has its own translation |
+| Basic Info > Accessibility (wizard) | Save Anytime (autosave + a manual save from Pause), Custom Volume Controls (Master, Music, Sound Effects), Camera Comfort (no camera shake, bob or motion blur; the boss's death wobble is its sprite), Playable without Quick Time Events (timed play, no QTEs). Not claimed: Mouse Only (likely, never tested end to end), colour alternatives (not checked) |
+| Localization > Upload | `storepage_localization.json` v4: short description and About in 23 languages (the upload sets the fields at once; no Save). 21 on 2026-11-27 ((161), re-read in (162)); Dutch and Danish added and uploaded the same day ((163)): all 46 fields on Steam match the file (Steam stores the About with CRLF line ends) |
+| Trailers | the designer's "GameplayTeaser": Category Gameplay (it had none: the checklist's "Gameplay Trailer Visible on Store"). Recorded 2026-11-25: it shows the old (hex) skill tree |
+| Graphical Assets > Screenshots | the 7th of 9 (the park and the shop) had no category: Gameplay |
+| Content Survey (a draft) | see STEAM-PAGE-DRAFT "Content and the AI disclosure" |
+
+Still open on Steam: the Content Survey's AI section and its publish; pricing (the designer's: "Pricing For At Least One
+Package" and its publish); "Files Saved to Steam Cloud" (needs a Steam run that saves); the achievements' translated
+descriptions (D28: after the designer's yes on the words); publishing the store page and the app data.
 
 ### 5.3 Uploading a build
 
@@ -203,6 +229,7 @@ at upload, never the default one.
 | 26942308 | 0.1.1, 1f7ce73 + the version bump; the plain target (no Steam API) | 243.8 MB, 48 files, 259 chunks (players: 159.8 MB) | 2026-11-26 (the designer) |
 | 26943569 | 0.1.2, 1f7ce73 + (155); the Steam target (achievements, presence, Cloud, overlay pause, pad type) | 5 files added, 4 changed, 1 removed; 125 chunks (players: 47.3 MB) | 2026-11-26 (the designer) |
 | 26966137 | 0.1.3, the commit of HANDOFF-LOG (160); the playtest's work (157)-(160): Phase 1, the Compass tree, the 480 dock, the shop tooltip, Boba, the gold signature glow | 7 files changed (133.5 MB), 141 chunks | waiting for the designer's SMS code (2026-11-27) |
+| 26972248 | 0.1.4, aaf4b01 + (161)-(164) uncommitted; D32 (the Reawaken achievements: the 1st and the 9th, 35 in all), after Steamworks published the matching achievements | 7 files changed (136.5 MB), 125 chunks | waiting (supersedes 26966137) |
 
 ### 5.4 Rules
 

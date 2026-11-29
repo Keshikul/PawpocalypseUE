@@ -101,7 +101,7 @@ namespace Pc
 			}
 			const size_t N = F.Active.size() + 1;
 			for (auto* V : { &F.X, &F.Y, &F.DirX, &F.DirY, &F.Hp, &F.MaxHp, &F.WaveReward, &F.SpeedMult, &F.LifetimeLeft,
-					 &F.Bounces, &F.InvulnTimer, &F.IllusionPull })
+					 &F.Bounces, &F.InvulnTimer, &F.IllusionPull, &F.AfterburnLeft })
 			{
 				V->resize(N, 0.0);
 			}
@@ -344,7 +344,7 @@ namespace Pc
 		// it in only then: on boss presence alone they would strand the mice unfarmed for the whole biome.
 		bool EngagingBoss(const PcField& F, const PcGameData& D, const PcProgress& P)
 		{
-			return F.bBossUp && std::hypot(F.CatX - F.BossX, F.CatY - F.BossY) <= AuraRadius(D, P);
+			return F.bBossUp && std::hypot(F.CatX - F.BossX, F.CatY - F.BossY) <= AuraRadius(D, P) + D.Code.BossHitRadiusPx;
 		}
 
 		// The boss leaves the field without dying (the clock ran out, a Reawaken): nothing is credited, its adds go with it.
@@ -850,7 +850,7 @@ namespace Pc
 			const int32_t Target = NearestInReach(F, D.Combat.BasePawReach);
 			if (Target < 0)
 			{
-				if (F.bBossUp && std::hypot(F.BossX - F.CatX, F.BossY - F.CatY) <= D.Combat.BasePawReach)
+				if (F.bBossUp && std::hypot(F.BossX - F.CatX, F.BossY - F.CatY) <= D.Combat.BasePawReach + D.Code.BossHitRadiusPx)
 				{
 					StrikeBoss(F, D, P, In, Swing);
 				}
@@ -1465,7 +1465,7 @@ namespace Pc
 						Hit(F, D, P, In, S, Dps * Dt, F.Stats.ShieldPierceFraction);
 					}
 				}
-				if (F.bBossUp && std::hypot(F.BossX - Z.X, F.BossY - Z.Y) <= Z.Radius)
+				if (F.bBossUp && std::hypot(F.BossX - Z.X, F.BossY - Z.Y) <= Z.Radius + D.Code.BossHitRadiusPx)
 				{
 					BossTakeDamage(F, D, P, In, Dps * Dt, F.Stats.ShieldPierceFraction);
 				}
@@ -1523,6 +1523,22 @@ namespace Pc
 			AddDamageZone(F, D, F.CatX, F.CatY, AuraRadius(D, P), Power, D.Code.EchoDropSec, PcZoneKind::Echo);
 		}
 
+		// D33 E5: is enemy I heading out through the rim nearest to it?
+		bool HeadingOut(const PcField& F, size_t I)
+		{
+			const double ToLeft = F.X[I] - F.Bounds.X;
+			const double ToRight = F.Bounds.X + F.Bounds.W - F.X[I];
+			const double ToTop = F.Y[I] - F.Bounds.Y;
+			const double ToBottom = F.Bounds.Y + F.Bounds.H - F.Y[I];
+			const double Nearest = std::min(std::min(ToLeft, ToRight), std::min(ToTop, ToBottom));
+			double Nx = 0.0, Ny = 0.0;
+			if (Nearest == ToLeft) { Nx = -1.0; }
+			else if (Nearest == ToRight) { Nx = 1.0; }
+			else if (Nearest == ToTop) { Ny = -1.0; }
+			else { Ny = 1.0; }
+			return F.DirX[I] * Nx + F.DirY[I] * Ny > 0.0;
+		}
+
 		// _resolve_edge_burn(): EDGE_BURN, mice in the band along the rim burn so the ones wandering off are not simply
 		// lost. Priced off the AURA (the card's text; the whole player's damage on every stray was the strongest effect in
 		// the game: "all the mice die very very fast").
@@ -1546,7 +1562,49 @@ namespace Pc
 				{
 					continue;
 				}
+				// D33 E5 (note 30): only an enemy walking OUT burns (the card says "leaving"): its heading points through the
+				// nearest rim. Every enemy is born inside this band, and the first try burned all of them (~5x the base
+				// aura's whole damage, measured 2026-11-26).
+				if (D.Code.EdgeBurnOutward != 0 && !HeadingOut(F, I))
+				{
+					continue;
+				}
 				Hit(F, D, P, In, S, Dps * Dt, F.Stats.ShieldPierceFraction);
+			}
+		}
+
+		// D33 E5 (note 40): Slow Burn's AFTERBURN. An enemy inside the aura is marked for afterburn_sec; once it is out, it
+		// burns at the card's value x aura DPS until the mark runs out. Inside, the aura itself does the work.
+		void ResolveAfterburn(PcField& F, const PcGameData& D, PcProgress& P, const PcFieldInput& In, double Dt)
+		{
+			const double Fraction = CardEffectValue(D, P, CardEffect::AFTERBURN);
+			if (Fraction <= 0.0 || !F.Stats.bAuraOwned)
+			{
+				return;
+			}
+			const double Radius = AuraRadius(D, P);
+			const double Dps = AuraDps(D.Combat, F.Stats) * Fraction;
+			const size_t Count = F.Live.size();
+			for (size_t K = 0; K < Count; ++K)
+			{
+				const int32_t S = F.Live[K];
+				const size_t I = static_cast<size_t>(S);
+				if (!F.Active[I])
+				{
+					continue;
+				}
+				if (std::hypot(F.X[I] - F.CatX, F.Y[I] - F.CatY) <= Radius)
+				{
+					F.AfterburnLeft[I] = D.Code.AfterburnSec;
+					continue;
+				}
+				if (F.AfterburnLeft[I] <= 0.0)
+				{
+					continue;
+				}
+				const double Burn = std::min(Dt, F.AfterburnLeft[I]);
+				F.AfterburnLeft[I] -= Dt;
+				Hit(F, D, P, In, S, Dps * Burn, F.Stats.ShieldPierceFraction);
 			}
 		}
 
@@ -1578,7 +1636,7 @@ namespace Pc
 					Hit(F, D, P, In, S, Damage, F.Stats.ShieldPierceFraction);
 				}
 			}
-			if (F.bBossUp && std::hypot(F.BossX - F.CatX, F.BossY - F.CatY) <= Radius)
+			if (F.bBossUp && std::hypot(F.BossX - F.CatX, F.BossY - F.CatY) <= Radius + D.Code.BossHitRadiusPx)
 			{
 				BossTakeDamage(F, D, P, In, Damage, F.Stats.ShieldPierceFraction);
 			}
@@ -1636,7 +1694,7 @@ namespace Pc
 					Hit(F, D, P, In, S, Dps * Dt, 0.0);
 				}
 			}
-			if (F.bBossUp && std::hypot(F.BossX - F.PoopX, F.BossY - F.PoopY) <= Radius)
+			if (F.bBossUp && std::hypot(F.BossX - F.PoopX, F.BossY - F.PoopY) <= Radius + D.Code.BossHitRadiusPx)
 			{
 				BossTakeDamage(F, D, P, In, Dps * Dt, 0.0);
 			}
@@ -1707,7 +1765,7 @@ namespace Pc
 					++K;
 				}
 			}
-			if (F.bBossUp && std::hypot(F.BossX - OX, F.BossY - OY) <= Radius)
+			if (F.bBossUp && std::hypot(F.BossX - OX, F.BossY - OY) <= Radius + D.Code.BossHitRadiusPx)
 			{
 				BossTakeDamage(F, D, P, In, PounceDamage(D.Combat, F.Stats, !F.bBossShielded, Scale), 0.0);
 				F.bBossEngagedOnce = true;
@@ -2069,7 +2127,7 @@ namespace Pc
 			}
 			else
 			{
-				Next = PickEnemy(D, Tier, Unit(F, Seer, Salt::SpawnPick), SignatureWeight);
+				Next = PickEnemy(D, Tier, Unit(F, Seer, Salt::SpawnPick), SignatureWeight, RosterScale(D, P));
 			}
 			F.bForeseen = Next != nullptr;
 			F.ForeseenKind = Next ? static_cast<int32_t>(Next - D.Enemies.data()) : -1;
@@ -2091,7 +2149,7 @@ namespace Pc
 			}
 			else
 			{
-				Data = PickEnemy(D, Tier, Unit(F, Entity, Salt::SpawnPick), SignatureWeight);
+				Data = PickEnemy(D, Tier, Unit(F, Entity, Salt::SpawnPick), SignatureWeight, RosterScale(D, P));
 			}
 			if (!Data)
 			{
@@ -2140,6 +2198,7 @@ namespace Pc
 			F.Bounces[I] = std::floor(S.FunnelBounces) + (Unit(F, Entity, Salt::Funnel) < S.FunnelBounces - std::floor(S.FunnelBounces) ? 1.0 : 0.0);
 			F.LifetimeLeft[I] = Data.LifetimeSec;
 			F.InvulnTimer[I] = 0.0;
+			F.AfterburnLeft[I] = 0.0;
 			F.Shielded[I] = 0;
 			F.SlowMult[I] = 1.0;
 			F.SlowFresh[I] = 0;
@@ -2420,7 +2479,53 @@ namespace Pc
 	bool CanSummonFieldBoss(const PcField& F, const PcGameData& D, const PcProgress& P)
 	{
 		const PcBoss* B = BossOf(F, D);
+		if (D.Code.BossSummonFree != 0)
+		{
+			// D33 E2 (D-c): free and any time, but a beaten boss is beaten for good (the button says so).
+			return B && !F.bBossUp && !IsBossClearedThisCycle(P, P.CurrentBiomeId);
+		}
 		return B && !F.bBossUp && CanAffordBait(P, *B);
+	}
+
+	PcBossStrength BossStrength(const PcField& F, const PcGameData& D, const PcProgress& P)
+	{
+		PcBossStrength Out;
+		const PcBoss* B = BossOf(F, D);
+		if (!B)
+		{
+			return Out;
+		}
+		// What the fight needs: the boss's HP over its time limit, its shield windows counted (while shielded only the
+		// Shield Pierce fraction lands: BossTakeDamage; pawsim's boss_uptime_factor). What the player has: the cat (paw and
+		// aura) and every kitten.
+		Out.Need = B->TimeLimitSec > 0.0 ? B->TotalHp * BossUptimeFactor(*B, F.Stats.ShieldPierceFraction) / B->TimeLimitSec : 0.0;
+		Out.Have = PlayerDps(D.Combat, F.Stats) + static_cast<double>(KittenCount(D, P)) * KittenDps(D.Combat, F.Stats);
+		Out.bStrongEnough = Out.Need > 0.0 && Out.Have >= Out.Need;
+		return Out;
+	}
+
+	double BossUptimeFactor(const PcBoss& B, double ShieldPierce)
+	{
+		// Each phase holds a slice of the HP between its thresholds; a slice behind a shield cycle costs 1 / its share of
+		// full damage: the open time, plus the shielded time at the Shield Pierce fraction.
+		const double Pierce = std::clamp(ShieldPierce, 0.0, 1.0);
+		std::vector<double> Bounds = { 1.0 };
+		Bounds.insert(Bounds.end(), B.PhaseHpThresholds.begin(), B.PhaseHpThresholds.end());
+		Bounds.push_back(0.0);
+		double Factor = 0.0;
+		const size_t Phases = std::min(B.PhaseVulnerableSec.size(), B.PhaseShieldSec.size());
+		for (size_t I = 0; I + 1 < Bounds.size(); ++I)
+		{
+			const double Slice = Bounds[I] - Bounds[I + 1];
+			double Uptime = 1.0;
+			if (I < Phases && B.PhaseVulnerableSec[I] + B.PhaseShieldSec[I] > 0.0)
+			{
+				Uptime = std::max((B.PhaseVulnerableSec[I] + Pierce * B.PhaseShieldSec[I])
+					/ (B.PhaseVulnerableSec[I] + B.PhaseShieldSec[I]), 0.01);
+			}
+			Factor += Slice / Uptime;
+		}
+		return Factor > 0.0 ? Factor : 1.0;
 	}
 
 	bool SummonFieldBoss(PcField& F, const PcGameData& D, PcProgress& P)
@@ -2429,6 +2534,10 @@ namespace Pc
 		if (!B || F.bBossUp)
 		{
 			return false;
+		}
+		if (D.Code.BossSummonFree != 0 && IsBossClearedThisCycle(P, P.CurrentBiomeId))
+		{
+			return false; // D33 E2: a beaten boss is beaten for good
 		}
 		// What BuyBait takes is measured, not recomputed: the Bait (none under Audit) and the Catnip, for F36's refund.
 		const std::string Biome = P.CurrentBiomeId;
@@ -2567,6 +2676,7 @@ namespace Pc
 		ResolvePoopZone(F, D, P, In, Dt);
 		ResolveDamageZones(F, D, P, In, Dt);
 		ResolveEdgeBurn(F, D, P, In, Dt);
+		ResolveAfterburn(F, D, P, In, Dt);
 		ResolveBossContact(F, D, P, In, Dt);
 		TickAutoTravel(F, D, P, In, Dt);
 		TickAutoBait(F, D, P, In, Dt);

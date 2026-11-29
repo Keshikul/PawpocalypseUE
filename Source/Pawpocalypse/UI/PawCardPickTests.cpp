@@ -284,18 +284,17 @@ bool FPawPickLookTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Bounty's picture"), Bounty->GetArtName(), FString(TEXT("T_card_bounty")));
 	TestEqual(TEXT("Close Quarters' picture"), Close->GetArtName(), FString(TEXT("T_card_close_quarters")));
 	TestEqual(TEXT("the name"), S(Bounty->GetNameText()), FString(TEXT("Bounty")));
-	TestEqual(TEXT("a held card: the level taking it gives"), S(Bounty->GetRankText()), FString(TEXT("LEVEL 2 of 3")));
+	// D33 E4 (playtest note 19): no last level, so no "of 3" and no dots ("LEVEL {level}", approved 2026-11-26).
+	TestEqual(TEXT("a held card: the level taking it gives"), S(Bounty->GetRankText()), FString(TEXT("LEVEL 2")));
 	TestEqual(TEXT("muted"), Bounty->GetRankColour(), PawTokens::UI_TEXT_MUTED);
 	TestEqual(TEXT("the body at that level"), S(Bounty->GetBodyText()), FString(TEXT("Signature enemies pay 3x Catnip.")));
 	// D18 (S4): NEW is the concept's starburst; the line under the text says the level a new card gives too.
 	TestTrue(TEXT("a new card wears the NEW starburst"), Close->IsNewShown());
 	TestFalse(TEXT("a held card does not"), Bounty->IsNewShown());
-	TestEqual(TEXT("a new card: level one"), S(Close->GetRankText()), FString(TEXT("LEVEL 1 of 2")));
+	TestEqual(TEXT("a new card: level one"), S(Close->GetRankText()), FString(TEXT("LEVEL 1")));
 	TestEqual(TEXT("muted too"), Close->GetRankColour(), PawTokens::UI_TEXT_MUTED);
-	TestEqual(TEXT("a dot per level"), Bounty->GetDotCount(), 3);
-	TestEqual(TEXT("filled to the level taking it gives"), Bounty->GetFilledDotCount(), 2);
-	TestEqual(TEXT("a new card's dots"), Close->GetDotCount(), 2);
-	TestEqual(TEXT("one filled"), Close->GetFilledDotCount(), 1);
+	TestEqual(TEXT("no dots: there is no last level"), Bounty->GetDotCount(), 0);
+	TestEqual(TEXT("none on a new card either"), Close->GetDotCount(), 0);
 	// The art panel: the band's colour 55 % of the way to white (UI_CARD_DECK #F2C65B -> #F9E5B5; AURA #8596C3 -> #C8D0E4).
 	TestEqual(TEXT("the art panel's tint"), Bounty->GetArtPanelColour(), FLinearColor::FromSRGBColor(FColor(0xF9, 0xE5, 0xB5)));
 	TestEqual(TEXT("an aura card's tint"), Close->GetArtPanelColour(), FLinearColor::FromSRGBColor(FColor(0xC8, 0xD0, 0xE4)));

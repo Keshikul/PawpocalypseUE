@@ -32,8 +32,13 @@ public:
 	void SetLine(const FText& Line);
 	// Now → Next; without a Next (a maxed line) only Now shows.
 	void SetNumbers(bool bShow, const FText& NowValue, const FText& NextValue, bool bShowNext);
-	// The price on its chip: the raised yellow when it can be paid, the off plate when not.
-	void SetCost(bool bShow, const FText& Price, bool bCanPay, bool bLeaf = true);
+	// The price on its chip: the raised yellow when it can be paid, the off plate when not. bLeaf: Catnip's leaf before it;
+	// or IconStem (the skill tree's Stardust star) when given.
+	void SetCost(bool bShow, const FText& Price, bool bCanPay, bool bLeaf = true, const FString& IconStem = FString());
+	// The first number box's label: TIP_now ("Now"), or TIP_gives ("Gives") for an unlock not bought yet (C1).
+	void SetNowLabel(const FText& Label);
+	// The numbers' size: the upgrades' big numbers (30 px, the default), or the tree's phrases (smaller).
+	void SetNumberSize(double Px);
 	// The one thing that stops the buy ("Need 30 more"), on a red chip.
 	void SetBlock(bool bShow, const FText& Why);
 
@@ -90,4 +95,5 @@ private:
 
 	bool bCostPayable = false;
 	bool bCostStyled = false;
+	FString CostIconStem; // the brush the cost icon wears now (the leaf, or the skill tree's star)
 };

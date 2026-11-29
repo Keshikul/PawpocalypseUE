@@ -15,8 +15,6 @@ ST_UI,REAWAKEN_button_confirm,Confirm: reset this run,Confirm — this resets yo
 ST_UI,REAWAKEN_button_early,Reawaken early: +{amount},Reawaken early — cash out +{amount},
 ST_UI,REAWAKEN_button_not_yet,Too early: only +{amount},Not worth it yet — only +{amount},
 ST_UI,CATCHES_none,No cards taken this run. Kill enemies to level up.,No cards taken yet this life. Catch mice to fill Catches.,
-ST_UI,CATCHES_taken_one,{n} card taken this run.,{n} card taken this life.,
-ST_UI,CATCHES_taken,{n} cards taken this run.,{n} cards taken this life.,
 ST_UI,CATCHES_hint_banished,Banished this run.,Removed from this run.,
 ST_UI,CATCHES_hint_max,At max level.,Already at its highest level.,
 ST_UI,CATCHES_hint_kittens,Needs more kittens.,You do not have enough kittens to pay its price yet.,
@@ -82,7 +80,6 @@ ST_Data,CARD_giblets_desc,Enemies killed by kittens explode for x{v} their max h
 ST_Data,CARD_gilded_kitten_desc,1 kitten turns gold: x{v} damage.,One kitten turns gold and hits {v}x as hard as its siblings.,
 ST_Data,CARD_gold_rush_desc,Golden enemies spawn x{v} as often.,Golden enemies turn up {v}x as often.,
 ST_Data,CARD_hoarder_desc,Each level up gives interest: x{v} your Catnip. Kills give x{c} Catnip.,"Levelling up pays {v}x your bank as interest, but kills pay only {c}x Catnip.",
-ST_Data,CARD_hot_borders_desc,Enemies near the edge burn for x{v} aura damage.,"Enemies near the edge of the area burn for {v}x your aura damage, so strays are not simply lost.",
 ST_Data,CARD_lingering_rainbow_desc,Rainbow Poop lasts {v}s longer.,Rainbow puddles stay for {v} seconds longer.,
 ST_Data,CARD_lone_hunter_desc,1 kitten turns gold: x{v} damage. You lose {c} kittens.,One kitten turns gold and hits {v}x as hard. The other {c} wander off.,
 ST_Data,CARD_not_that_one_desc,Banish {v} cards from this run's deck.,Remove {v} cards from this run's deck for good.,
@@ -92,7 +89,6 @@ ST_Data,CARD_rainbow_trail_desc,Walking leaves Rainbow Poop every {v}s.,You leav
 ST_Data,CARD_rigor_desc,Enemies in your aura move at x{v} speed.,Enemies caught in your aura crawl at {v}x speed.,
 ST_Data,CARD_scavenger_desc,Escaped enemies still give x{v} their Catnip.,Enemies that wander off still pay {v}x their Catnip instead of being lost.,
 ST_Data,CARD_scorched_landing_desc,Pounce leaves a burning crater: x{v} your damage.,Pounce leaves a crater that burns for {v}x your damage.,
-ST_Data,CARD_slow_burn_desc,Enemies near the edge burn for x{v} aura damage. Spawn rate x{c}.,"The edges burn for {v}x your aura damage, but only {c}x as many enemies spawn.",
 ST_Data,CARD_spite_desc,+{v} rerolls.,Gain {v} rerolls of the cards you are offered.,
 ST_Data,CARD_stampede_desc,Every {v}th kill drops a Catnip bomb. Enemies move at x{c} speed.,"Every {v}th kill drops a catnip bomb, but enemies move at {c}x speed.",
 ST_Data,CARD_thunderclap_desc,"Every 6s, the aura deals {v}s of its damage at once.",Every few seconds your aura detonates for {v} seconds of damage at once.,
@@ -117,11 +113,7 @@ ST_Data,ACH_kills_1000000_desc,Reward: 12 Stardust,Reward: 12,Names the currency
 ST_Data,ACH_kills_200000_desc,Reward: 6 Stardust,Reward: 6,Names the currency.
 ST_Data,ACH_kills_50000_desc,Reward: 3 Stardust,Reward: 3,Names the currency.
 ST_Data,ACH_reawaken_1_desc,Reward: 1 Stardust,Reward: 1,Names the currency.
-ST_Data,ACH_reawaken_12_desc,Reward: 7 Stardust,Reward: 7,Names the currency.
-ST_Data,ACH_reawaken_2_desc,Reward: 1 Stardust,Reward: 1,Names the currency.
-ST_Data,ACH_reawaken_3_desc,Reward: 2 Stardust,Reward: 2,Names the currency.
-ST_Data,ACH_reawaken_5_desc,Reward: 2 Stardust,Reward: 2,Names the currency.
-ST_Data,ACH_reawaken_8_desc,Reward: 4 Stardust,Reward: 4,Names the currency.
+ST_Data,ACH_reawaken_9_desc,Reward: 5 Stardust,Reward: 5,Names the currency.
 ST_Data,ACH_stage_2_desc,Reward: 2 Stardust,Reward: 2,Names the currency.
 ST_Data,ACH_stage_3_desc,Reward: 4 Stardust,Reward: 4,Names the currency.
 ST_Data,ACH_stage_4_desc,Reward: 6 Stardust,Reward: 6,Names the currency.
@@ -175,11 +167,11 @@ ST_Tree,TREE_dent_blurb,Increases Shred per stack. +0.5% to +5% over 10 levels. 
 ST_Tree,TREE_overtime_blurb,Start each run with extra rerolls. +1 to +5 over 5 levels.,You are still here. Every run starts with rerolls in hand - the one part of the card economy no shop line sells.,
 ST_Tree,TREE_severance_blurb,Increases damage for each Reawaken done. +1% to +5% per Reawaken over 10 levels.,They owe you for every life you have already given them. Damage rises with every Reawaken on the save.,
 ST_Tree,TREE_traps_blurb,Increases damage to snared enemies. x1.1 to x2 over 10 levels.,The floor is the weapon. Anything wading through your Snare takes far more from everything you have.,
-ST_Tree,TREE_compound_blurb,Each new wave pays interest on your Catnip. +0.2% to +2% over 10 levels.,Catnip you have not spent works for you. A share of the bank is paid back every time the wave turns over.,
+ST_Tree,TREE_compound_blurb,"Every 300 kills, gain interest on your Catnip. +0.2% to +2% over 10 levels.",Catnip you have not spent works for you. A share of the bank is paid back every time the wave turns over.,D34 (2026-11-27): no waves; the skill counts 300 kills (approved)
 ST_Tree,TREE_momentum_blurb,Each kill shortens the Pounce lock. -0.05s to -0.5s per kill over 10 levels.,"The Cone of Shame is a countdown, not a sentence. Every kill you make while rooted cuts it short.",
 ST_Tree,TREE_carry_blurb,"Standing still increases aura radius, in full after 3s. +5% to +50% over 10 levels.","Hold still and the sound carries. Your reach grows the longer you stay put, and resets the moment you move.",
 ST_Tree,TREE_misdirection_blurb,Ground enemies drift toward you. 10% to 100% strength over 10 levels.,Look over there. Ground mice wander toward you instead of away - the crowd the Magician gave up its kittens to gather.,
-ST_Tree,TREE_fence_blurb,"Each kill this wave increases Catnip per kill, up to 100 kills. +0.2% to +2% per kill.",Every job needs a buyer. Catnip climbs with each kill this wave and starts over when the wave turns.,
+ST_Tree,TREE_fence_blurb,"Each kill increases Catnip per kill, up to 100. Starts over every 300 kills. +0.2% to +2% per kill.",Every job needs a buyer. Catnip climbs with each kill this wave and starts over when the wave turns.,D34 (2026-11-27): no waves; the skill counts 300 kills (approved)
 ST_Tree,TREE_patience_blurb,Increases crit damage with a job that lowers attack speed. +6% to +60% over 10 levels.,"The slower the swing, the worse it lands. Crit damage rises with everything that has made you slow.",F3 (D16 2026-11-12): Patience reads the job's slowness only; +6% a level
 ST_Tree,TREE_pickpocket_blurb,Escaped enemies still give Catnip. 5% to 50% of it over 10 levels.,Nothing leaves with its pockets full. Mice that wander off still pay you a share on the way out.,
 ST_Tree,TREE_long_lunch_blurb,"Standing still banks Catnip, in full after 10s. Your next kill adds 0.5 to 5 kills' worth.",Stand around long enough and it adds up. The bank empties into your next kill.,
@@ -213,7 +205,7 @@ ST_Tree,TREE_auto_card_blurb,Cards are picked for you without pausing. You can t
 ST_Tree,TREE_swarm_logic_blurb,Increases damage while 40 or more enemies are on screen. x1.05 to x1.6 over 10 levels.,"A full room is easier, not harder. Everything you do hits harder while forty or more of them are on the floor.",
 ST_Tree,TREE_last_stand_blurb,Increases damage while under 5 enemies are on screen. x1.2 to x3 over 10 levels.,"And an empty one is personal. With fewer than five left you hit vastly harder - which is the exact opposite of Swarm Logic, and there is a gap in the middle where neither helps.",
 ST_Tree,TREE_overflow_blurb,Overkill of 10 times an enemy's health drops a Catnip bomb.,Some kills are excessive. Overshoot a mouse by ten times its own health and the leftovers go off where it stood.,
-ST_Tree,TREE_reputation_blurb,+0.5% to +5% damage per wave in this biome. Resets when you travel.,"They start to know your name. Damage climbs with every wave you survive here, and travelling loses all of it.",
+ST_Tree,TREE_reputation_blurb,+0.5% to +5% damage per 300 kills in this biome. Resets when you travel.,"They start to know your name. Damage climbs with every wave you survive here, and travelling loses all of it.",D34 (2026-11-27): no waves; the skill counts 300 kills (approved)
 ST_Tree,TREE_grudge_ledger_blurb,+1% to +10% damage per card taken this run. Resets when you Reawaken.,"You are keeping score. Every card taken this run makes you harder, and a Reawaken settles the account.",The name still needs your pick (no grudges).
 ST_Tree,TREE_body_count_blurb,"+1% to +10% damage per 10,000 kills this run. Resets when you Reawaken.",The number speaks for itself. Every ten thousand kills this cycle is another permanent notch until you Reawaken.,
 ST_Tree,TREE_kitten_foreman_blurb,"Kittens attack where enemies are densest, not the nearest enemy.",Somebody organised them. Kittens go where the mice are thickest instead of grabbing whatever is nearest.,
@@ -234,7 +226,7 @@ ST_Tree,FX_PRISM_SWEEP,the beam sweeps,the beam sweeps instead of tracking,
 ST_Tree,FX_SHRED_ADDITIVE,+{v}% Shred per stack,+{v}% armour shred per stack,
 ST_Tree,FX_CARD_REROLLS,+{v} rerolls at the start of each run,+{v} rerolls every run,
 ST_Tree,FX_AURA_RADIUS_STILLNESS,+{v}% aura radius after 3s standing still,+{v}% aura size after 3s standing still,
-ST_Tree,FX_CATNIP_KILL_STACK,"+{v}% Catnip per kill this wave, up to 100 kills","+{v}% Catnip per kill this wave, up to 100",
+ST_Tree,FX_CATNIP_KILL_STACK,"+{v}% Catnip per kill, up to 100, reset every 300 kills","+{v}% Catnip per kill this wave, up to 100",D34 (2026-11-27): no waves; the skill counts 300 kills (approved)
 ST_Tree,FX_SCAVENGE_ADDITIVE,{v}% Catnip from escaped enemies,recover {v}% from mice that wander off,
 ST_Tree,FX_STILLNESS_BANK,"+{v} kills' Catnip on the next kill, after 10s still",up to x{v} Catnip on a kill after standing still,
 ST_Tree,FX_DOUBLE_STRIKE_SHARE,{v}% of paw attacks hit twice,{v}% of paw swings land twice,
@@ -280,3 +272,4 @@ ST_Tree,FX_AURA_CROWD_SCALING,+{v}% aura damage per enemy inside it,+{v}% aura d
 ST_Data,SKILL_vitality_name,Extra Kittens,Vitality,note 38 (playtest 2026-11-26; approved in docs/TEXT-DRAFT-2026-11-26.csv): Vitality sounded like health; it gives kittens
 ST_Data,ACH_br_vitality_5_name,Big Family,Boundless Vitality,note 38 (playtest 2026-11-26; approved in docs/TEXT-DRAFT-2026-11-26.csv): Vitality sounded like health; it gives kittens
 ST_Tree,TREE_vitality_label,Extra Kittens,Vitality,note 38 (playtest 2026-11-26; approved in docs/TEXT-DRAFT-2026-11-26.csv): Vitality sounded like health; it gives kittens
+ST_UI,TREE_legend,{press} Hold to buy   {buy_amount} Next affordable   {zoom_out} {zoom_in} Zoom   {back} Close,{buy_amount} Next affordable   {zoom_out} {zoom_in} Zoom   {back} Close,D39 hold to buy (designer 2026-11-27); approved in docs/TEXT-DRAFT-2026-11-27.csv 2026-11-28: a node is held a second to buy

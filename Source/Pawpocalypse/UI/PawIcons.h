@@ -121,6 +121,8 @@ namespace PawUi
 	FString TabIconName(const FString& TabId);
 	FString CurrencyIconName(const FString& Kind);
 	FString AchievementIconName(const FString& AchievementId);
+	// D35 (C5): a boss's round portrait, the Summon button's icon.
+	FString BossIconName(const FString& BossId);
 }
 
 // A label with an icon before it: currency_icons.gd wrap_label ("put the currency ICON beside every amount, and never the

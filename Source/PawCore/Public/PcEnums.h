@@ -432,6 +432,9 @@ namespace Pc
 		REROLL = 61,
 		BANISH = 62,
 		FIXATION_HANDS = 63,
+		// D33 E5 (playtest note 40: "slow burn should not be bound to borders"): enemies the aura touched keep burning
+		// for afterburn_sec after they leave it, at the card's value x aura DPS. Slow Burn's effect.
+		AFTERBURN = 64,
 	};
 
 	inline const char* ToName(CardEffect V)
@@ -464,6 +467,7 @@ namespace Pc
 		case CardEffect::REROLL: return "REROLL";
 		case CardEffect::BANISH: return "BANISH";
 		case CardEffect::FIXATION_HANDS: return "FIXATION_HANDS";
+		case CardEffect::AFTERBURN: return "AFTERBURN";
 		}
 		return "";
 	}
@@ -497,6 +501,7 @@ namespace Pc
 		if (Name == "REROLL") { Out = CardEffect::REROLL; return true; }
 		if (Name == "BANISH") { Out = CardEffect::BANISH; return true; }
 		if (Name == "FIXATION_HANDS") { Out = CardEffect::FIXATION_HANDS; return true; }
+		if (Name == "AFTERBURN") { Out = CardEffect::AFTERBURN; return true; }
 		return false;
 	}
 

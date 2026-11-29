@@ -25,6 +25,8 @@
 #include "Save/PawSettingsSubsystem.h"
 #include "UI/PawButton.h"
 #include "UI/PawHudScreen.h"
+#include "UI/PawIcons.h"
+#include "UI/PawText.h"
 #include "UI/PawJuice.h"
 #include "UI/PawMainMenu.h"
 #include "UI/PawRootLayout.h"
@@ -255,14 +257,22 @@ bool FPawJuiceBaitLeanTest::RunTest(const FString& Parameters)
 	P.BossesDefeated.erase(BossRealm); // ... but this one: it stands in the way
 	P.BossesClearedThisCycle.erase(BossRealm);
 	TestTrue(TEXT("travel to the boss biome"), W.Realm->Travel(BossIndex));
-	P.BaitKillsByBiome[P.CurrentBiomeId] += Pc::BaitShortfall(D, P, *Boss) * Boss->KillsPerBait; // the Bait bank (D17 E2)
-	P.Catnip = 1e15;
+	// D33 E2: the summon is free; the button calls once the player is strong enough (the strength meter's need met).
+	P.UpgradeLevels["paw_damage"] = 300;
+	W.Realm->OnProgressChanged(true);
+	TestTrue(TEXT("strong enough"), Pc::BaitButton(W.Realm->GetSim().Field, D, P).Strength.bStrongEnough);
 	TestTrue(TEXT("the Bait calls"), Pc::BaitButton(W.Realm->GetSim().Field, D, P).bCalling);
 	Hud->SelectTab(Pc::PcDockTab::Realms);
 	Hud->RefreshNow();
 	Hud->Pump(0.02);
 	UPawButton* Bait = Hud->GetBaitButton();
 	TestTrue(TEXT("the Bait button leans"), J.IsJittering(Bait));
+	// D33 E2 / D35 (C5): "Summon <boss>", the strength meter under it, the boss's portrait, its own (salmon) plate.
+	const FString BossName = PawText::Data(TEXT("BOSS"), Boss->Id).ToString();
+	TestEqual(TEXT("the Summon button's words"), Bait->GetLabel().ToString(), FString::Printf(TEXT("Summon %s"), *BossName));
+	TestTrue(TEXT("its strength meter"), Bait->GetDetail().ToString().StartsWith(TEXT("Damage: ")));
+	TestEqual(TEXT("the boss's portrait"), Bait->GetIconName(), PawUi::BossIconName(UTF8_TO_TCHAR(Boss->Id.c_str())));
+	TestTrue(TEXT("unlocked: free to press"), !Bait->IsLocked());
 	const Pc::PcJuice* Lean = J.Find(Bait);
 	const uint64 Draws = Lean ? Lean->Draws : 0;
 	for (int32 I = 0; I < 5; ++I)

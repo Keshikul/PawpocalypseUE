@@ -26,10 +26,18 @@ namespace Pc
 			return BranchLevel(P, "unlock_snare") > 0;
 		}
 
-		// TierData._weight_at(): a missing entry counts as a common.
-		double WeightAt(const PcGameData& D, const PcTier& Tier, size_t I, double SignatureWeight)
+		// TierData._weight_at(): a missing entry counts as a common. D33 E1 (the roster ladder, playtest notes 9, 18): the
+		// entry joins once the spawn scale S reaches its spawn_from and weighs spawn_weights x S^spawn_growth, so the rarer
+		// kinds' share increases with the player's own Spawn Rate and never with the cat's damage.
+		double WeightAt(const PcGameData& D, const PcTier& Tier, size_t I, double SignatureWeight, double Scale)
 		{
-			const double W = std::max(Tier.SpawnWeights[I], 0.0);
+			const double From = I < Tier.SpawnFrom.size() ? Tier.SpawnFrom[I] : 0.0;
+			if (Scale < From)
+			{
+				return 0.0;
+			}
+			const double Growth = I < Tier.SpawnGrowth.size() ? Tier.SpawnGrowth[I] : 0.0;
+			const double W = std::max(Tier.SpawnWeights[I], 0.0) * (Growth != 0.0 ? std::pow(std::max(Scale, 1.0), Growth) : 1.0);
 			const PcEnemy* E = D.FindEnemy(Tier.SpawnPool[I]);
 			return E && E->bIsSignature ? W * SignatureWeight : W;
 		}
@@ -106,24 +114,29 @@ namespace Pc
 		return BranchEffect(D, P, "spectrum");
 	}
 
-	double TotalSpawnWeight(const PcGameData& D, const PcTier& Tier, double SignatureWeight)
+	double TotalSpawnWeight(const PcGameData& D, const PcTier& Tier, double SignatureWeight, double Scale)
 	{
 		double Total = 0.0;
 		for (size_t I = 0; I < UsablePoolSize(Tier); ++I)
 		{
-			Total += WeightAt(D, Tier, I, SignatureWeight);
+			Total += WeightAt(D, Tier, I, SignatureWeight, Scale);
 		}
 		return Total;
 	}
 
-	const PcEnemy* PickEnemy(const PcGameData& D, const PcTier& Tier, double Roll, double SignatureWeight)
+	double RosterScale(const PcGameData& D, const PcProgress& P)
+	{
+		return std::max(CappedEffect(Upgrade(D, "spawn_rate"), UpgradeLevel(P, "spawn_rate"), P), 1.0);
+	}
+
+	const PcEnemy* PickEnemy(const PcGameData& D, const PcTier& Tier, double Roll, double SignatureWeight, double Scale)
 	{
 		const size_t Size = UsablePoolSize(Tier);
 		if (Size == 0)
 		{
 			return nullptr;
 		}
-		const double Total = TotalSpawnWeight(D, Tier, SignatureWeight);
+		const double Total = TotalSpawnWeight(D, Tier, SignatureWeight, Scale);
 		if (Total <= 0.0)
 		{
 			return D.FindEnemy(Tier.SpawnPool[0]);
@@ -132,7 +145,7 @@ namespace Pc
 		double Running = 0.0;
 		for (size_t I = 0; I < Size; ++I)
 		{
-			Running += WeightAt(D, Tier, I, SignatureWeight);
+			Running += WeightAt(D, Tier, I, SignatureWeight, Scale);
 			if (Target < Running)
 			{
 				return D.FindEnemy(Tier.SpawnPool[I]);

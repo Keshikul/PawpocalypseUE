@@ -11,6 +11,7 @@
 // the field beside it.
 
 #include "CoreMinimal.h"
+#include "PcTutorial.h"
 #include "CommonActivatableWidget.h"
 #include "PcHud.h"
 #include "UI/PawJuice.h"
@@ -88,7 +89,21 @@ public:
 	// tick shows it for the row that shows its ring (hovered, or selected by keys or a pad) on the Upgrades page and hides it
 	// otherwise; tests and drivers call ShowRowTip directly.
 	void ShowRowTip(int32 Row);
+	// P4.1 (note 23): the same card for an achievement: its icon and name, how it is earned (AWARD_how_*), the progress
+	// as Now, the reward on the Stardust chip. Hovered, or its Claim button selected by keys or a pad.
+	void ShowAwardTip(int32 Index);
+	// P4.4 (playtest note 7): the tutorial. Thinks at Pc::Tutorial::ThinkHz from the tick: the facts from the game and the
+	// screens, PawCore's rules (Pc::ThinkTutorial), the cue on the overlay at the step's target. Off with the Tutorial tips
+	// setting and under -NoTutorial (the soak, the bench, the tours, the store tools). The save keeps what is done.
+	void TickTutorial(double DeltaSeconds);
+	Pc::PcTutorialStep GetTutorialStep() const { return TutorialShown; }
+	class UPawTutorialOverlay* GetTutorialOverlay() const { return TutorialOverlay; }
+	// The facts the tutorial reads now (public for the tests).
+	Pc::PcTutorialFacts TutorialFacts() const;
+	int32 GetTipAward() const { return TipAward; }
 	void HideTip();
+	// The tooltip beside the dock on the field side, level with Row (Pc::PlaceTip).
+	void PlaceTipBeside(const UWidget* Row);
 	UPawTooltip* GetTooltip() const { return Tooltip; }
 	int32 GetTipRow() const { return TipRow; }
 	// The Realms page: travel, the Bait, the auto-travel box.
@@ -302,6 +317,16 @@ private:
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UPawTooltip> Tooltip; // P4.1: over everything but the ceremony, placed by ShowRowTip
 	int32 TipRow = INDEX_NONE;
+	int32 TipAward = INDEX_NONE;
+	// P4.4: the tutorial's cue, its state (synced with the slot's tutorial_done) and its clock.
+	UPROPERTY()
+	TObjectPtr<class UPawTutorialOverlay> TutorialOverlay;
+	Pc::PcTutorialState TutorialState;
+	Pc::PcTutorialStep TutorialShown = Pc::PcTutorialStep::None;
+	double TutorialClock = 0.0;
+	bool bPounceSeen = false;
+	// The rect of the widget the step points at, in the overlay's space (false: none to point at now).
+	bool TutorialTarget(Pc::PcTutorialStep Step, FBox2D& Out) const;
 	void RefreshTooltip();
 	UPROPERTY()
 	TArray<TObjectPtr<UPawButton>> AmountButtons; // D18 (S4): Amount0..3
@@ -310,6 +335,9 @@ private:
 	// Realms
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> StageText;
+	// D33 E2: the Realms page's hint, its words chosen at run time (Bait's, or the free Summon's).
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> RealmsBlurb;
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UPawButton> BaitButton;
 	UPROPERTY(meta = (BindWidgetOptional))

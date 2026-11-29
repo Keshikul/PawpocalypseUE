@@ -7,6 +7,7 @@
 #include "PcCards.h"
 #include "PcCheats.h"
 #include "PcData.h"
+#include "PcRecordedData.h"
 #include "PcEconomy.h"
 #include "PcField.h"
 #include "PcFieldRules.h"
@@ -208,7 +209,8 @@ TEST_CASE("HUD: the Catches bar fills within the level")
 
 TEST_CASE("HUD: the zone plate says progress, ready, bait or nothing")
 {
-	const Pc::PcGameData& D = Game();
+	const Pc::PcGameData Bait = PcTest::WithBait(Game()); // the Bait code (D33 E2 off)
+	const Pc::PcGameData& D = Bait;
 	Pc::PcProgress P = Fresh(D);
 	Pc::PcField F = FieldIn(D, P, D.Tiers.front().Id);
 
@@ -582,7 +584,8 @@ TEST_CASE("HUD: the stage line names the boss that grants the next stage")
 
 TEST_CASE("HUD: the Bait button points elsewhere, names the bait or Catnip owed, offers the summon, or says the boss is here")
 {
-	const Pc::PcGameData& D = Game();
+	const Pc::PcGameData Bait = PcTest::WithBait(Game()); // the Bait code (D33 E2 off)
+	const Pc::PcGameData& D = Bait;
 	Pc::PcProgress P = Fresh(D);
 	Pc::PcField F = FieldIn(D, P, D.Tiers.front().Id);
 	Pc::PcBaitButton B = Pc::BaitButton(F, D, P);
@@ -635,6 +638,34 @@ TEST_CASE("HUD: the Bait button points elsewhere, names the bait or Catnip owed,
 	REQUIRE(Pc::BaitShortfall(D, Q, *Boss) == 0);
 	B = Pc::BaitButton(BF, D, Q);
 	CHECK(B.Kind == Pc::PcBaitKind::BossHere);
+	CHECK_FALSE(B.bEnabled);
+}
+
+TEST_CASE("D33 E2: the Summon button: summon with the strength meter, the boss is here, or beaten for good")
+{
+	const Pc::PcGameData& D = Game();
+	Pc::PcProgress P = Fresh(D);
+	Pc::PcField F = FieldIn(D, P, D.Tiers.front().Id);
+	CHECK(Pc::BaitButton(F, D, P).Kind == Pc::PcBaitKind::Elsewhere); // no boss here: where the next one is
+	const std::string Park = D.Code.BossRealms.front();
+	P.LifetimeCatnipThisCycle = 1e30;
+	F = FieldIn(D, P, Park);
+	Pc::PcBaitButton B = Pc::BaitButton(F, D, P);
+	CHECK(B.Kind == Pc::PcBaitKind::Summon);
+	CHECK(B.bEnabled); // free: no Catnip, no Bait
+	CHECK(B.Strength.Need > 0.0);
+	CHECK_FALSE(B.Strength.bStrongEnough);
+	CHECK_FALSE(B.bCalling); // it leans only when the player is strong enough
+	F.Stats.PawDamageMultiplier *= 1e12;
+	B = Pc::BaitButton(F, D, P);
+	CHECK(B.Strength.bStrongEnough);
+	CHECK(B.bCalling);
+	REQUIRE(Pc::SummonFieldBoss(F, D, P));
+	CHECK(Pc::BaitButton(F, D, P).Kind == Pc::PcBaitKind::BossHere);
+	Pc::DismissFieldBoss(F);
+	P.BossesClearedThisCycle.insert(Park);
+	B = Pc::BaitButton(F, D, P);
+	CHECK(B.Kind == Pc::PcBaitKind::Beaten);
 	CHECK_FALSE(B.bEnabled);
 }
 
@@ -717,78 +748,60 @@ TEST_CASE("HUD: card numbers drop trailing zeros (CardData._fmt)")
 	CHECK(Pc::CardNumber(0.0) == "0");
 }
 
-TEST_CASE("HUD: the Catches page lists every card, held ones with their level, the rest with what stands in the way")
+TEST_CASE("P4.6: the Catches page lists this run's cards only, each with its level and its effect's total")
 {
+	// Playtest 2026-11-26, note 19: "remove the whole list from the catches menu ... only showed which cards you took that
+	// run ... the total buff should be shown on the catches menu".
 	const Pc::PcGameData& D = Game();
 	Pc::PcProgress P = Fresh(D);
 	Pc::PcCatchesPage Page = Pc::CatchesPage(D, P, false);
-	REQUIRE(Page.Rows.size() == D.Cards.size());
-	for (size_t I = 0; I < D.Cards.size(); ++I)
-	{
-		CHECK(Page.Rows[I].CardId == D.Cards[I].Id); // the deck's order
-	}
+	CHECK(Page.Rows.empty());
 	CHECK(Page.Taken == 0);
 	CHECK_FALSE(Page.bPickingAuto);
 	CHECK_FALSE(Page.bAutoPickShown);
-	// Nothing owned: the Pounce cards name the Pounce branch, the aura cards the Aura branch.
-	CHECK(RowFor(Page, "bloodlust").Hint.Kind == Pc::PcCardHintKind::Requirement);
-	CHECK(RowFor(Page, "bloodlust").Hint.Requirement == Pc::PcCardRequirement::Pounce);
-	CHECK(RowFor(Page, "close_quarters").Hint.Requirement == Pc::PcCardRequirement::Aura);
-	// A card with nothing in the way says nothing ("Not taken yet.").
-	CHECK(RowFor(Page, "bounty").Hint.Kind == Pc::PcCardHintKind::None);
-	CHECK_FALSE(RowFor(Page, "bounty").bHeld);
-	// Feral Focus: a Pounce effect paid in aura radius. The effect's gate is named first, then the cost's.
-	CHECK(RowFor(Page, "feral_focus").Hint.Requirement == Pc::PcCardRequirement::Pounce);
-	P.BranchLevels["unlock_pounce"] = 1;
-	Page = Pc::CatchesPage(D, P, false);
-	CHECK(RowFor(Page, "feral_focus").Hint.Requirement == Pc::PcCardRequirement::Aura);
-	CHECK(RowFor(Page, "bloodlust").Hint.Kind == Pc::PcCardHintKind::None);
 	P.BranchLevels["unlock_aura"] = 1;
-	CHECK(RowFor(Pc::CatchesPage(D, P, false), "feral_focus").Hint.Kind == Pc::PcCardHintKind::None);
-
-	// Lone Hunter costs kittens: none is a requirement, too few to pay is the price.
-	CHECK(RowFor(Page, "lone_hunter").Hint.Requirement == Pc::PcCardRequirement::Kitten);
-	P.UpgradeLevels["kitten_count"] = 0;
-	while (Pc::KittenCount(D, P) < 2 && P.UpgradeLevels["kitten_count"] < 50)
-	{
-		++P.UpgradeLevels["kitten_count"];
-	}
-	REQUIRE(Pc::KittenCount(D, P) == 2); // pays 2, and one has to survive
-	CHECK(RowFor(Pc::CatchesPage(D, P, false), "lone_hunter").Hint.Kind == Pc::PcCardHintKind::NotEnoughKittens);
-	while (Pc::KittenCount(D, P) < 3)
-	{
-		++P.UpgradeLevels["kitten_count"];
-	}
-	CHECK(RowFor(Pc::CatchesPage(D, P, false), "lone_hunter").Hint.Kind == Pc::PcCardHintKind::None);
-
-	// Held: level, max, and the value and cost at that level for describe().
 	P.CardLevels["bounty"] = 2;
-	P.CardLevels["close_quarters"] = 1;
-	P.CardLevels["dilated"] = 2;          // its last level
-	P.BanishedCards.insert("spite");
+	P.CardLevels["close_quarters"] = 1;   // AURA_PULSE 5 s, shrinks the aura to x0.7
+	P.CardLevels["thunderclap"] = 2;      // AURA_PULSE 2.5 s: one total with Close Quarters
+	P.CardLevels["catnip_bomb"] = 2;      // every 35th kill
+	P.CardLevels["stampede"] = 1;         // every 25th kill: the better of the two
+	P.CardLevels["hot_borders"] = 5;      // past its table (D33 E4): 0.24 + 2 x 0.08
 	Page = Pc::CatchesPage(D, P, true);
-	CHECK(Page.Taken == 3);
+	CHECK(Page.Taken == 6);
+	REQUIRE(Page.Rows.size() == 6);
+	size_t Last = 0;
+	for (const Pc::PcCatchesRow& R : Page.Rows)
+	{
+		CAPTURE(R.CardId);
+		CHECK(R.bHeld);
+		CHECK(R.Level == P.CardLevels.at(R.CardId));
+		CHECK(R.MaxLevel == 0); // no last level
+		// The deck's order.
+		size_t At = 0;
+		while (At < D.Cards.size() && D.Cards[At].Id != R.CardId)
+		{
+			++At;
+		}
+		CHECK(At >= Last);
+		Last = At;
+	}
 	CHECK(Page.bPickingAuto);
-	const Pc::PcCatchesRow& Bounty = RowFor(Page, "bounty");
-	CHECK(Bounty.bHeld);
-	CHECK(Bounty.Level == 2);
-	CHECK(Bounty.MaxLevel == 3);
-	CHECK(Bounty.Value == 3.0);
-	const Pc::PcCatchesRow& Close = RowFor(Page, "close_quarters");
-	CHECK(Close.Value == 5.0);
-	CHECK(Close.Cost == doctest::Approx(0.7));
-	CHECK(RowFor(Page, "dilated").Hint.Kind == Pc::PcCardHintKind::MaxLevel);
-	CHECK(RowFor(Page, "spite").Hint.Kind == Pc::PcCardHintKind::Banished);
-	CHECK_FALSE(RowFor(Page, "spite").bHeld);
-	// Banished outranks everything else (it is the first gate).
-	P.BanishedCards.insert("lone_hunter");
-	P.UpgradeLevels["kitten_count"] = 0;
-	CHECK(RowFor(Pc::CatchesPage(D, P, false), "lone_hunter").Hint.Kind == Pc::PcCardHintKind::Banished);
-
-	// The Auto-pick box appears with Auto-Card owned, ticked or not.
-	P.BranchLevels["auto_card"] = 1;
-	CHECK(Pc::CatchesPage(D, P, false).bAutoPickShown);
-	CHECK_FALSE(Pc::CatchesPage(D, P, false).bPickingAuto);
+	CHECK(RowFor(Page, "bounty").Value == 3.0);
+	CHECK(RowFor(Page, "close_quarters").Value == doctest::Approx(7.5));
+	CHECK(RowFor(Page, "thunderclap").Value == doctest::Approx(7.5));
+	CHECK(RowFor(Page, "close_quarters").Cost == doctest::Approx(0.7));
+	CHECK(RowFor(Page, "catnip_bomb").Value == doctest::Approx(25.0));
+	CHECK(RowFor(Page, "stampede").Value == doctest::Approx(25.0));
+	CHECK(RowFor(Page, "stampede").Cost == doctest::Approx(1.4));
+	CHECK(RowFor(Page, "hot_borders").Value == doctest::Approx(0.4));
+	// The total is what the field reads.
+	CHECK(RowFor(Page, "close_quarters").Value == Pc::CardEffectValue(D, P, Pc::CardEffect::AURA_PULSE));
+	CHECK(RowFor(Page, "stampede").Value == Pc::CardEffectBestLow(D, P, Pc::CardEffect::CATNIP_BOMB_EVERY));
+	CHECK(RowFor(Page, "stampede").Cost == Pc::CardCostMultiplier(D, P, Pc::CardCost::MOUSE_SPEED));
+	// What stands in a card's way is still told (the card pick, the hints): its rule is unchanged.
+	Pc::PcProgress Q = Fresh(D);
+	CHECK(Pc::CardUnlockHint(D, Q, *std::find_if(D.Cards.begin(), D.Cards.end(), [](const Pc::PcCard& C) { return C.Id == "bloodlust"; })).Requirement
+		== Pc::PcCardRequirement::Pounce);
 }
 
 TEST_CASE("HUD: the Achievements page: claimed, earned, secret or progress; the summary counts what waits")
@@ -840,6 +853,31 @@ TEST_CASE("HUD: the Achievements page: claimed, earned, secret or progress; the 
 	CHECK(Pc::AchievementsPage(Secret, P).Rows[2].Kind == Pc::PcAchievementRowKind::Secret);
 	P.AchievementsEarned.insert(Secret.Achievements[2].Id);
 	CHECK(Pc::AchievementsPage(Secret, P).Rows[2].Kind == Pc::PcAchievementRowKind::Earned);
+}
+
+TEST_CASE("P4.1: every achievement says how it is earned, from its data")
+{
+	// Playtest 2026-11-26, note 23; the words AWARD_how_* approved 2026-11-27.
+	const Pc::PcGameData& D = Game();
+	for (const Pc::PcAchievement& A : D.Achievements)
+	{
+		CAPTURE(A.Id);
+		const Pc::PcAchievementHow H = Pc::AchievementHow(D, A.Id);
+		CHECK(H.Key.rfind("AWARD_how_", 0) == 0);
+		CHECK(H.Number == A.Threshold);
+	}
+	CHECK(Pc::AchievementHow(D, "boss_1").BossId == "park_tyrant");
+	CHECK(Pc::AchievementHow(D, "boss_2").BossId == "rival_champion");
+	CHECK(Pc::AchievementHow(D, "kills_1").Key == "AWARD_how_kills_one");
+	CHECK(Pc::AchievementHow(D, "kills_100").Key == "AWARD_how_kills");
+	CHECK(Pc::AchievementHow(D, "reawaken_1").Key == "AWARD_how_reawaken_one");
+	CHECK(Pc::AchievementHow(D, "reawaken_9").Key == "AWARD_how_reawaken");
+	CHECK(Pc::AchievementHow(D, "br_vitality_5").SkillId == "vitality");
+	CHECK(Pc::AchievementHow(D, "up_paw_damage_20").UpgradeId == "paw_damage");
+	CHECK(Pc::AchievementHow(D, "up_paw_damage_20").Key == "AWARD_how_upgrade");
+	CHECK(Pc::AchievementHow(D, "catnip_1000").Key == "AWARD_how_catnip");
+	CHECK(Pc::AchievementHow(D, "stage_3").Key == "AWARD_how_stage");
+	CHECK(Pc::AchievementHow(D, "no_such").Key.empty());
 }
 
 TEST_CASE("HUD: the Jobs page: worn, owned, or the step that stands between the player and the job")
@@ -915,9 +953,9 @@ TEST_CASE("HUD: the card pick says the level, each card's next level and price, 
 	REQUIRE(Pick.Cards.size() == 3);
 	CHECK(Pick.Cards[0].CardId == "bounty");          // deal order
 	CHECK(Pick.Cards[2].CardId == "lone_hunter");
-	// Bounty held at 1: taking it gives level 2 of 3, its value at 2; a doubling-down, not a new start.
+	// Bounty held at 1: taking it gives level 2, its value at 2; a doubling-down, not a new start (D33 E4: no last level).
 	CHECK(Pick.Cards[0].Level == 2);
-	CHECK(Pick.Cards[0].MaxLevel == 3);
+	CHECK(Pick.Cards[0].MaxLevel == 0);
 	CHECK_FALSE(Pick.Cards[0].bNew);
 	CHECK(Pick.Cards[0].Value == 3.0);
 	CHECK_FALSE(Pick.Cards[0].bCosts);

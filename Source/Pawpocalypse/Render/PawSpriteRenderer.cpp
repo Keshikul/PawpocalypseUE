@@ -26,7 +26,7 @@ namespace
 	constexpr int32 SoftPriority = 3;
 	constexpr int32 OverFxPriority = 4;
 	constexpr int32 FxPriority = 5;
-	constexpr int32 FxBandPriority[] = { ZonesPriority, UnderFxPriority, OverFxPriority };
+	constexpr int32 FxBandPriority[] = { ZonesPriority, UnderFxPriority, OverFxPriority, FillPriority };
 
 	int32 ShapeIndex(EPawLayer Layer)
 	{
@@ -328,6 +328,15 @@ void UPawSpriteRenderer::AddFloor(double LogicalW, double LogicalH, double TileP
 		FLinearColor(static_cast<float>(LogicalW / Tile), static_cast<float>(LogicalH / Tile), 0.0f, 1.0f));
 }
 
+FVector3d UPawSpriteRenderer::AddFloorPicture(double LogicalW, double LogicalH, double PicW, double PicH)
+{
+	// Cover: the larger of the two scales, so the picture fills the view either way; centred.
+	const double Scale = FMath::Max(LogicalW / FMath::Max(PicW, 1.0), LogicalH / FMath::Max(PicH, 1.0));
+	const double W = PicW * Scale, H = PicH * Scale;
+	Add(EPawLayer::Floor, LogicalW * 0.5, LogicalH * 0.5, W, H, FLinearColor(1.0f, 1.0f, 0.0f, 1.0f));
+	return FVector3d(Scale, (LogicalW - W) * 0.5, (LogicalH - H) * 0.5);
+}
+
 void UPawSpriteRenderer::SetBackdropFill(const TArray<FVector2D>& Points, const TArray<FColor>& Colors, const TArray<int32>& Triangles,
 	UMaterialInterface* FillMaterial)
 {
@@ -373,7 +382,9 @@ void UPawSpriteRenderer::SetFx(EPawFxBand Band, const FPawFxCanvas& Canvas, UMat
 	}
 	if (FxMeshes.Num() == 0)
 	{
-		static const TCHAR* Names[] = { TEXT("FxGround"), TEXT("FxUnder"), TEXT("FxOver") };
+		static const TCHAR* Names[] = { TEXT("FxGround"), TEXT("FxUnder"), TEXT("FxOver"), TEXT("FxBackdrop") };
+		static_assert(UE_ARRAY_COUNT(Names) == static_cast<int32>(EPawFxBand::Count), "a name per band");
+		static_assert(UE_ARRAY_COUNT(FxBandPriority) == static_cast<int32>(EPawFxBand::Count), "a priority per band");
 		for (int32 I = 0; I < static_cast<int32>(EPawFxBand::Count); ++I)
 		{
 			UPawFillMeshComponent* M = NewObject<UPawFillMeshComponent>(GetOwner(), Names[I]);

@@ -4,6 +4,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Misc/ScopeExit.h"
 #include "Core/PawGameSubsystem.h"
 #include "PcTree.h"
 #include "Engine/Engine.h"
@@ -597,6 +598,12 @@ bool FPawSaveMidFightTest::RunTest(const FString& Parameters)
 	}
 	UPawRealmSubsystem* Realm = W.World->GetSubsystem<UPawRealmSubsystem>();
 	const Pc::PcGameData& D = W.D();
+	// D33 E2: a summon is free now, so F36's refund has nothing to give back; F36 is the first try's Bait rule, which old
+	// saves still carry. This test runs under it and puts today's rule back after.
+	Pc::PcGameData& Rules = const_cast<Pc::PcGameData&>(D);
+	const int64_t FreeWas = Rules.Code.BossSummonFree;
+	Rules.Code.BossSummonFree = 0;
+	ON_SCOPE_EXIT { Rules.Code.BossSummonFree = FreeWas; };
 	const std::string BossRealm = D.Code.BossRealms.front();
 	const int32 Index = static_cast<int32>(Pc::RealmIndex(D, BossRealm));
 	const Pc::PcBoss* Boss = D.FindBoss(D.Tiers[static_cast<size_t>(Index)].BossData);

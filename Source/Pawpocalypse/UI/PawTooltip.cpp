@@ -32,6 +32,12 @@ namespace
 	constexpr double TipGapY = 8.0;
 	// The line wraps inside the card, 10 px short of its padding (a wrap at the box's width runs over: KB U/09).
 	constexpr float TipLineWrap = static_cast<float>(PawUi::DockTipWidth - 2.0 * TipPadX - 16.0);
+	// The name beside the icon; each number box half of what is left beside the arrow (a skill's effect is a phrase, and a
+	// long one in German or Danish ran the card off the screen: the 23-language pass, 2026-11-27); the block chip beside the
+	// cost chip.
+	constexpr float TipNameWrap = static_cast<float>(TipLineWrap - TipIconPx - 10.0);
+	constexpr float TipNumberWrap = static_cast<float>((TipLineWrap - 2.0 * 14.0 - 24.0) * 0.5);
+	constexpr float TipBlockWrap = static_cast<float>(TipLineWrap - 120.0);
 
 	void Show(UWidget* W, bool bShow)
 	{
@@ -93,6 +99,8 @@ bool UPawTooltip::Initialize()
 		TitlesSlot->SetVerticalAlignment(VAlign_Center);
 		TitlesSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
 		NameText = Heavy(MakeText(T, TipNamePx, PawTokens::UI_TEXT, false, TEXT("NameText")));
+		NameText->SetAutoWrapText(false);
+		NameText->SetWrapTextAt(TipNameWrap);
 		Titles->AddChildToVerticalBox(NameText);
 		LevelText = MakeText(T, TipLevelPx, PawTokens::UI_TEXT_MUTED, false, TEXT("LevelText"));
 		Titles->AddChildToVerticalBox(LevelText);
@@ -114,6 +122,8 @@ bool UPawTooltip::Initialize()
 			OutLabel->SetText(PawText::Ui(Key));
 			B->AddChildToVerticalBox(OutLabel);
 			OutValue = Heavy(MakeText(T, TipNumberPx, PawTokens::UI_TEXT, false, ValueName));
+			OutValue->SetAutoWrapText(false);
+			OutValue->SetWrapTextAt(TipNumberWrap);
 			B->AddChildToVerticalBox(OutValue);
 			return B;
 		};
@@ -158,6 +168,8 @@ bool UPawTooltip::Initialize()
 		BlockChip->SetPadding(FMargin(10.0f, 3.0f));
 		Chips->AddChildToHorizontalBox(BlockChip)->SetVerticalAlignment(VAlign_Center);
 		BlockText = Heavy(MakeText(T, TipChipPx, PawTokens::UI_PANEL, false, TEXT("BlockText")));
+		BlockText->SetAutoWrapText(false);
+		BlockText->SetWrapTextAt(TipBlockWrap);
 		BlockChip->SetContent(BlockText);
 	}
 	const bool bOk = Super::Initialize();
@@ -212,9 +224,37 @@ void UPawTooltip::SetNumbers(bool bShow, const FText& Now, const FText& Next, bo
 	Show(NextBox, bShowNext);
 }
 
-void UPawTooltip::SetCost(bool bShow, const FText& Price, bool bCanPay, bool bLeaf)
+void UPawTooltip::SetNumberSize(double Px)
 {
-	Show(CostIcon, bShow && bLeaf);
+	// A skill's effect is a phrase, not one number: the tree's card sets them smaller (C1 drew them at 17 px).
+	for (UTextBlock* V : { NowValue.Get(), NextValue.Get(), Arrow.Get() })
+	{
+		if (V && !FMath::IsNearlyEqual(V->GetFont().Size, static_cast<float>(PawUi::FontPt(Px)), 0.01f))
+		{
+			FSlateFontInfo Font = V->GetFont();
+			Font.Size = PawUi::FontPt(Px);
+			V->SetFont(Font);
+		}
+	}
+}
+
+void UPawTooltip::SetNowLabel(const FText& Label)
+{
+	if (NowLabel && !NowLabel->GetText().EqualTo(Label))
+	{
+		NowLabel->SetText(Label);
+	}
+}
+
+void UPawTooltip::SetCost(bool bShow, const FText& Price, bool bCanPay, bool bLeaf, const FString& IconStem)
+{
+	const FString Stem = !IconStem.IsEmpty() ? IconStem : (bLeaf ? PawUi::CurrencyIconName(TEXT("catnip")) : FString());
+	if (CostIcon && bShow && !Stem.IsEmpty() && Stem != CostIconStem)
+	{
+		CostIcon->SetBrush(PawUi::IconBrush(Stem, CostIcon->GetBrush().ImageSize.X > 0.0 ? CostIcon->GetBrush().ImageSize.X : 22.0));
+		CostIconStem = Stem;
+	}
+	Show(CostIcon, bShow && !Stem.IsEmpty());
 	Show(CostChip, bShow);
 	if (!bShow)
 	{

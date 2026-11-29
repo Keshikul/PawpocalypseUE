@@ -8,6 +8,7 @@
 #include "ThirdParty/doctest/doctest.h"
 #include "PcCombat.h"
 #include "PcData.h"
+#include "PcRecordedData.h"
 #include "PcEconomy.h"
 #include "PcField.h"
 #include "PcFieldRules.h"
@@ -115,7 +116,8 @@ namespace
 
 TEST_CASE("Boss: summoning buys the bait all-or-nothing; refused, nothing is spent; never twice at once")
 {
-	const Pc::PcGameData& D = Game();
+	const Pc::PcGameData Bait = PcTest::WithBait(Game()); // the Bait code (D33 E2 off)
+	const Pc::PcGameData& D = Bait;
 	Fight None(D, false);
 	CHECK_FALSE(Pc::SummonFieldBoss(None.F, D, None.P));
 	CHECK_FALSE(None.F.bBossUp);
@@ -140,7 +142,8 @@ TEST_CASE("Boss: summoning buys the bait all-or-nothing; refused, nothing is spe
 
 TEST_CASE("Boss: a save during the fight is the save from before the summon (F36, D16); a fight that ended keeps its cost")
 {
-	const Pc::PcGameData& D = Game();
+	const Pc::PcGameData Bait = PcTest::WithBait(Game()); // the Bait code (D33 E2 off)
+	const Pc::PcGameData& D = Bait;
 	// The file a save would write, from a copy (CaptureSave banks the live kills into the progress it is handed).
 	auto File = [&D](const Pc::PcProgress& P, const Pc::PcSummonPayment* FightUp)
 	{
@@ -243,9 +246,139 @@ TEST_CASE("Boss: its shield turns over on the phase's clock, and it relocates th
 	CHECK(std::hypot(A.F.BossX - A.F.BossAnchorX, A.F.BossY - A.F.BossAnchorY) <= std::hypot(D.Code.BossWobbleXPx, D.Code.BossWobbleYPx) + 1.0);
 }
 
-TEST_CASE("Boss: the aura bites only while the cat engages; the clock runs from the first engagement; out of time it leaves with the bait")
+TEST_CASE("D33 E2: a summon is free and any time; out of time the boss leaves and comes back at full HP; a beaten boss stays beaten")
+{
+	// Playtest 2026-11-26, notes 33 and 42 ("let's not make player buy bait", "if it dies it dies forever. if it doesn't it
+	// goes away. and we can spawn it back any time"); D-c, built with D33.
+	const Pc::PcGameData& D = Game();
+	REQUIRE(D.Code.BossSummonFree == 1);
+	Fight A(D, false); // no Bait earned, no Catnip
+	A.P.Catnip = 0.0;
+	CHECK(A.B.TimeLimitSec == 120.0);
+	CHECK(Pc::CanSummonFieldBoss(A.F, D, A.P));
+	REQUIRE(Pc::SummonFieldBoss(A.F, D, A.P));
+	CHECK(A.F.bBossUp);
+	CHECK(A.P.Catnip == 0.0);
+	CHECK(A.P.BaitSpentByBiome.empty());
+	CHECK_FALSE(Pc::SummonFieldBoss(A.F, D, A.P)); // never twice at once
+	// Out of time: it leaves, nothing is lost, and it can be summoned again at once, at full HP.
+	A.P.BranchLevels["unlock_aura"] = 1;
+	A.Refresh();
+	A.F.AddTimer = 1e9;
+	A.Unshield();
+	A.Cat(A.F.BossX, A.F.BossY);
+	A.Steps(1);
+	REQUIRE(A.F.bBossEngagedOnce);
+	CHECK(A.F.BossHp < A.B.TotalHp);
+	A.Cat(-5000.0, -5000.0);
+	A.Steps(static_cast<int>(std::ceil(A.B.TimeLimitSec / Step)) + 5);
+	CHECK_FALSE(A.F.bBossUp);
+	CHECK(A.Of(Pc::PcFieldEventKind::BossTimeout).size() == 1);
+	CHECK(Pc::CanSummonFieldBoss(A.F, D, A.P));
+	REQUIRE(Pc::SummonFieldBoss(A.F, D, A.P));
+	CHECK(A.F.BossHp == A.B.TotalHp);
+	// Beaten: never again (the button says "beaten").
+	A.P.BossesClearedThisCycle.insert("tier_3");
+	Pc::DismissFieldBoss(A.F);
+	CHECK_FALSE(Pc::CanSummonFieldBoss(A.F, D, A.P));
+	CHECK_FALSE(Pc::SummonFieldBoss(A.F, D, A.P));
+	// The first try's Bait is still the code under the switch (the replays, old saves).
+	const Pc::PcGameData Bait = PcTest::WithBait(D);
+	Fight Old(Bait, false);
+	CHECK_FALSE(Pc::SummonFieldBoss(Old.F, Bait, Old.P));
+}
+
+TEST_CASE("D33 E2: the strength meter: the boss's HP over its time limit, shields counted, against the cat's and the kittens' damage")
 {
 	const Pc::PcGameData& D = Game();
+	Fight A(D, false);
+	const double Uptime = Pc::BossUptimeFactor(A.B);
+	// The Park Tyrant's shield windows: half its HP open 3.5 s of every 4.5, the other half 2.5 s of every 4.
+	REQUIRE(A.B.PhaseHpThresholds == std::vector<double>{ 0.5 });
+	CHECK(Uptime == doctest::Approx(0.5 * 4.5 / 3.5 + 0.5 * 4.0 / 2.5));
+	Pc::PcBossStrength S = Pc::BossStrength(A.F, D, A.P);
+	CHECK(S.Need == doctest::Approx(A.B.TotalHp * Uptime / A.B.TimeLimitSec));
+	CHECK(S.Have == doctest::Approx(Pc::PlayerDps(D.Combat, A.F.Stats)));
+	CHECK_FALSE(S.bStrongEnough);
+	A.P.UpgradeLevels["kitten_count"] = 2;
+	A.Refresh();
+	S = Pc::BossStrength(A.F, D, A.P);
+	CHECK(S.Have == doctest::Approx(Pc::PlayerDps(D.Combat, A.F.Stats) + 2.0 * Pc::KittenDps(D.Combat, A.F.Stats)));
+	// Strong enough once the damage covers the need.
+	A.F.Stats.PawDamageMultiplier *= 1e9;
+	S = Pc::BossStrength(A.F, D, A.P);
+	CHECK(S.bStrongEnough);
+}
+
+TEST_CASE("2026-11-28: the strength meter counts Shield Pierce (what lands through the shield)")
+{
+	// The 5x soak of 2026-11-27 beat the Park Tyrant in 54 s of its 120 on the first summon the meter allowed: the meter
+	// counted shield time as no damage, while the paw, the aura and the kittens all land the Shield Pierce fraction.
+	const Pc::PcGameData& D = Game();
+	Fight A(D, false);
+	const double Open1 = 3.5, Cycle1 = 4.5, Open2 = 2.5, Cycle2 = 4.0; // the Park Tyrant's phases (the test above)
+	CHECK(Pc::BossUptimeFactor(A.B, 0.0) == doctest::Approx(Pc::BossUptimeFactor(A.B)));
+	CHECK(Pc::BossUptimeFactor(A.B, 0.4) == doctest::Approx(0.5 * Cycle1 / (Open1 + 0.4 * (Cycle1 - Open1))
+		+ 0.5 * Cycle2 / (Open2 + 0.4 * (Cycle2 - Open2))));
+	CHECK(Pc::BossUptimeFactor(A.B, 1.0) == doctest::Approx(1.0));  // everything lands: no slower than an open fight
+	CHECK(Pc::BossUptimeFactor(A.B, 7.0) == doctest::Approx(1.0));  // clamped
+	CHECK(Pc::BossUptimeFactor(A.B, -1.0) == doctest::Approx(Pc::BossUptimeFactor(A.B)));
+	// The meter reads the player's own Shield Pierce: buying it lowers the need.
+	const double Before = Pc::BossStrength(A.F, D, A.P).Need;
+	A.P.UpgradeLevels["shield_pierce"] = 4;
+	A.Refresh();
+	REQUIRE(A.F.Stats.ShieldPierceFraction > 0.0);
+	const Pc::PcBossStrength S = Pc::BossStrength(A.F, D, A.P);
+	CHECK(S.Need < Before);
+	CHECK(S.Need == doctest::Approx(A.B.TotalHp * Pc::BossUptimeFactor(A.B, A.F.Stats.ShieldPierceFraction) / A.B.TimeLimitSec));
+}
+
+TEST_CASE("D35: the bigger boss is hit anywhere on its body, not only at its centre")
+{
+	// Playtest 2026-11-26, note 42 ("the boss should be large"); C5 drew it at 1.8x, so its body reaches boss_hit_radius_px
+	// past every reach.
+	const Pc::PcGameData& D = Game();
+	REQUIRE(D.Code.BossHitRadiusPx == 130.0);
+	Fight A(D, false);
+	A.P.BranchLevels["unlock_aura"] = 1;
+	A.Refresh();
+	A.F.AddTimer = 1e9;
+	REQUIRE(Pc::SummonFieldBoss(A.F, D, A.P));
+	A.Unshield();
+	const double Aura = Pc::AuraRadius(D, A.P);
+	A.Cat(A.F.BossX + Aura + D.Code.BossHitRadiusPx - 5.0, A.F.BossY); // on the body's edge
+	A.Steps(1);
+	CHECK(A.F.bBossEngagedOnce);
+	CHECK(A.F.BossHp < A.B.TotalHp);
+	Fight Far(D, false);
+	Far.P.BranchLevels["unlock_aura"] = 1;
+	Far.Refresh();
+	Far.F.AddTimer = 1e9;
+	REQUIRE(Pc::SummonFieldBoss(Far.F, D, Far.P));
+	Far.Unshield();
+	Far.Cat(Far.F.BossX + Aura + D.Code.BossHitRadiusPx + 20.0, Far.F.BossY); // past it
+	Far.F.Stats.AttackSpeedMultiplier = 0.0;
+	Far.Steps(1);
+	CHECK_FALSE(Far.F.bBossEngagedOnce);
+	// The first try's rule (the replays): the centre point.
+	Pc::PcGameData Old = D;
+	Old.Code.BossHitRadiusPx = 0.0;
+	Fight O(Old, false);
+	O.P.BranchLevels["unlock_aura"] = 1;
+	O.Refresh();
+	O.F.AddTimer = 1e9;
+	REQUIRE(Pc::SummonFieldBoss(O.F, Old, O.P));
+	O.Unshield();
+	O.Cat(O.F.BossX + Pc::AuraRadius(Old, O.P) + 60.0, O.F.BossY);
+	O.F.Stats.AttackSpeedMultiplier = 0.0;
+	O.Steps(1);
+	CHECK_FALSE(O.F.bBossEngagedOnce);
+}
+
+TEST_CASE("Boss: the aura bites only while the cat engages; the clock runs from the first engagement; out of time it leaves with the bait")
+{
+	const Pc::PcGameData Bait = PcTest::WithBait(Game()); // the Bait code (D33 E2 off)
+	const Pc::PcGameData& D = Bait;
 	Fight A(D);
 	A.P.BranchLevels["unlock_aura"] = 1;
 	A.Refresh();
@@ -504,7 +637,8 @@ TEST_CASE("Boss: a first clear pays and records at once, and travels on after th
 
 TEST_CASE("Boss: the last boss's kill raises the ending when boss_defeated is emitted, and no other kill does")
 {
-	const Pc::PcGameData& D = Game();
+	const Pc::PcGameData Bait = PcTest::WithBait(Game()); // rematches and Auto-Bait are the first try's (D33 E2 off)
+	const Pc::PcGameData& D = Bait;
 	REQUIRE(D.Code.BossRealms.size() >= 2);
 	// Victory: a first clear, or the first rematch of a cycle (hud.gd _on_boss_defeated_for_victory, on boss_defeated).
 	auto Kill = [&D](const std::string& TierId, bool bBeaten, bool bClearedThisCycle)
@@ -534,7 +668,8 @@ TEST_CASE("Boss: the last boss's kill raises the ending when boss_defeated is em
 
 TEST_CASE("Boss: Auto-Bait summons as soon as it can (owned AND switched on); Auto-Travel asks to move on when no boss is up")
 {
-	const Pc::PcGameData& D = Game();
+	const Pc::PcGameData Bait = PcTest::WithBait(Game()); // rematches and Auto-Bait are the first try's (D33 E2 off)
+	const Pc::PcGameData& D = Bait;
 	{
 		Fight A(D);
 		A.P.BranchLevels["auto_bait"] = 1;

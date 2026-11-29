@@ -420,6 +420,26 @@ namespace Pc
 			return B;
 		}
 		B.BossId = Here->BossData;
+		if (D.Code.BossSummonFree != 0)
+		{
+			// D33 E2: Summon (free, any time) with the strength meter; the fight on; or beaten for good.
+			B.Strength = BossStrength(F, D, P);
+			if (F.bBossUp)
+			{
+				B.Kind = PcBaitKind::BossHere;
+			}
+			else if (IsBossClearedThisCycle(P, Here->Id))
+			{
+				B.Kind = PcBaitKind::Beaten;
+			}
+			else
+			{
+				B.Kind = PcBaitKind::Summon;
+				B.bEnabled = CanSummonFieldBoss(F, D, P);
+				B.bCalling = B.bEnabled && B.Strength.bStrongEnough;
+			}
+			return B;
+		}
 		const bool bCanSummon = CanSummonFieldBoss(F, D, P);
 		const bool bAfford = CanAffordBait(P, *Boss);
 		const int64_t Owed = BaitShortfall(D, P, *Boss);
@@ -499,23 +519,40 @@ namespace Pc
 		return S;
 	}
 
+	double CardEffectTotal(const PcGameData& D, const PcProgress& P, CardEffect Effect)
+	{
+		// Lower is better for these (as the validator's card.monotone reads them): the field takes the best card's.
+		const bool bLowest = Effect == CardEffect::CATNIP_BOMB_EVERY || Effect == CardEffect::POOP_TRAIL || Effect == CardEffect::AURA_SLOW;
+		return bLowest ? CardEffectBestLow(D, P, Effect) : CardEffectValue(D, P, Effect);
+	}
+
+	double CardCostShown(const PcGameData& D, const PcProgress& P, CardCost Cost)
+	{
+		if (Cost == CardCost::NONE)
+		{
+			return 0.0;
+		}
+		return Cost == CardCost::KITTEN_COUNT ? CardCostTotal(D, P, Cost) : CardCostMultiplier(D, P, Cost);
+	}
+
 	PcCatchesPage CatchesPage(const PcGameData& D, const PcProgress& P, bool bAutoPickSetting)
 	{
 		PcCatchesPage Page;
 		for (const PcCard& Card : D.Cards)
 		{
+			const int64_t Level = CardLevel(P, Card.Id);
+			if (Level <= 0)
+			{
+				continue; // P4.6: this run's cards only
+			}
 			PcCatchesRow Row;
 			Row.CardId = Card.Id;
-			Row.Level = CardLevel(P, Card.Id);
+			Row.Level = Level;
 			Row.MaxLevel = CardMaxLevel(Card);
-			Row.bHeld = Row.Level > 0;
-			if (Row.bHeld)
-			{
-				++Page.Taken;
-				Row.Value = CardValueAt(Card, Row.Level);
-				Row.Cost = CardCostAt(Card, Row.Level);
-			}
-			Row.Hint = CardUnlockHint(D, P, Card);
+			Row.bHeld = true;
+			++Page.Taken;
+			Row.Value = CardEffectTotal(D, P, Card.Effect);
+			Row.Cost = CardCostShown(D, P, Card.Cost);
 			Page.Rows.push_back(Row);
 		}
 		Page.bPickingAuto = bAutoPickSetting;
@@ -553,6 +590,61 @@ namespace Pc
 		Page.Waiting = UnclaimedAchievementCount(D, P);
 		Page.WaitingStardust = UnclaimedStardust(D, P);
 		return Page;
+	}
+
+	PcAchievementHow AchievementHow(const PcGameData& D, const std::string& AchievementId)
+	{
+		PcAchievementHow Out;
+		const PcAchievement* A = nullptr;
+		for (const PcAchievement& X : D.Achievements)
+		{
+			A = X.Id == AchievementId ? &X : A;
+		}
+		if (!A)
+		{
+			return Out;
+		}
+		Out.Number = A->Threshold;
+		switch (A->Metric)
+		{
+		case AchievementMetric::BOSSES_DEFEATED:
+		{
+			// The Nth boss cleared is the Nth on the ladder (BOSS_REALMS, in order): name it.
+			const size_t N = static_cast<size_t>(std::max(A->Threshold, 1.0)) - 1;
+			if (N < D.Code.BossRealms.size())
+			{
+				for (const PcTier& T : D.Tiers)
+				{
+					Out.BossId = T.Id == D.Code.BossRealms[N] ? T.BossData : Out.BossId;
+				}
+			}
+			Out.Key = "AWARD_how_boss";
+			break;
+		}
+		case AchievementMetric::SKILL_BRANCH_LEVEL:
+			Out.Key = "AWARD_how_skill";
+			Out.SkillId = A->BranchId;
+			break;
+		case AchievementMetric::LIFETIME_CATNIP:
+			Out.Key = "AWARD_how_catnip";
+			break;
+		case AchievementMetric::LIFETIME_KILLS:
+			Out.Key = A->Threshold <= 1.0 ? "AWARD_how_kills_one" : "AWARD_how_kills";
+			break;
+		case AchievementMetric::REAWAKEN_COUNT:
+			Out.Key = A->Threshold <= 1.0 ? "AWARD_how_reawaken_one" : "AWARD_how_reawaken";
+			break;
+		case AchievementMetric::EVOLUTION_STAGE:
+			Out.Key = "AWARD_how_stage";
+			break;
+		case AchievementMetric::UPGRADE_LEVEL:
+			Out.Key = "AWARD_how_upgrade";
+			Out.UpgradeId = A->UpgradeId;
+			break;
+		default:
+			break;
+		}
+		return Out;
 	}
 
 	PcCardPick CardPick(const PcGameData& D, const PcProgress& P)

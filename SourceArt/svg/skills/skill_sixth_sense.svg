@@ -1,13 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="64" height="64">
-<g stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round">
-<ellipse cx="46.0" cy="46.0" rx="43.0" ry="29.6" fill="#2A2131" stroke="none"/>
-<ellipse cx="46.0" cy="46.0" rx="39.4" ry="26.0" fill="#8596C3" stroke="none"/>
-<ellipse cx="46.0" cy="46.0" rx="18.1" ry="18.1" fill="#F6F6F6" stroke="#2A2131"/>
-<ellipse cx="46.0" cy="46.0" rx="8.7" ry="8.7" fill="#2A2131" stroke="none"/>
-<polygon points="104.0,111.7 86.2,63.1 121.8,63.1" fill="#2A2131" stroke="none"/>
-<ellipse cx="104.0" cy="57.6" rx="21.0" ry="21.0" fill="#2A2131" stroke="none"/>
-<polygon points="104.0,106.3 90.1,66.8 117.9,66.8" fill="#E0B44A" stroke="none"/>
-<ellipse cx="104.0" cy="57.6" rx="17.4" ry="17.4" fill="#E0B44A" stroke="none"/>
-<ellipse cx="104.0" cy="57.6" rx="8.1" ry="8.1" fill="#A08141" stroke="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" data-look="sticker" data-rim="0.000" data-ink="6.566">
+<g stroke-linejoin="round" stroke-linecap="round">
+<polygon points="64.00,110.72 59.33,103.43 54.51,96.66 49.68,90.31 45.01,84.29 40.64,78.52 36.73,72.90 33.42,67.34 30.87,61.75 29.23,56.04 28.65,50.11 29.09,44.28 30.38,38.94 32.46,34.11 35.27,29.83 38.75,26.12 42.83,23.02 47.45,20.56 52.57,18.76 58.10,17.66 64.00,17.28 69.90,17.66 75.43,18.76 80.55,20.56 85.17,23.02 89.25,26.12 92.73,29.83 95.54,34.11 97.62,38.94 98.91,44.28 99.35,50.11 98.77,56.04 97.13,61.75 94.58,67.34 91.27,72.90 87.36,78.52 82.99,84.29 78.32,90.31 73.49,96.66 68.67,103.43" fill="#F2545B" stroke="#2A2131" stroke-width="6.57"/>
+<ellipse cx="64.00" cy="50.11" rx="17.68" ry="17.68" fill="#FFFFFF" stroke="#2A2131" stroke-width="7.58"/>
+<ellipse cx="64.00" cy="50.11" rx="6.01" ry="6.01" fill="#2A2131" stroke="none"/>
 </g>
 </svg>

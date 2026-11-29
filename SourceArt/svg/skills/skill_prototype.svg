@@ -1,25 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="64" height="64">
-<g stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round">
-<rect x="3.0" y="39.3" width="55.4" height="77.0" rx="9.7" fill="#2A2131" stroke="none"/>
-<rect x="6.7" y="43.0" width="48.0" height="69.5" rx="6.0" fill="#3E6E9E" stroke="none"/>
-<rect x="31.8" y="32.1" width="55.4" height="77.0" rx="9.7" fill="#2A2131" stroke="none"/>
-<rect x="35.5" y="35.8" width="48.0" height="69.5" rx="6.0" fill="#4E7AA8" stroke="none"/>
-<rect x="63.0" y="11.7" width="60.2" height="84.2" rx="10.9" fill="#2A2131" stroke="none"/>
-<rect x="66.7" y="15.4" width="52.8" height="76.7" rx="7.2" fill="#6FA8C8" stroke="none"/>
-<rect x="73.9" y="25.0" width="38.4" height="57.6" rx="4.8" fill="#A0C4D5" stroke="none"/>
-<polygon points="96.5,58.4 125.0,53.8 96.5,49.2" fill="#2A2131" stroke="none"/>
-<polygon points="91.6,59.4 113.0,78.8 98.8,53.6" fill="#2A2131" stroke="none"/>
-<polygon points="87.8,56.2 85.9,85.0 96.8,58.2" fill="#2A2131" stroke="none"/>
-<polygon points="87.9,51.1 64.3,67.7 91.9,59.5" fill="#2A2131" stroke="none"/>
-<polygon points="91.9,48.1 64.3,39.9 87.9,56.5" fill="#2A2131" stroke="none"/>
-<polygon points="96.8,49.4 85.9,22.7 87.8,51.5" fill="#2A2131" stroke="none"/>
-<polygon points="98.8,54.0 113.0,28.8 91.6,48.2" fill="#2A2131" stroke="none"/>
-<polygon points="101.7,56.3 119.4,53.8 101.7,51.3" fill="#F2C65B" stroke="none"/>
-<polygon points="96.5,62.1 109.5,74.4 100.4,59.0" fill="#F2C65B" stroke="none"/>
-<polygon points="88.7,61.7 87.2,79.5 93.5,62.8" fill="#F2C65B" stroke="none"/>
-<polygon points="84.2,55.3 69.3,65.3 86.4,59.8" fill="#F2C65B" stroke="none"/>
-<polygon points="86.4,47.8 69.3,42.4 84.2,52.3" fill="#F2C65B" stroke="none"/>
-<polygon points="93.5,44.9 87.2,28.1 88.7,46.0" fill="#F2C65B" stroke="none"/>
-<polygon points="100.4,48.6 109.5,33.2 96.5,45.5" fill="#F2C65B" stroke="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" data-look="sticker" data-rim="0.000" data-ink="7.413">
+<g stroke-linejoin="round" stroke-linecap="round">
+<polygon points="51.63,41.81 54.24,41.79 56.76,42.44 59.03,43.72 60.88,45.55 62.21,47.79 62.90,50.30 68.86,92.65 68.88,95.26 68.23,97.78 66.94,100.05 65.12,101.91 62.87,103.23 60.36,103.92 34.95,107.50 32.35,107.52 29.82,106.87 27.56,105.58 25.70,103.76 24.38,101.51 23.68,99.00 17.73,56.65 17.71,54.05 18.36,51.53 19.64,49.26 21.47,47.40 23.71,46.08 26.22,45.38" fill="#FFF8EB" stroke="#2A2131" stroke-width="7.41"/>
+<polygon points="48.59,50.88 50.08,50.86 51.52,51.24 52.81,51.97 53.87,53.01 54.63,54.29 55.03,55.73 57.01,69.85 57.03,71.33 56.65,72.78 55.92,74.07 54.88,75.13 53.59,75.89 52.16,76.29 35.22,78.67 33.73,78.68 32.29,78.31 30.99,77.57 29.93,76.53 29.18,75.25 28.78,73.81 26.79,59.70 26.78,58.21 27.15,56.77 27.89,55.47 28.93,54.41 30.21,53.65 31.65,53.26" fill="#fffcf5" stroke="none"/>
+<polygon points="79.29,71.80 79.29,48.28 67.53,48.28 88.91,20.48 110.29,48.28 98.53,48.28 98.53,71.80" fill="#6BD48C" stroke="#2A2131" stroke-width="7.41"/>
 </g>
 </svg>

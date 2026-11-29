@@ -104,6 +104,14 @@ struct FPawCardRow : public FTableRowBase
 	UPROPERTY(VisibleAnywhere, Category = "Data")
 	FString icon_path;
 	UPROPERTY(VisibleAnywhere, Category = "Data")
+	FString level_step;
+	UPROPERTY(VisibleAnywhere, Category = "Data")
+	FString level_limit;
+	UPROPERTY(VisibleAnywhere, Category = "Data")
+	FString cost_step;
+	UPROPERTY(VisibleAnywhere, Category = "Data")
+	FString cost_limit;
+	UPROPERTY(VisibleAnywhere, Category = "Data")
 	FString godot_file;
 };
 
@@ -391,6 +399,10 @@ struct FPawTierRow : public FTableRowBase
 	FString spawn_pool;
 	UPROPERTY(VisibleAnywhere, Category = "Data")
 	FString spawn_weights;
+	UPROPERTY(VisibleAnywhere, Category = "Data")
+	FString spawn_growth;
+	UPROPERTY(VisibleAnywhere, Category = "Data")
+	FString spawn_from;
 	UPROPERTY(VisibleAnywhere, Category = "Data")
 	FString golden_chance;
 	UPROPERTY(VisibleAnywhere, Category = "Data")

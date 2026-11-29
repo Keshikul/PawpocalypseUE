@@ -74,6 +74,8 @@ namespace PawTokens
 	inline const FLinearColor UI_TAB_AWARDS = Srgb(0xF8, 0xA0, 0x8C);
 	inline const FLinearColor UI_BOSS_BANNER = Srgb(0xC9, 0x33, 0x23);
 	inline const FLinearColor UI_BOSS_BANNER_TEXT = Srgb(0xFF, 0xFF, 0xFF);
+	inline const FLinearColor UI_SUMMON = Srgb(0xF7, 0xE5, 0xCA);
+	inline const FLinearColor UI_SUMMON_READY = Srgb(0xFF, 0xD5, 0xC8);
 	inline const FLinearColor UI_FIELD_LABEL = Srgb(0xFF, 0xFD, 0xF6);
 	inline const FLinearColor UI_DANGER = Srgb(0xC9, 0x33, 0x23);
 	inline const FLinearColor UI_GOOD = Srgb(0x4E, 0x9A, 0x2E);
@@ -95,9 +97,9 @@ namespace PawTokens
 	inline const FLinearColor UI_TREE_READY_RING = Srgb(0xFF, 0xD4, 0x47);
 	inline const FLinearColor UI_TREE_LINK_ON = Srgb(0xFF, 0xF8, 0xEB);
 	inline const FLinearColor UI_TREE_LINK_OFF = Srgb(0x7C, 0x86, 0xAA);
-	inline const FLinearColor SKY_BASE = Srgb(0x2D, 0x3A, 0x63);
-	inline const FLinearColor SKY_CLOUD = Srgb(0x35, 0x42, 0x68);
-	inline const FLinearColor SKY_CLOUD_WARM = Srgb(0x38, 0x44, 0x6A);
+	inline const FLinearColor SKY_BASE = Srgb(0x14, 0x0F, 0x1A);
+	inline const FLinearColor SKY_CLOUD = Srgb(0x1D, 0x18, 0x22);
+	inline const FLinearColor SKY_CLOUD_WARM = Srgb(0x20, 0x1B, 0x24);
 	inline const FLinearColor SKY_STAR = Srgb(0xFF, 0xF3, 0xA0);
 	inline const FLinearColor SKY_PLATE = Srgb(0x4A, 0x54, 0x78);
 	inline const FLinearColor SKY_PLATE_EDGE = Srgb(0x7C, 0x86, 0xAA);

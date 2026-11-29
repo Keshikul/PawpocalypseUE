@@ -2,8 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
-#include "PcBackdrop.h"
 #include "PcFieldRules.h"
+#include "Realm/PawAmbient.h"
 #include "Realm/PawVfx.h"
 #include "Render/PawFxCanvas.h"
 
@@ -140,9 +140,13 @@ public:
 	double CatHopLeft() const { return HopLeft; }
 	bool IsBossDying() const { return BossDeath.Cell != INDEX_NONE; }
 	bool IsMouseFlipped(int32 Slot) const { return Mice.IsValidIndex(Slot) && Mice[Slot].bFlip; }
-	// The backdrop drawn last (its layout from PcBackdrop) and how many times it was laid out.
-	const Pc::PcBackdropLayout& GetBackdrop() const { return Backdrop; }
+	// How many times the backdrop was laid out (a biome or a view size it had not drawn).
 	int32 BackdropBuilds() const { return BackdropBuildCount; }
+	// The realm's moving parts (2026-11-27): which realm's (FPawAmbient::RealmOf; 0 for none), where its picture lies, and
+	// the last frame's (the tests).
+	int32 AmbientRealm() const { return AmbientRealmNow; }
+	const FPawAmbient::FPlace& AmbientPlace() const { return AmbientAt; }
+	const FPawAmbient& GetAmbient() const { return Ambient; }
 	int64 EffectsSpawned() const { return Vfx.Spawned(); }
 	double LastDrawMs() const { return DrawMs; }
 
@@ -186,24 +190,25 @@ private:
 	};
 	void TickLook(double RealDelta, bool bPaused);
 	void DrawCreatures();
-	// The floor, the patches and puddles, the props: laid out again when the biome or the view's size changes
-	// (BiomeBackdrop._rebuild on size_changed), with the effects budget of that moment.
+	// The floor: the realm's picture (T_backdrop_<tier>: its floor and props, tools/art/realms), fitted to the view (2026-11-27;
+	// the first try's tiled floor, patches, puddles and scattered props before).
 	void DrawBackdrop();
 	UTexture2D* FloorTextureFor(const std::string& Stem) const;
 	int32 CellFor(const FString& Path) const;
 	void Face(FMover& M, uint64 Serial, double X, double Dt);
 
-	Pc::PcBackdropLayout Backdrop;
 	// What the backdrop was laid out for: the biome (its tier index; INDEX_NONE for none) and the view's size in thousandths
 	// of a pixel (review CR17: a string made and compared every frame before).
 	bool bBackdropLaid = false;
 	int32 BackdropTier = INDEX_NONE;
 	int64 BackdropW = 0, BackdropH = 0;
-	TArray<int32> BackdropCells;    // per prop of the layout, its atlas cell
 	int32 BackdropBuildCount = 0;
 
 	FPawVfx Vfx;
-	FPawFxCanvas FxGround, FxUnder, FxOver;
+	FPawFxCanvas FxGround, FxUnder, FxOver, FxBackdrop;
+	FPawAmbient Ambient;
+	FPawAmbient::FPlace AmbientAt;
+	int32 AmbientRealmNow = 0;
 	TArray<FMover> Mice;
 	TArray<FMover> Kittens;
 	TArray<int32> EnemyCells;       // per PcGameData::Enemies index, built with the atlas

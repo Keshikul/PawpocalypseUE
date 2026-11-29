@@ -45,14 +45,28 @@ namespace Pc
 	// get_prism_kill_multiplier(): Spectrum, x1 unless the Prism is owned and Spectrum bought.
 	PAWCORE_API double PrismKillMultiplier(const PcGameData& D, const PcProgress& P);
 
+	// D33 E2: the Summon button's strength meter (BossStrength in PcField.h): the player's damage per second against
+	// what the fight needs.
+	struct PcBossStrength
+	{
+		double Have = 0.0;
+		double Need = 0.0;
+		bool bStrongEnough = false;
+	};
+
 	// --- the biome's pool (TierData) ---------------------------------------------------------------------------------
 
 	// total_spawn_weight(): negative weights count as 0; `SignatureWeight` scales every signature entry (the
 	// SIGNATURE_FREQUENCY card's home since biomes became a mixed pool, 2026-08-18).
-	PAWCORE_API double TotalSpawnWeight(const PcGameData& D, const PcTier& Tier, double SignatureWeight = 1.0);
+	PAWCORE_API double TotalSpawnWeight(const PcGameData& D, const PcTier& Tier, double SignatureWeight = 1.0, double Scale = 1.0);
 	// pick_enemy(): deterministic for a roll in 0..1 (clamped to 0.9999); nullptr for an empty pool, the first entry when
 	// every weight is 0.
-	PAWCORE_API const PcEnemy* PickEnemy(const PcGameData& D, const PcTier& Tier, double Roll, double SignatureWeight = 1.0);
+	PAWCORE_API const PcEnemy* PickEnemy(const PcGameData& D, const PcTier& Tier, double Roll, double SignatureWeight = 1.0,
+		double Scale = 1.0);
+	// D33 E1: the spawn scale the roster ladder reads (Scale above): the Spawn Rate upgrade's own multiplier, capped. The
+	// player's buys only: never the cat's damage, and not the passing boosts (Infestation, a card's cost), so the mix holds
+	// still while it is read.
+	PAWCORE_API double RosterScale(const PcGameData& D, const PcProgress& P);
 
 	// --- the playfield (TierController.playfield_rect) ---------------------------------------------------------------
 

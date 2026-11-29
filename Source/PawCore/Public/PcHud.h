@@ -195,6 +195,9 @@ namespace Pc
 		BaitOwed,     // "<boss> — <n> more bait"
 		CatnipShort,  // "Bait <boss> — earn <amount> more"
 		Ready,        // "Buy Bait — summon <boss>"
+		// D33 E2 (boss_summon_free; appended): the button is the Summon button.
+		Summon,       // "Summon <boss>", with the strength meter (Strength)
+		Beaten,       // "<boss> beaten", disabled: a beaten boss is beaten for good
 	};
 	struct PcBaitButton
 	{
@@ -205,6 +208,7 @@ namespace Pc
 		double CatnipShort = 0.0;
 		bool bEnabled = false;      // can summon and the bait is unlocked
 		bool bCalling = false;      // BaitIsCalling: the button leans
+		PcBossStrength Strength;    // Summon: the meter ("Damage: {have} / {need}")
 	};
 	PAWCORE_API PcBaitButton BaitButton(const PcField& F, const PcGameData& D, const PcProgress& P);
 
@@ -237,16 +241,24 @@ namespace Pc
 	// CardData._fmt(): a card's {v} / {c} without trailing zeros. 2.0 -> "2", 0.35 -> "0.35", 0.1 -> "0.1".
 	PAWCORE_API std::string CardNumber(double Value);
 
-	// One row per card in the deck, in deck order (every card, not only the taken ones: designer, 2026-09-11).
+	// P4.6 (playtest 2026-11-26, note 19: "the godot one only showed which cards you took that run", "the total buff
+	// should be shown on the catches menu"): one row per card taken THIS RUN, in deck order. (2026-09-11 to 11-27 it
+	// listed every card, the untaken ones with what stood in their way.)
 	struct PcCatchesRow
 	{
 		std::string CardId;
-		bool bHeld = false;       // "<name>  (Lv <level>/<max>)" in the good colour, then describe(level)
+		bool bHeld = false;       // always true now: "<name>  (Lv <level>)" (CATCHES_held), then describe() with the totals
 		int64_t Level = 0, MaxLevel = 0;
-		double Value = 0.0;       // held: value_at(level), cost_at(level), for describe()'s {v} and {c}
+		// What the card's effect gives IN TOTAL, every card sharing it counted (CardEffectTotal): two cards on one effect
+		// show the same total. And its cost's total the same way (CardCostShown). For describe()'s {v} and {c}.
+		double Value = 0.0;
 		double Cost = 0.0;
-		PcCardHint Hint;          // not held: the hint, or "Not taken yet." when None; muted
+		PcCardHint Hint;          // unused since P4.6 (no row for a card not taken)
 	};
+	// P4.6: an effect's total over every card held: summed, or the best (lowest) for an effect where lower is better.
+	PAWCORE_API double CardEffectTotal(const PcGameData& D, const PcProgress& P, CardEffect Effect);
+	// P4.6: a cost's total over every card held, as the game applies it (a product of multipliers; kittens summed).
+	PAWCORE_API double CardCostShown(const PcGameData& D, const PcProgress& P, CardCost Cost);
 	struct PcCatchesPage
 	{
 		std::vector<PcCatchesRow> Rows;
@@ -281,6 +293,19 @@ namespace Pc
 		double WaitingStardust = 0.0;
 	};
 	PAWCORE_API PcAchievementsPage AchievementsPage(const PcGameData& D, const PcProgress& P);
+
+	// P4.1 (playtest 2026-11-26, note 23: "same tooltips for achievements page"): how an achievement is earned, as the
+	// tooltip's line: the ST_UI key (AWARD_how_*, approved 2026-11-27) and what fills it. One line per kind of goal, the
+	// numbers from the data (the first try's requirement_text said "mice" and lost its dashes).
+	struct PcAchievementHow
+	{
+		std::string Key;       // AWARD_how_boss / _skill / _catnip / _kills / _kills_one / _reawaken / _reawaken_one / _stage / _upgrade
+		std::string BossId;    // _boss: the boss on the ladder this many clears reaches (BossData id)
+		std::string SkillId;   // _skill: the branch
+		std::string UpgradeId; // _upgrade: the shop line
+		double Number = 0.0;   // the threshold: a level, an amount, a count, a stage
+	};
+	PAWCORE_API PcAchievementHow AchievementHow(const PcGameData& D, const std::string& AchievementId);
 
 	// --- the Jobs page (hud.gd _refresh_job_page, _job_unlock_text) ----------------------------------------------------
 

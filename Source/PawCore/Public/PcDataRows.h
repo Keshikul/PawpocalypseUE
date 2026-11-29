@@ -9,6 +9,8 @@
 #include "PcCsv.h"
 
 #include <array>
+#include <cmath>
+#include <limits>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -25,6 +27,10 @@ namespace Pc
 		int64_t RequiredEvolutionStage = 1;
 		std::vector<std::string> SpawnPool = {};
 		std::vector<double> SpawnWeights = {};
+		// D33 E1 (the roster ladder): an entry's weight is spawn_weights x s^spawn_growth once the player's Spawn Rate
+		// multiplier s reaches spawn_from (PickEnemy). A missing or short list counts 0: the weight as written, always.
+		std::vector<double> SpawnGrowth = {};
+		std::vector<double> SpawnFrom = {};
 		double GoldenChance = 0.0;
 		std::string GoldenEnemy = "";
 		double CatnipToUnlock = 0.0;
@@ -46,6 +52,8 @@ namespace Pc
 		R.ReadInt("required_evolution_stage", Out.RequiredEvolutionStage);
 		R.ReadStringList("spawn_pool", Out.SpawnPool);
 		R.ReadDoubleList("spawn_weights", Out.SpawnWeights);
+		R.ReadDoubleList("spawn_growth", Out.SpawnGrowth);
+		R.ReadDoubleList("spawn_from", Out.SpawnFrom);
 		R.ReadDouble("golden_chance", Out.GoldenChance);
 		R.ReadString("golden_enemy", Out.GoldenEnemy);
 		R.ReadDouble("catnip_to_unlock", Out.CatnipToUnlock);
@@ -259,6 +267,15 @@ namespace Pc
 		CardFlavour Flavour = CardFlavour::AURA;
 		double Weight = 1.0;
 		std::string IconPath = "";
+		// D33 E4 (playtest note 19, D-d: "a player should be able to take as many cards of the same type as they want"):
+		// a take past level_values adds level_step again (cost_step for cost_values), stopping at level_limit / cost_limit
+		// (a floor for a value that falls, a ceiling for one that rises). A card with no level_step keeps the first try's
+		// last level (the recorded replays' data has none).
+		double LevelStep = std::numeric_limits<double>::quiet_NaN();
+		double LevelLimit = std::numeric_limits<double>::quiet_NaN();
+		double CostStep = std::numeric_limits<double>::quiet_NaN();
+		double CostLimit = std::numeric_limits<double>::quiet_NaN();
+		bool HasNoLastLevel() const { return !std::isnan(LevelStep); }
 	};
 
 	// Reads one row; an empty cell keeps the Godot default. Problems are appended to Errors, never thrown.
@@ -275,6 +292,10 @@ namespace Pc
 		R.ReadEnum("flavour", Out.Flavour);
 		R.ReadDouble("weight", Out.Weight);
 		R.ReadString("icon_path", Out.IconPath);
+		R.ReadDouble("level_step", Out.LevelStep);
+		R.ReadDouble("level_limit", Out.LevelLimit);
+		R.ReadDouble("cost_step", Out.CostStep);
+		R.ReadDouble("cost_limit", Out.CostLimit);
 	}
 
 	// JobData (job_data.gd)

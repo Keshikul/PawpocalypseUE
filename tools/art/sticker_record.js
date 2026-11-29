@@ -206,8 +206,15 @@ if (!held) throw new Error("the UI concept's kit has no closedPaw");
 const hatsJs = fs.readFileSync(path.join(HERE, 'concept_hats.js'), 'utf8');
 // The upgrade icons approved on the Missing Art page (tools/art/concept_icons.js): they replace the concept's or fill a gap.
 const iconsJs = fs.readFileSync(path.join(HERE, 'concept_icons.js'), 'utf8');
+// S6 (approved 2026-11-28, "Approved" on the Compass review, HANDOFF-LOG (171)): the skill pictures
+// (tools/art/concept_skills.js) and the achievement badges (tools/art/concept_badges.js). The card drafts
+// (tools/art/concept_cards.js) load first because the skills borrow their pieces (KC); the cards themselves are not recorded.
+const cardsJs = fs.readFileSync(path.join(HERE, 'concept_cards.js'), 'utf8');
+const skillsJs = fs.readFileSync(path.join(HERE, 'concept_skills.js'), 'utf8');
+const badgesJs = fs.readFileSync(path.join(HERE, 'concept_badges.js'), 'utf8');
 const UIC = new Function(...recArgs, uiScript + RECORDERS + '\n' + held[0] + '\n' + hatsJs + '\n' + iconsJs
-  + '\nreturn {L, U, IC, SHOP, closedPaw, hatOf, JOB_HATS, APPROVED_ICONS, FILE_ICONS};')(...recVals());
+  + '\n' + cardsJs + '\n' + skillsJs + '\n' + badgesJs
+  + '\nreturn {L, U, IC, SHOP, closedPaw, hatOf, JOB_HATS, APPROVED_ICONS, FILE_ICONS, SKILL, BADGE_SYMBOL, BADGE_TIER_NAME, badge};')(...recVals());
 for (const [k, v] of Object.entries(UIC.L.c)) {
   if (Array.isArray(v)) { v.forEach((h, i) => { UIC.L.c[k][i] = tag(h, 'c["' + k + i + '"]'); }); continue; }
   if (COLOURS[k] && COLOURS[k] !== v.toUpperCase()) throw new Error('the two concepts disagree on ' + k);
@@ -264,6 +271,22 @@ for (const [job, key] of Object.entries(UIC.JOB_HATS)) {
 }
 // The cursors: the kit's open paw (its paw icon) and held paw, drawn as the kit draws them (line 2.8, the white rim).
 fns.push('def cursor_paw_held():\n    """The held paw: the toes closed as arcs (the UI concept\'s kit)."""\n' + rec(() => UIC.closedPaw()).join('\n') + '\n');
+// The skill pictures (S6): the game's file (SourceArt/svg/skills/skill_<id>) -> its figure, drawn at the icon line.
+const skillRows = [];
+for (const [id, fn] of Object.entries(UIC.SKILL)) {
+  fns.push('def skill_' + id + '():\n    """The ' + id.replace(/_/g, ' ') + ' skill\'s picture (approved 2026-11-28)."""\n'
+    + rec(() => fn()).join('\n') + '\n');
+  skillRows.push('    "skill_' + id + '": skill_' + id + ',');
+}
+// The achievement badges (S6): each family's badge at each tier (its rim), the game picks the tier (sticker_art).
+const badgeRows = [];
+for (const fam of Object.keys(UIC.BADGE_SYMBOL)) {
+  for (let tier = 0; tier < 3; tier++) {
+    fns.push('def badge_' + fam + '_' + tier + '():\n    """The ' + fam.replace(/_/g, ' ') + ' badge, ' + UIC.BADGE_TIER_NAME[tier]
+      + ' (approved 2026-11-28)."""\n' + rec(() => UIC.badge(fam, tier)()).join('\n') + '\n');
+    badgeRows.push('    ("' + fam + '", ' + tier + '): badge_' + fam + '_' + tier + ',');
+  }
+}
 for (const [k, v] of Object.entries(LITERALS)) COLOURS[k] = v;
 
 const py = `"""The approved Bestiary's cast in the generator grammar (D18, S5): RECORDED, never edited by hand.
@@ -321,6 +344,18 @@ ${upgradeRows.join('\n')}
 # game's files: hat_<id> (the field's sprite, sticker_art places it on the cat) and job_<id> (its icon: the hat alone).
 JOB_HATS = {
 ${hatRows.join('\n')}
+}
+
+# The skill pictures (S6, approved 2026-11-28, tools/art/concept_skills.js): the game's file (SourceArt/svg/skills) -> its
+# figure, at the icon line. Extra Kittens is not here: its picture is kitten_plus_icon.py's (C6, D35).
+SKILL_ICONS = {
+${skillRows.join('\n')}
+}
+
+# The achievement badges (S6, approved 2026-11-28, tools/art/concept_badges.js): (family, tier: 0 bronze, 1 silver, 2 gold)
+# -> its figure. sticker_art gives each achievement its family's badge at its tier (sweet_ui's rule: rank in thirds).
+BADGES = {
+${badgeRows.join('\n')}
 }
 
 # The mouse cursor over menus (the game's file -> its figure), drawn at the kit's cursor line (2.8) with the rim.

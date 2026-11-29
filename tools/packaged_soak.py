@@ -46,7 +46,7 @@ def main():
     saved = os.path.join(game, "Saved")
     shutil.rmtree(saved, ignore_errors=True)
 
-    cmd = [exe, "/Game/Pawpocalypse/Maps/L_Realm", "-NoSave", "-windowed", "-ResX=1280", "-ResY=800", "-log", "-stdout",
+    cmd = [exe, "/Game/Pawpocalypse/Maps/L_Realm", "-NoSave", "-NoTutorial", "-windowed", "-ResX=1280", "-ResY=800", "-log", "-stdout",
            "-ExecCmds=r.VSync 0,t.MaxFPS %d,paw.Soak %g %g" % (args.fps, args.minutes, args.speed)] + (args.arg or [])
     print("packaged_soak: %gx, at most %g game minutes, frame cap %d (timeout %.0f s)" % (args.speed, args.minutes, args.fps, args.timeout), flush=True)
     lines, verdict = [], None

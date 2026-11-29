@@ -9,6 +9,8 @@
 #include "PcSave.h"
 #include "PcStats.h"
 #include "PcTree.h"
+#include "PcRecordedData.h"
+#include "PcRecordedRoster.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -39,6 +41,15 @@ namespace
 			REQUIRE(Pc::LoadGameData(DataDir(), Data, Errors));
 			bLoaded = true;
 		}
+		return Data;
+	}
+
+	// The roster save_godot.tsv was recorded on (PcRecordedRoster.h: D32 changed the roster, not the save rules).
+	const Pc::PcGameData& RecordedRoster()
+	{
+		// D33: and the numbers and rules it was recorded on (PcRecordedData.h: cards with a last level, F49's clamp).
+		static const Pc::PcGameData Data = PcTest::RecordedRoster(PcTest::RecordedFirstTryData());
+		REQUIRE(Data.Achievements.size() == 39);
 		return Data;
 	}
 
@@ -430,7 +441,7 @@ namespace
 		SaveResult R;
 		std::string Text;
 		REQUIRE_MESSAGE(Pc::ReadTextFile(Path, Text), "missing " << Path);
-		const Pc::PcGameData& D = Game();
+		const Pc::PcGameData& D = RecordedRoster(); // the roster the fixture was recorded on
 		std::istringstream In(Text);
 		std::string Line;
 		std::vector<std::string> Header;

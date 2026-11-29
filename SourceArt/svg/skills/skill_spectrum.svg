@@ -1,14 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="64" height="64">
-<g stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round">
-<rect x="3.0" y="5.0" width="122.0" height="26.0" rx="9.6" fill="#2A2131" stroke="none"/>
-<rect x="7.2" y="9.2" width="113.6" height="17.6" rx="5.4" fill="#EC7B7B" stroke="none"/>
-<rect x="3.0" y="28.0" width="122.0" height="26.0" rx="9.6" fill="#2A2131" stroke="none"/>
-<rect x="7.2" y="32.2" width="113.6" height="17.6" rx="5.4" fill="#F8A08C" stroke="none"/>
-<rect x="3.0" y="51.0" width="122.0" height="26.0" rx="9.6" fill="#2A2131" stroke="none"/>
-<rect x="7.2" y="55.2" width="113.6" height="17.6" rx="5.4" fill="#F4A968" stroke="none"/>
-<rect x="3.0" y="74.0" width="122.0" height="26.0" rx="9.6" fill="#2A2131" stroke="none"/>
-<rect x="7.2" y="78.2" width="113.6" height="17.6" rx="5.4" fill="#F2C65B" stroke="none"/>
-<rect x="3.0" y="97.0" width="122.0" height="26.0" rx="9.6" fill="#2A2131" stroke="none"/>
-<rect x="7.2" y="101.2" width="113.6" height="17.6" rx="5.4" fill="#AEDC84" stroke="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" data-look="sticker" data-rim="0.000" data-ink="5.950">
+<g stroke-linejoin="round" stroke-linecap="round">
+<polyline points="26.81,95.64 70.29,59.03" fill="none" stroke="#2A2131" stroke-width="25.63"/>
+<polyline points="26.81,95.64 70.29,59.03" fill="none" stroke="#A88BFF" stroke-width="13.73"/>
+<polyline points="26.81,95.64 70.29,59.03" fill="none" stroke="#FFFFFF" stroke-width="5.03"/>
+<polygon points="61.60,69.01 61.38,60.02 62.63,51.87 65.22,44.61 69.03,38.29 73.95,32.96 79.87,28.67 86.65,25.47 94.18,23.40 102.35,22.52 111.03,22.87 110.44,31.46 108.73,39.38 105.95,46.54 102.17,52.87 97.43,58.30 91.81,62.73 85.35,66.10 78.13,68.32 70.19,69.32" fill="#5DB33D" stroke="#2A2131" stroke-width="5.95"/>
+<polyline points="66.54,64.06 101.14,32.76" fill="none" stroke="#2A2131" stroke-width="3.30"/>
 </g>
 </svg>

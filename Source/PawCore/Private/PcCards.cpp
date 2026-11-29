@@ -16,20 +16,45 @@ namespace Pc
 			return It == P.CardLevels.end() ? 0 : It->second;
 		}
 
+		// D33 E4: past the table, the last value plus Step for every level beyond it, held at Limit (a floor when the
+		// step falls, a ceiling when it rises; none when NaN). Without a Step (NaN) the table's last step.
+		double PastTable(const std::vector<double>& Values, int64_t Level, double Step, double Limit)
+		{
+			const size_t N = Values.size();
+			if (std::isnan(Step))
+			{
+				Step = N >= 2 ? Values[N - 1] - Values[N - 2] : 0.0;
+			}
+			const double V = Values[N - 1] + Step * static_cast<double>(Level - static_cast<int64_t>(N));
+			if (std::isnan(Limit))
+			{
+				return V;
+			}
+			return Step < 0.0 ? std::max(V, Limit) : std::min(V, Limit);
+		}
+
 		double CostAt(const PcCard& Card, int64_t Level)
 		{
-			if (Card.Cost == CardCost::NONE || Level < 1 || Level > static_cast<int64_t>(Card.CostValues.size()))
+			if (Card.Cost == CardCost::NONE || Level < 1 || Card.CostValues.empty())
 			{
 				return 0.0;
+			}
+			if (Level > static_cast<int64_t>(Card.CostValues.size()))
+			{
+				return Card.HasNoLastLevel() ? PastTable(Card.CostValues, Level, Card.CostStep, Card.CostLimit) : 0.0;
 			}
 			return Card.CostValues[static_cast<size_t>(Level - 1)];
 		}
 
 		double ValueAt(const PcCard& Card, int64_t Level)
 		{
-			if (Level < 1 || Level > static_cast<int64_t>(Card.LevelValues.size()))
+			if (Level < 1 || Card.LevelValues.empty())
 			{
 				return 0.0;
+			}
+			if (Level > static_cast<int64_t>(Card.LevelValues.size()))
+			{
+				return Card.HasNoLastLevel() ? PastTable(Card.LevelValues, Level, Card.LevelStep, Card.LevelLimit) : 0.0;
 			}
 			return Card.LevelValues[static_cast<size_t>(Level - 1)];
 		}
@@ -99,6 +124,7 @@ namespace Pc
 		case CardEffect::AURA_PULSE: return PcCardRequirement::Aura;
 		case CardEffect::AURA_SLOW: return PcCardRequirement::Aura;
 		case CardEffect::EDGE_BURN: return PcCardRequirement::Aura;
+		case CardEffect::AFTERBURN: return PcCardRequirement::Aura;
 		case CardEffect::POUNCE_CHAIN: return PcCardRequirement::Pounce;
 		case CardEffect::POUNCE_CRATER: return PcCardRequirement::Pounce;
 		case CardEffect::POUNCE_KILL_REFUND: return PcCardRequirement::Pounce;
@@ -151,7 +177,7 @@ namespace Pc
 		{
 			return false;
 		}
-		if (OwnedLevel(P, Card.Id) >= static_cast<int64_t>(Card.LevelValues.size()))
+		if (IsCardMaxed(Card, OwnedLevel(P, Card.Id)))
 		{
 			return false;
 		}
@@ -174,7 +200,7 @@ namespace Pc
 			Hint.Kind = PcCardHintKind::Banished;
 			return Hint;
 		}
-		if (OwnedLevel(P, Card.Id) >= static_cast<int64_t>(Card.LevelValues.size()))
+		if (IsCardMaxed(Card, OwnedLevel(P, Card.Id)))
 		{
 			Hint.Kind = PcCardHintKind::MaxLevel;
 			return Hint;
@@ -208,9 +234,22 @@ namespace Pc
 		return Out;
 	}
 
+	bool IsCardMaxed(const PcCard& Card, int64_t Level)
+	{
+		if (!Card.HasNoLastLevel())
+		{
+			return Level >= static_cast<int64_t>(Card.LevelValues.size());
+		}
+		// D33 E4: no last level, but a take that changes nothing (its value and its cost held at their limits, as Dilated at
+		// five cards a hand) is not offered.
+		return Level >= static_cast<int64_t>(Card.LevelValues.size()) && ValueAt(Card, Level + 1) == ValueAt(Card, Level)
+			&& CostAt(Card, Level + 1) == CostAt(Card, Level);
+	}
+
 	int64_t CardMaxLevel(const PcCard& Card)
 	{
-		return static_cast<int64_t>(Card.LevelValues.size());
+		// D33 E4: 0 = no last level.
+		return Card.HasNoLastLevel() ? 0 : static_cast<int64_t>(Card.LevelValues.size());
 	}
 
 	double CardValueAt(const PcCard& Card, int64_t Level)

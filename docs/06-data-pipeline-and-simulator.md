@@ -31,7 +31,7 @@ and its field in `PcDataRows.h` (edited by hand since D22).
 
 **History.** The exporter (`tools/export_godot_data.py`, deleted 2026-11-24) ran on 2026-10-28: **266 resources in 11 classes** (41 achievements, 5 bosses, 28 cards, 1 combat constants, 59 enemies,
 7 evolution stages, 10 jobs, 1 Reawaken constants, 87 skill nodes, 12 biomes, 15 shop lines), every enum written by NAME, 0
-unknown enum values (since F2, 2026-11-03: 264 resources, 39 achievements).
+unknown enum values (since F2, 2026-11-03: 264 resources, 39 achievements; 35 since D32, 2026-11-27).
 
 Conventions it wrote, kept for hand edits:
 - first column `id`, lower-case; `_godot_file` last (provenance; it also orders the deck and the achievement roster, see §4,
@@ -47,6 +47,22 @@ deleted 2026-11-24.
 **`Data/InputMap.csv`** (2026-11-04, exported from the first try's `project.godot [input]`; edited by hand since D22): one
 row per event, the first try's codes beside the Unreal keys (doc 05 §3). It is not a DataTable: `tools/create_input_assets.py`
 makes the Enhanced Input assets from it, `tools/gen_input_defaults.py` the remapping's defaults.
+
+### 2.1 The columns and switches of 2026-11-27 (D33-D36, HANDOFF-LOG (165))
+- **TierData** `spawn_growth`, `spawn_from` (`;` lists beside `spawn_pool`; D33 E1, the roster ladder): a kind weighs
+  `spawn_weights x s ^ growth` once the Spawn Rate upgrade's multiplier `s` reaches `from`. Empty = the old fixed weight.
+- **CardData** `level_step`, `level_limit`, `cost_step`, `cost_limit` (D33 E4): a take past the table; a card with no
+  `level_step` keeps a last level.
+- **CodeConstants**, each a switch whose 0 is the first try's rule (the recorded replays run it): `kitten_speed_capped`,
+  `boss_summon_free`, `edge_burn_outward`; and `afterburn_sec`, `boss_hit_radius_px`; `retired_branches` adds audit,
+  deep_pockets, auto_bait.
+- **The recorded data** (`Source/PawCore/Tests/Data/recorded/*.csv`, read through `Tests/PcRecordedData.h`): Data/ as it
+  was just before D33, which the Godot fixture runners replay on (`PcTest::RecordedData`, `RecordedFirstTryData` with
+  every switch at the first try's rule). A NUMBER change in Data/ leaves the fixtures alone; a RULE change still edits
+  the rows it changes. Never edit the recorded files to make a test pass.
+- **pawsim** reads all of it with no levers: the ladder (`Tier.pool` from the State's Spawn Rate, `LADDER_STATE`), the free
+  summon and its engagement at the time limit (`BOSS_SUMMON_FREE`), the retired skills (`RETIRED_BRANCHES`). The old
+  levers (`roster`, `nobait`, `fight<s>`) still work and change nothing on today's data.
 
 ## 3. Enums: by NAME, append-only meaning
 

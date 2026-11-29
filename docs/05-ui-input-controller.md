@@ -444,6 +444,28 @@ auto-pick; RB steps over four pages there, three elsewhere).
   off plate and a red "Need {amount} more" when short; a locked row: its name and line only. Hidden on another page.
   Achievements, Catches, the tabs and the tree move onto it next (docs/WORKLIST-PLAYTEST-2026-11-26.md P4.1).
 
+#### 6.1a The playtest's HUD changes of 2026-11-27 (HANDOFF-LOG (165))
+- **The Summon button** (D33 E2, D35 C5; notes 33, 42): the Realms page's BaitButton with `boss_summon_free` on: "Summon
+  {boss}" (BOSS_summon) over the strength meter "Damage: {have} / {need}" (BOSS_strength, its second line via
+  `SetDetail`), the boss's round portrait (`PawUi::BossIconName`, 52 px), its own plate (`SetPlate`: `UI_SUMMON`, or
+  `UI_SUMMON_READY` once strong enough, when it also leans). The fight on: "{boss} is here"; beaten: "{boss} beaten",
+  locked. Outside a boss biome: BOSS_elsewhere with the next boss's portrait (a draft line). The zone plate reads
+  BOSS_summon; the time running out toasts BOSS_left; the Realms hint is REALMS_hint_summon (a draft line), set at run
+  time (`RealmsBlurb`). Bait's lines stay for `boss_summon_free` 0.
+- **The achievements' tooltip** (P4.1, note 23): the shared card for the plate under the mouse (the plates are hit-testable
+  now) or the one whose Claim button rings: the icon and name, how it is earned (`Pc::AchievementHow`, AWARD_how_*), the
+  progress as Now, the reward on the Stardust chip; secret ones show nothing. `ShowAwardTip`, `PlaceTipBeside`. A plate
+  with no Claim button cannot take a pad's focus yet: the pad reads those rows' text on the plate only (open).
+- **The Catches page** (P4.6, note 19): this run's cards only ("This run's cards"; a row per card taken, the rest of the
+  rows hidden), each "{name}  (Lv {level})" over its words filled with its effect's TOTAL (`Pc::CardEffectTotal`,
+  `Pc::CardCostShown`). The card face says "LEVEL n" with no dots (D33 E4).
+- **The tutorial** (P4.4, note 7): `UPawTutorialOverlay` (WBP_TutorialOverlay, in the viewport at z 880: over the HUD, the
+  card hand and the tree; under Boba at 900; hit-test invisible) driven by `UPawHudScreen::TickTutorial` at 10 Hz:
+  `TutorialFacts()` from PawCore state and the screens, `Pc::ThinkTutorial`, the paw (the Paw Damage icon) tapping beside
+  the step's target (`TutorialTarget`: a dock row or its tab, the card hand's first card, the tree's cheapest affordable
+  node, the boss panel, the Pounce clock, the enemy nearest the cat) and its line on the small plate. The slot keeps
+  what is done. Off with Tutorial tips (Settings > Controls) and `-NoTutorial`.
+
 ### 6.2 Skill tree (`UPawSkillTreeScreen`)
 **The Compass, 2026-11-26 (D27, HANDOFF-LOG (158)); this paragraph overrides the hex-era notes below where they differ.** Layout: `PcTreeLayout` seats every skill on a grid (`GridPitch` 172 between squares, a skill 84 px), one root (the hub) in the middle, a slice of the compass per trunk (`TrunkWheel`: Claws straight up, clockwise), inner rings first; no shared square, no crossing link, no link over a skill (`Tests/PcTreeLayoutTests.cpp`, the old Godot fixture retired). Reveal: `TreeNodeReveal`: owned or on sale in full, one ring ahead at 30 %, the rest collapsed and out of the pad's reach (`TreeNavPick(..., &Among)`, rules written again when the reveal grows); the fit frames what is shown and the branch names. Look: a sticker per node in `UPawHexPlate` (name kept; a rounded square for a skill with levels, a circle for a one-time skill, a diamond 1.25x for a job; shadow, die-cut rim, edge, fill), owned in its trunk's card colour, the rest dark (`PawTree::TrunkLooks`, `NodeDark`), the gold ring when it can be bought now; chips painted by `UPawTreeNode::NativePaint` over the picture (an owned ladder's level, green when full; an owned one-time skill's tick; the price of what is on sale, yellow when affordable); links an ink road with a core (the trunk's colour where owned, dashed cream to a skill on sale, dim otherwise); the hub a yellow disc with the paw and its name; each trunk's name in the field (`TreeBranchLabels`). No captions (the name is the tooltip's). Kept: the sky (designer 2026-09-14), the halos, the shine, the Unicorn's rings (now round), the tooltip (its redesign comes with P4.1's shared tooltip, words approved: `TIP_*`).
 
@@ -458,6 +480,18 @@ auto-pick; RB steps over four pages there, three elsewhere).
   `check_hud` assertions).
 - **Pad navigation from the lattice**: each node's four neighbours written once per layout (`nav_pick` port) as explicit
   navigation; a test walks every node from where the tree opens. Q/X next affordable; right stick pans; RT/LT zoom.
+- **Buying is a one-second HOLD (D39, 2026-11-27)**: the node's own press and release (mouse, Enter / Space, pad A; Common
+  UI's button events, so every device holds the same way) start and cancel it; a click alone buys nothing. While held, the
+  node's INSIDE (its sticker and picture: `GetRootWidget()`'s render transform, so the juice's hover pop, press squash and
+  purchase punch on the node itself compose with it, and the price chip stays still) shakes harder as it goes and hops; the
+  canvas zooms up to 22 % about the node (`ViewTransform`: the player's pan and zoom are untouched; the tooltip and the
+  names follow the view's zoom); the plate paints a rainbow along its outline from the top, clockwise, over the die-cut rim
+  (never thinner than 4.5 px on screen). At 1 s `PressNode` buys one level and `UPawTreeSparks` (a paint-only piece over
+  the nodes, `WBP_TreeSparks`) throws a gold burst; holding on buys nothing more; let go early, nothing is bought and the
+  rainbow drains. Closing the tree, the ceremony or the node going off sale ends a hold. Effects off: no shake, hop, swell or
+  zoom. The drivers (soak, shots) and the tests call `PressNode` directly; the pad tour holds A.
+  The tree's legend starts "{press} Hold to buy" (`TREE_legend`, approved 2026-11-28; the press picture follows the
+  device).
 - Tooltip docked (pad) or following (mouse). Unicorn purchase plays `UPawUnicornCeremony` over the tree (AS BUILT, phase 6 slice 6a: the tree's last part, collapsed until it plays; while it plays it eats every click, holds the keys (the tree hands it each one and buys nothing: Back cannot close the tree), a press after 0.6 s skips to the fade, and the tree takes its focus back when it ends). **Boba never over the
   tree** (`UPawBobaSubsystem::Suppress()`, which also cuts a cameo in flight).
 - Asks before every return to the game after a Reawaken. **Since P4.7 (2026-11-26, playtest note 27)** in
@@ -468,6 +502,13 @@ auto-pick; RB steps over four pages there, three elsewhere).
 - **S4 measured**: 87 Common-button nodes in one canvas, links in a `HitTestInvisible` paint widget beneath them, geometry
   navigation written once: all 87 x 4 rules verified by pressing them; opening the screen costs 6-9 ms; auto-pan by render
   transform kept every focused node on screen at 2x zoom.
+
+- **2026-11-27 (HANDOFF-LOG (165))**: the tooltip is the shared card (WBP_Tooltip as `TreeTooltip` in the asset's
+  TipLayer; the first try's eight-line `TipPanel` grafted out): the skill's icon, name and "owned/max"; ONE line (the
+  blurb's first sentence: its range sentence is what the numbers show); Now -> Next as the skill's effect phrases ("Gives"
+  for an unlock not bought); the price on its Stardust chip; one red chip for what stops the buy (TREE_closed,
+  TREE_locked_parent, TREE_locked_reawaken, TREE_browse, or TIP_short's "Need {amount} more"). The background is the
+  concept's dark ink-plum (D36). The tests read the card's parts in reading order (`GetTipLines`).
 
 ### 6.3 Others
 

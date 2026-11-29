@@ -208,7 +208,8 @@ namespace Pc
 				}
 				if (Card && Level >= 1)
 				{
-					P.CardLevels[Id] = std::min<int64_t>(Level, CardMaxLevel(*Card));
+					// D33 E4: a card with no last level is held to a sane bound instead.
+					P.CardLevels[Id] = std::min<int64_t>(Level, CardMaxLevel(*Card) > 0 ? CardMaxLevel(*Card) : CardSaneLevel);
 				}
 			}
 			P.BanishedCards.clear();

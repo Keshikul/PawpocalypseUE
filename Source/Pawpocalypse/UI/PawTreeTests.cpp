@@ -52,7 +52,9 @@
 #include "UI/PawReawakenCeremony.h"
 #include "UI/PawRootLayout.h"
 #include "UI/PawSettingsDialog.h"
+#include "Save/PawSettingsSubsystem.h"
 #include "UI/PawSkillTreeScreen.h"
+#include "UI/PawTooltip.h"
 #include "UI/PawBoba.h"
 #include "UI/PawConfirmDialog.h"
 #include "UI/PawText.h"
@@ -241,7 +243,7 @@ bool FPawTreeOpensTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("every hidden node off the board, every shown one on it"), Agrees, static_cast<int32>(W.D().Branches.size()));
 	const Pc::PcRect2 B = Tree->GetFitBounds();
-	TestTrue(TEXT("the fit frames what is shown, not the whole tree"), B.W < Pc::TreeBounds(L).W);
+	TestTrue(TEXT("the fit frames what is shown, not the whole tree"), B.W * B.H < Pc::TreeBounds(L).W * Pc::TreeBounds(L).H);
 	TestEqual(TEXT("fitted on open (the content area under the header)"), Tree->GetZoom(), Pc::TreeFitZoom(B, 1920.0, 950.0), 1e-9);
 	TestEqual(TEXT("and centred"), Tree->GetPan().X, 960.0 - B.CentreX() * Tree->GetZoom(), 1e-6);
 	// R4h: the real view size arrives on the first tick (at 150 % UI: 1280 x 720); the fit and the centre follow it.
@@ -498,6 +500,237 @@ bool FPawTreeSpendTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPawTreeHoldTest, "Pawpocalypse.UI.Tree.Hold", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPawTreeHoldTest::RunTest(const FString& Parameters)
+{
+	// D39 (designer 2026-11-27): a node is HELD a second to buy. A click alone buys nothing; the press starts the hold (the
+	// node's own press event: mouse, Enter / Space, pad A); while it lasts the node's inside shakes harder as it goes and hops,
+	// swells, the view zooms in about it and its outline fills with the rainbow; letting go cancels (nothing bought, the
+	// rainbow drains, the view and the node come back); at the end one level is bought and a gold burst goes off; holding on
+	// buys nothing more. Effects off: no shake, swell or zoom, the rainbow, the purchase and a glow stay.
+	FTreeWorld W;
+	if (!W.Open(*this))
+	{
+		W.Close();
+		return false;
+	}
+	const Pc::PcGameData& D = W.D();
+	Pc::PcProgress& P = W.P();
+	UPawSettingsSubsystem* Settings = W.GI->GetSubsystem<UPawSettingsSubsystem>();
+	if (!W.Hud->GetAskReawakenButton()->IsTicked())
+	{
+		W.Hud->ToggleAskBeforeReawaken();
+	}
+	P.LifetimeCatnipEver = 1e12;
+	P.LifetimeCatnipThisCycle = 1e12;
+	P.Catnip = 1e12;
+	W.Hud->RefreshNow();
+	W.Hud->PressReawaken();
+	W.Hud->PressReawaken();
+	for (int32 I = 0; I < 400 && W.Hud->GetCeremony()->IsPlaying(); ++I)
+	{
+		W.Hud->Pump(1.0 / 60.0);
+	}
+	UPawSkillTreeScreen* Tree = W.Hud->GetSkillTree();
+	if (!TestTrue(TEXT("the spend step is up"), Tree && Tree->IsActivated() && Tree->IsSpendMode()) || !TestNotNull(TEXT("Settings"), Settings))
+	{
+		W.Close();
+		return false;
+	}
+	P.Stardust = 1e9; // a ladder's every level for sale
+	Tree->RefreshAll();
+	std::string Ladder;
+	for (const std::string& B : Tree->GetLayout().Order)
+	{
+		const Pc::PcSkillBranch* Branch = D.FindBranch(B);
+		const UPawTreeNode* Node = Tree->GetNode(UTF8_TO_TCHAR(B.c_str()));
+		if (Branch && Node && Node->GetLook().Reveal == Pc::PcTreeReveal::Full && Pc::TreeCanBuyNow(D, P, B) && Pc::BranchMaxLevel(*Branch) >= 4)
+		{
+			Ladder = B;
+			break;
+		}
+	}
+	if (!TestFalse(TEXT("a ladder for sale"), Ladder.empty()))
+	{
+		W.Close();
+		return false;
+	}
+	const FString Id = UTF8_TO_TCHAR(Ladder.c_str());
+	UPawTreeNode* N = Tree->GetNode(Id);
+	UWidget* Body = N ? N->GetRootWidget() : nullptr;
+	if (!TestNotNull(TEXT("the node's inside"), Body))
+	{
+		W.Close();
+		return false;
+	}
+	const UPawHexPlate* Plate = N->GetPlate();
+	const UPawTreeSparks* Sparks = Tree->GetSparks();
+	if (!TestNotNull(TEXT("its plate"), Plate) || !TestNotNull(TEXT("the burst layer"), Sparks))
+	{
+		W.Close();
+		return false;
+	}
+	auto Level = [&]() { return Pc::BranchLevel(P, Ladder); };
+	const int64 L0 = Level();
+	constexpr double Dt = 1.0 / 60.0;
+	auto Run = [&](double Seconds)
+	{
+		const int32 Steps = FMath::RoundToInt(Seconds / Dt);
+		for (int32 I = 0; I < Steps; ++I)
+		{
+			Tree->StepHold(Dt);
+		}
+	};
+	auto AtRest = [&]()
+	{
+		const FWidgetTransform T = Body->GetRenderTransform();
+		return T.Translation.IsNearlyZero(1e-6) && FMath::IsNearlyZero(T.Angle, 1e-4f) && T.Scale.Equals(FVector2D(1.0, 1.0), 1e-6);
+	};
+	TestTrue(TEXT("the view starts at the player's zoom"), FMath::IsNearlyEqual(Tree->GetViewZoom(), Tree->GetZoom(), 1e-9));
+
+	// A click alone buys nothing.
+	N->OnClicked().Broadcast();
+	Run(1.5);
+	TestEqual(TEXT("a click alone buys nothing"), Level(), L0);
+	TestFalse(TEXT("and starts no hold"), Tree->IsHolding());
+
+	// The press starts the hold; half way: nothing bought, the rainbow half round, the view zoomed in, the node moving.
+	const double PlayerZoom = Tree->GetZoom();
+	N->OnPressed().Broadcast();
+	TestTrue(TEXT("the press starts the hold"), Tree->IsHolding() && Tree->GetHoldId() == Id);
+	double EarlyShake = 0.0, LateShake = 0.0, EarlyTilt = 0.0, LateTilt = 0.0;
+	double LiftPx = 0.0; // the late frames' mean height above rest, in screen px (the shake goes both ways; a hop only up)
+	int32 LateFrames = 0;
+	for (int32 I = 0; I < 54; ++I) // to 0.9 s
+	{
+		Tree->StepHold(Dt);
+		const double T = Tree->GetHoldProgress();
+		const double Side = FMath::Abs(Tree->GetHoldShake().X), Tilt = FMath::Abs(Tree->GetHoldTilt());
+		if (T <= 0.3)
+		{
+			EarlyShake = FMath::Max(EarlyShake, Side);
+			EarlyTilt = FMath::Max(EarlyTilt, Tilt);
+		}
+		if (T >= 0.6)
+		{
+			LateShake = FMath::Max(LateShake, Side);
+			LateTilt = FMath::Max(LateTilt, Tilt);
+			LiftPx += -Tree->GetHoldShake().Y * Tree->GetViewZoom();
+			++LateFrames;
+		}
+		if (I == 29)
+		{
+			TestEqual(TEXT("half a second: half the hold"), Tree->GetHoldProgress(), 0.5, 0.02);
+			TestEqual(TEXT("the outline half filled with the rainbow"), Plate->GetHoldProgress(), Tree->GetHoldProgress(), 1e-9);
+			TestTrue(TEXT("the view zoomed in on it"), Tree->GetHoldZoom() > 1.1 && Tree->GetViewZoom() > Tree->GetZoom());
+			TestFalse(TEXT("the node's inside moves"), AtRest());
+			TestEqual(TEXT("the player's own zoom untouched"), Tree->GetZoom(), PlayerZoom);
+		}
+	}
+	TestEqual(TEXT("0.9 s: nothing bought yet"), Level(), L0);
+	TestTrue(FString::Printf(TEXT("it shakes harder as it goes (%.2f px early, %.2f late)"), EarlyShake, LateShake), EarlyShake > 0.0 && LateShake > 2.0 * EarlyShake);
+	TestTrue(FString::Printf(TEXT("and tilts harder (%.2f deg early, %.2f late)"), EarlyTilt, LateTilt), EarlyTilt > 0.0 && LateTilt > 2.0 * EarlyTilt);
+	LiftPx /= FMath::Max(LateFrames, 1);
+	TestTrue(FString::Printf(TEXT("it hops (%.2f px up on average, on screen)"), LiftPx), LiftPx > 1.2);
+	TestTrue(TEXT("it swells"), Tree->GetHoldSwell() > 1.05 && Body->GetRenderTransform().Scale.X > 1.05);
+	// The paint: the plate draws the rainbow.
+	const int32 RingsBefore = Plate->GetRingPaints();
+	PawLayout::Arrange(Tree, FVector2D(1920.0, 1080.0), 1.0f, 1);
+	TestTrue(TEXT("the plate paints the rainbow"), Plate->GetRingPaints() > RingsBefore);
+
+	// Let go before the end: cancelled.
+	N->OnReleased().Broadcast();
+	TestFalse(TEXT("letting go cancels the hold"), Tree->IsHolding());
+	TestTrue(TEXT("the node at rest at once"), AtRest());
+	Run(1.5);
+	TestEqual(TEXT("a cancelled hold buys nothing"), Level(), L0);
+	TestEqual(TEXT("its rainbow drained"), Plate->GetHoldProgress(), 0.0);
+	TestEqual(TEXT("the view back at the player's zoom"), Tree->GetHoldZoom(), 1.0, 1e-9);
+	TestTrue(TEXT("no burst"), Sparks->GetBursts() == 0 && Sparks->IsIdle());
+
+	// Held to the end: one level, a gold burst, the node at rest, the view easing back.
+	N->OnPressed().Broadcast();
+	Run(0.95);
+	TestEqual(TEXT("0.95 s: not yet"), Level(), L0);
+	Run(0.1);
+	TestEqual(TEXT("1 s: one level bought"), Level(), L0 + 1);
+	TestFalse(TEXT("the hold is over"), Tree->IsHolding());
+	TestTrue(TEXT("the node at rest"), AtRest());
+	TestEqual(TEXT("its rainbow off"), Plate->GetHoldProgress(), 0.0);
+	TestEqual(TEXT("a gold burst"), Sparks->GetBursts(), 1);
+	TestTrue(TEXT("sparkles fly and a ring opens"), Sparks->GetSparks().Num() > 8 && Sparks->GetFlashes().Num() == 1
+		&& Sparks->GetFlashes()[0].bOpens);
+	bool bRiseThenFall = false;
+	if (Sparks->GetSparks().Num() > 0) // (none: failed above; never read past the end)
+	{
+		const UPawTreeSparks::FSpark First = Sparks->GetSparks()[0]; // the first is thrown straight up
+		Run(0.05);
+		const double Up = Sparks->GetSparks().Num() > 0 ? Sparks->GetSparks()[0].Velocity.Y : 0.0;
+		bRiseThenFall = First.Velocity.Y < 0.0 && Up > First.Velocity.Y;
+	}
+	TestTrue(TEXT("a sparkle thrown up slows (it falls back)"), bRiseThenFall);
+	const int32 SparkPaints = Sparks->GetPaints();
+	PawLayout::Arrange(Tree, FVector2D(1920.0, 1080.0), 1.0f, 1);
+	TestTrue(TEXT("the burst paints"), Sparks->GetPaints() > SparkPaints);
+	// Held on: one level a press.
+	Run(2.0);
+	TestEqual(TEXT("held on, nothing more is bought"), Level(), L0 + 1);
+	TestTrue(TEXT("the burst is over"), Sparks->IsIdle());
+	TestEqual(TEXT("the view eased back"), Tree->GetHoldZoom(), 1.0, 1e-9);
+	// Let go and held again: the next level.
+	N->OnReleased().Broadcast();
+	N->OnPressed().Broadcast();
+	TestTrue(TEXT("pressed again"), Tree->IsHolding());
+	Run(1.05);
+	TestEqual(TEXT("a second hold, a second level"), Level(), L0 + 2);
+	N->OnReleased().Broadcast();
+
+	// A node that cannot be bought now starts no hold; one that stops being for sale mid-hold is let go.
+	const double Stash = P.Stardust;
+	P.Stardust = 0.0;
+	Tree->RefreshAll();
+	N->OnPressed().Broadcast();
+	TestFalse(TEXT("nothing to pay with: no hold"), Tree->IsHolding());
+	N->OnReleased().Broadcast();
+	P.Stardust = Stash;
+	Tree->RefreshAll();
+	N->OnPressed().Broadcast();
+	Run(0.3);
+	P.Stardust = 0.0;
+	Run(1.0);
+	TestFalse(TEXT("broke mid-hold: let go"), Tree->IsHolding());
+	TestEqual(TEXT("and nothing bought"), Level(), L0 + 2);
+	N->OnReleased().Broadcast();
+	P.Stardust = Stash;
+	Tree->RefreshAll();
+
+	// The effects setting off: no shake, swell or zoom; the rainbow fills, the purchase happens, a glow fades in place.
+	Settings->SetEffectsEnabled(false);
+	N->OnPressed().Broadcast();
+	Run(0.5);
+	TestTrue(TEXT("effects off: the node still"), AtRest() && Tree->GetHoldShake().IsNearlyZero());
+	TestEqual(TEXT("effects off: no zoom"), Tree->GetHoldZoom(), 1.0, 1e-9);
+	TestEqual(TEXT("effects off: the rainbow still fills"), Plate->GetHoldProgress(), 0.5, 0.02);
+	const int32 BurstsBefore = Sparks->GetBursts();
+	Run(0.55);
+	TestEqual(TEXT("effects off: bought"), Level(), L0 + 3);
+	TestTrue(TEXT("effects off: a glow, nothing flies"), Sparks->GetBursts() == BurstsBefore + 1 && Sparks->GetSparks().Num() == 0
+		&& Sparks->GetFlashes().Num() == 1 && !Sparks->GetFlashes()[0].bOpens);
+	N->OnReleased().Broadcast();
+	Settings->SetEffectsEnabled(true);
+
+	// Leaving the screen ends a hold: nothing bought, the view back.
+	N->OnPressed().Broadcast();
+	Run(0.5);
+	Tree->DeactivateWidget();
+	TestFalse(TEXT("closed mid-hold: let go"), Tree->IsHolding());
+	TestEqual(TEXT("and the view back"), Tree->GetHoldZoom(), 1.0, 1e-9);
+	TestEqual(TEXT("and nothing bought"), Level(), L0 + 3);
+	W.Close();
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPawTreeTextTest, "Pawpocalypse.UI.Tree.Text", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
 bool FPawTreeTextTest::RunTest(const FString& Parameters)
@@ -541,27 +774,30 @@ bool FPawTreeTextTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("every branch level compared"), Compared > 600);
 	TestEqual(TEXT("and each says what Godot says"), Wrong, 0);
 
-	// The tooltip as read: a ladder's title carries owned/max; Next in its colour; why a node is shut.
+	// The tooltip as read (P4.1 / C1, playtest note 15: the shared card): the name, the level apart; ONE line, the blurb's
+	// first sentence; Gives (an unlock not bought) or Now -> Next as the effect phrases; the price; why it cannot be bought.
 	UPawSkillTreeScreen* Tree = W.OpenTree(*this, true);
 	if (Tree)
 	{
 		Tree->ShowTip(TEXT("claws"), true);
-		const Pc::PcSkillBranch* Claws = W.D().FindBranch("claws");
-		TestEqual(TEXT("a ladder's title"), S(Tree->GetTipTitle()), FString::Printf(TEXT("Claws  0/%lld"), static_cast<long long>(Pc::BranchMaxLevel(*Claws))));
-		const TArray<FText> Lines = Tree->GetTipLines();
-		TestTrue(TEXT("the blurb first"), Lines.Num() > 0 && S(Lines[0]) == S(PawText::TreeBlurb("claws")));
-		const FString Next = FString(TEXT("Next: ")) + S(PawText::TreeEffect(Pc::TreeEffectPhrases(W.D(), "claws", 1)));
-		TestTrue(TEXT("the next level"), Lines.ContainsByPredicate([&](const FText& T) { return T.ToString() == Next; }));
-		TestTrue(TEXT("its cost"), Lines.ContainsByPredicate([&](const FText& T) { return T.ToString().StartsWith(TEXT("Cost: ")) && T.ToString().EndsWith(TEXT(" Stardust")); }));
-		TestTrue(TEXT("too poor: what you have"), Lines.ContainsByPredicate([](const FText& T) { return T.ToString() == TEXT("You have 0."); }));
-		// A blurb's action token is the device's prompt (input_prompts_godot.tsv blurb_pounce, family 0: the left mouse button).
-		Tree->ShowTip(TEXT("unlock_pounce"), true);
-		const TArray<FText> Pounce = Tree->GetTipLines();
-		TestTrue(TEXT("a blurb's {pounce} is the mouse button's glyph"), Pounce.Num() > 0
-			&& S(Pounce[0]).Contains(TEXT("a burst on <g:input_keyboard_mouse_left>, worth more")));
+		UPawTooltip* Card = Tree->GetTreeTooltip();
+		if (TestNotNull(TEXT("the card"), Card))
+		{
+			TestEqual(TEXT("its name"), S(Tree->GetTipTitle()), FString(TEXT("Claws")));
+			const Pc::PcSkillBranch* Claws = W.D().FindBranch("claws");
+			TestEqual(TEXT("a ladder's level apart"), S(Card->GetLevel()), FString::Printf(TEXT("0/%lld"), static_cast<long long>(Pc::BranchMaxLevel(*Claws))));
+			const FString Blurb = S(PawText::TreeBlurb("claws"));
+			TestTrue(TEXT("one line: the blurb's first sentence"), Blurb.StartsWith(S(Card->GetLine())) && S(Card->GetLine()).EndsWith(TEXT(".")));
+			TestTrue(TEXT("and only that (the range is what the numbers show)"), S(Card->GetLine()).Len() < Blurb.Len());
+			TestEqual(TEXT("not bought: what it gives"), S(Card->GetNow()), S(PawText::TreeEffect(Pc::TreeEffectPhrases(W.D(), "claws", 1))));
+			TestFalse(TEXT("no Next before it is owned"), Card->IsNextShown());
+			TestTrue(TEXT("its price on the chip"), Card->IsCostShown());
+			TestTrue(TEXT("too poor (browsing): why, on the red chip"), Card->IsBlockShown());
+		}
 		// An unlock's title has no count.
 		Tree->ShowTip(TEXT("unlock_aura"), true);
 		TestEqual(TEXT("an unlock's title"), S(Tree->GetTipTitle()), FString(TEXT("Aura")));
+		TestTrue(TEXT("and no level"), Card && S(Card->GetLevel()).IsEmpty());
 		Tree->ShowTip(FString(), false);
 		TestEqual(TEXT("hidden"), Tree->GetTipLines().Num(), 0);
 	}

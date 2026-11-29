@@ -33,6 +33,7 @@
 #include "UI/PawConfirmDialog.h"
 #include "UI/PawTooltip.h"
 #include "UI/PawBoba.h"
+#include "UI/PawTutorialOverlay.h"
 #include "UI/PawPrompts.h"
 #include "UI/PawToast.h"
 #include "UI/PawRootLayout.h"
@@ -161,10 +162,10 @@ namespace PawUi
 			UPawButtonStyle::StaticClass(), UPawLockedButtonStyle::StaticClass(), UPawFlatButtonStyle::StaticClass(), UPawBareButtonStyle::StaticClass(),
 			UPawPlateButtonStyle::StaticClass(), UPawCardFaceStyle::StaticClass(), UPawTreeNodeStyle::StaticClass(),
 			// the pieces (a piece used inside another before it: the button first)
-			UPawButton::StaticClass(), UPawCardFace::StaticClass(), UPawHexPlate::StaticClass(), UPawTreeNode::StaticClass(), UPawTreeLinks::StaticClass(),
+			UPawButton::StaticClass(), UPawCardFace::StaticClass(), UPawHexPlate::StaticClass(), UPawTreeNode::StaticClass(), UPawTreeLinks::StaticClass(), UPawTreeSparks::StaticClass(),
 			UPawPounceClock::StaticClass(), UPawReawakenCeremony::StaticClass(), UPawPromptIcon::StaticClass(), UPawPromptText::StaticClass(), UPawIconText::StaticClass(),
 			UPawControlsPanel::StaticClass(), UPawGarden::StaticClass(), UPawRainbowBar::StaticClass(), UPawRainbowFrame::StaticClass(),
-			UPawTreeSky::StaticClass(), UPawUnicornCeremony::StaticClass(), UPawTooltip::StaticClass(), UPawBobaLayer::StaticClass(),
+			UPawTreeSky::StaticClass(), UPawUnicornCeremony::StaticClass(), UPawTooltip::StaticClass(), UPawBobaLayer::StaticClass(), UPawTutorialOverlay::StaticClass(),
 			// the screens
 			UPawRootLayout::StaticClass(), UPawMainMenu::StaticClass(), UPawHudScreen::StaticClass(), UPawCardPickScreen::StaticClass(),
 			UPawSkillTreeScreen::StaticClass(), UPawJobPicker::StaticClass(), UPawVictoryScreen::StaticClass(),

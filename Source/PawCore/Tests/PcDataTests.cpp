@@ -122,7 +122,7 @@ TEST_CASE("The repo's Data/*.csv loads completely")
 	CHECK(D.Evolutions.size() == 7);
 	CHECK(D.Cards.size() == 28);
 	CHECK(D.Jobs.size() == 10);
-	CHECK(D.Achievements.size() == 39); // F2, 2026-11-03: two removed
+	CHECK(D.Achievements.size() == 35); // F2, 2026-11-03: two removed; D32, 2026-11-27: Reawaken 2, 3, 5, 8, 12 out, 9 in
 	// Biome order is numeric, not the CSV's text order (tier_1, tier_10, tier_11, ...).
 	CHECK(D.Tiers.front().Id == "tier_1");
 	CHECK(D.Tiers[1].Id == "tier_2");
@@ -136,10 +136,13 @@ TEST_CASE("Spot values match the CSV text")
 	const Pc::PcGameData& D = Loaded();
 	const Pc::PcTier& T1 = D.Tiers.front();
 	CHECK(T1.DisplayName == "Backyard");
-	CHECK(T1.SpawnRatePerMin == 120.0);
+	CHECK(T1.SpawnRatePerMin == 60.0); // D33 E1 (playtest note 9: "at least twice as low")
 	CHECK(T1.KillsPerWave == 300);
-	CHECK(T1.SpawnPool == std::vector<std::string>{ "backyard_mouse", "backyard_moth", "alley_mouse", "backyard_gristle" });
-	CHECK(T1.SpawnWeights == std::vector<double>{ 92.0, 5.0, 3.0, 2.0 });
+	// D33 E1: the roster ladder (the common, the Alley's common as the rare, the signature, the gristle from x4).
+	CHECK(T1.SpawnPool == std::vector<std::string>{ "backyard_mouse", "alley_mouse", "backyard_moth", "backyard_gristle" });
+	CHECK(T1.SpawnWeights == std::vector<double>{ 88.0, 8.0, 4.0, 1.5 });
+	CHECK(T1.SpawnGrowth == std::vector<double>{ 0.0, 0.6, 0.8, 0.7 });
+	CHECK(T1.SpawnFrom == std::vector<double>{ 0.0, 0.0, 0.0, 4.0 });
 	CHECK(T1.GoldenEnemy == "backyard_golden_mouse");
 	const Pc::PcEnemy* Dog = D.FindEnemy("alley_dog");
 	REQUIRE(Dog);
@@ -160,7 +163,8 @@ TEST_CASE("Spot values match the CSV text")
 	CHECK(Foreman->TotalHp == 2.05441e+14); // D17 E6 (2026-11-12): x31, re-priced for the new damage curve; D24 (2026-11-24): x3.2
 	// D24 (the designer, 2026-11-24: "2h 55m: 2x Bait + tougher bosses"): twice the kills a Bait, each boss's HP raised so
 	// its first fight at Bait-ready still lasts 1.5-3 min (tools/econ_review.py: the game 113 -> 175 min of pawsim time).
-	const struct { const char* Id; double Hp; int64_t KillsPerBait; } D24[] = { { "park_tyrant", 3.96892e+07, 480 },
+	// D33 (r7, 2026-11-27): the Park Tyrant's HP x0.35 (strength is the gate once Bait goes, E2); every fight 120 s.
+	const struct { const char* Id; double Hp; int64_t KillsPerBait; } D24[] = { { "park_tyrant", 1.38912e+07, 480 },
 		{ "rival_champion", 2.60035e+10, 1622 }, { "void_god", 2.70293e+12, 3000 }, { "factory_foreman", 2.05441e+14, 4400 },
 		{ "litter_king", 3.03124e+15, 5600 } };
 	for (const auto& Want : D24)

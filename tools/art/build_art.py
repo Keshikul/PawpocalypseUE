@@ -59,6 +59,30 @@ def generate(out: Path) -> None:
                        text=True, encoding="utf-8", errors="replace")
     if r.returncode != 0:
         raise SystemExit("build_art: the Sticker icons failed:\n%s%s" % (r.stdout[-2000:], r.stderr[-2000:]))
+    # D35 (C5): the bosses' round portraits for the Summon button, from the boss drawings just made.
+    sys.path.insert(0, str(ART))
+    import boss_portraits
+    boss_portraits.write(out / "ui", out / "bosses")
+    # D35 (C6): Extra Kittens' kitten with a Stardust plus (the skill and its achievement, Big Family).
+    import kitten_plus_icon
+    kitten_plus_icon.write(out)
+    # The realms (2026-11-27, the designer's realm concepts): each realm's still picture, the floor and its props, from the
+    # concept's own drawing code (tools/art/realms) -> backdrops/backdrop_<tier>.png at 1920 x 1080 (over sweet_biomes' 512 px
+    # tiles: T_backdrop_<tier> is drawn once, the size of the view, no longer tiled); and the drawings that move
+    # (ambient/amb_*.svg: the field atlas).
+    write_realms(out)
+
+
+def write_realms(out: Path) -> None:
+    r = subprocess.run(["node", str(ART / "realms" / "realm_art.js"), str(out)], cwd=str(ROOT), capture_output=True,
+                       text=True, encoding="utf-8", errors="replace")
+    if r.returncode != 0:
+        raise SystemExit("build_art: realm_art.js failed:\n%s%s" % (r.stdout[-2000:], r.stderr[-2000:]))
+    import resvg_py
+    for svg in sorted((out / "realms").glob("realm_*.svg")):
+        png = out / "backdrops" / ("backdrop_" + svg.stem[len("realm_"):] + ".png")
+        png.write_bytes(bytes(resvg_py.svg_to_bytes(svg_string=svg.read_text(encoding="utf-8"))))
+    shutil.rmtree(out / "realms")   # the source is the drawing code; the picture is what ships
 
 
 def tree(root: Path, skip=()) -> dict:

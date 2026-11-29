@@ -234,8 +234,8 @@ bool FPawIconsTest::RunTest(const FString& Parameters)
 			TEXT("T_") + FPaths::GetBaseFilename(Utf(Jobs[static_cast<size_t>(I)]->IconPath)));
 	}
 	const FString BaitIcon = H->GetBaitButton()->GetIconName();
-	TestTrue(TEXT("the Bait button wears Bait's or (Catnip short) Catnip's"),
-		BaitIcon == CurrencyIconName(TEXT("bait")) || BaitIcon == CurrencyIconName(TEXT("catnip")));
+	// D33 E2 / D35 (C5): no Bait, so the Summon button wears a boss's round portrait (here: the next boss's).
+	TestTrue(TEXT("the Summon button wears a boss's portrait"), BaitIcon.StartsWith(TEXT("ui_icon_boss_")));
 	bool bSawOwed = false;
 	for (int32 I = 0; I < static_cast<int32>(D.Tiers.size()); ++I)
 	{

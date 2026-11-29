@@ -31,6 +31,9 @@
 #include "Rendering/SlateRenderer.h"
 #include "UI/PawBoba.h"
 #include "UI/PawButton.h"
+#include "UI/PawTooltip.h"
+#include "Internationalization/Culture.h"
+#include "Internationalization/Internationalization.h"
 #include "UI/PawPrompts.h"
 #include "UI/PawText.h"
 #include "UI/PawTokens.h"
@@ -43,6 +46,7 @@
 #include "UI/PawUnicornCeremony.h"
 #include "UI/PawConfirmDialog.h"
 #include "Widgets/CommonActivatableWidgetContainer.h"
+#include "Math/RandomStream.h"
 
 const FName UPawSkillTreeScreen::PauseHolder(TEXT("tree"));
 
@@ -50,6 +54,24 @@ namespace
 {
 	using namespace PawUi;
 	using Pc::PcTreeNodeState;
+
+	// C1 (note 15): the tooltip's one line is a blurb's first sentence (the second is its range, "+15% to +130% over 10
+	// levels", which Now -> Next shows as numbers). Split at the first sentence end a language writes; the whole blurb when
+	// there is none (Thai writes none).
+	FText FirstSentence(const FText& Blurb)
+	{
+		const FString S = Blurb.ToString();
+		int32 Cut = INDEX_NONE;
+		for (const TCHAR* End : { TEXT(". "), TEXT("002"), TEXT("! "), TEXT("? ") })
+		{
+			const int32 At = S.Find(End);
+			if (At != INDEX_NONE && (Cut == INDEX_NONE || At < Cut))
+			{
+				Cut = At;
+			}
+		}
+		return Cut == INDEX_NONE ? Blurb : PawText::Verbatim(S.Left(Cut + 1));
+	}
 
 	// The tooltip's digest (review CR9): everything its lines are made from, but the node.
 	bool SameTip(const Pc::PcTreeTip& A, const Pc::PcTreeTip& B)
@@ -93,11 +115,10 @@ namespace
 	constexpr double CloseSpendPx = 34.0;               // the Continue caption's font_size
 	constexpr double ZoomButtonPx = 44.0;               // ZoomIn custom_minimum_size
 	constexpr double ZoomBoxX = 24.0, ZoomBoxY = 150.0; // ZoomControls position
-	constexpr double TipWidth = 380.0;                  // UpgradeTooltip WIDTH_PX
 	constexpr double TipMargin = 14.0;                  // MARGIN_PX
-	constexpr double TipTitlePx = 20.0;                 // its title font_size
 	constexpr double TipDockX = 24.0, TipDockY = 72.0;  // TIP_DOCK_INSET
 	constexpr double TreePromptPx = 22.0;               // legend.icon_px; the tooltip's bbcode(..., 22)
+	constexpr double TreeTipNumberPx = 18.0;            // C1's tooltip: an effect phrase under Now / Next
 	constexpr double FollowBox = 0.6;                   // FOLLOW_BOX
 	constexpr double FollowSec = 0.18;                  // FOLLOW_SEC
 	constexpr double PanPxPerSec = 1400.0;              // PAN_PX_PER_SEC
@@ -110,6 +131,25 @@ namespace
 	constexpr double RainbowTurnsPerSec = 0.12;
 	constexpr int32 PulseRings = 3;                     // PULSE_RINGS
 	constexpr double PulseStep = 13.0, PulseWidth = 6.0, PulseHz = 0.8; // PULSE_*
+	// Hold to buy (D39, designer 2026-11-27), canvas px at zoom 1 unless said. The shake and the hop grow with the hold.
+	constexpr double HoldShakePx = 5.0;                 // the side-to-side shake at the end of a hold (px ON SCREEN, as the hop)
+	constexpr double HoldShakeStart = 0.15;             // its share at the start; the rest comes in as progress^1.6
+	constexpr double HoldTiltMaxDeg = 7.0;              // the tilt's swing at the end
+	constexpr double HoldShakeHz = 16.0, HoldShakeHzGain = 18.0; // shakes a second at the start, and how many more by the end
+	constexpr double HoldHopPx = 5.0;                   // a hop's height at the end (40 % of it at the start)
+	constexpr double HoldHopHz = 3.2, HoldHopHzGain = 3.5;   // hops a second, and how many more by the end
+	constexpr double HoldSwellMax = 0.10;               // the node swells this much by the end
+	constexpr double HoldZoomBackPerSec = 9.0;          // the view's ease back after a hold (exponential)
+	constexpr double HoldDrainPerSec = 4.0;             // a let-go hold's rainbow drains back this many outlines a second
+	constexpr double HoldRingPx = 7.0;                  // the rainbow's width
+	constexpr double HoldRingFloorPx = 4.5;             // and never thinner than this on screen (the tree fits at ~0.55)
+	constexpr double HoldRingMid = 8.0;                 // its middle: the sticker's size plus this (over the die-cut rim)
+	constexpr double HoldRingTurnsPerSec = 0.6;         // the rainbow turns along it
+	constexpr int32 BurstSparks = 14;                   // the purchase's sparkles (two stars to a dot)
+	constexpr double BurstSpeedMin = 170.0, BurstSpeedMax = 290.0; // their throw, canvas px a second
+	constexpr double BurstLift = 70.0;                  // a pop upward first
+	constexpr double BurstFall = 420.0;                 // then they fall a little (px a second squared)
+	constexpr double BurstDrag = 3.6;                   // and slow (exponential, a second)
 
 	std::string Utf8(const FString& S) { return std::string(TCHAR_TO_UTF8(*S)); }
 
@@ -597,6 +637,242 @@ int32 UPawHexPlate::NativePaint(const FPaintArgs& Args, const FGeometry& Geometr
 	Paint.Polygon(ShapePath(Shape, C, S), ToCanvas(Fill, InStyle));
 	PawUi::PaintCanvas(Paint, Out, Layer, Geometry.GetAccumulatedRenderTransform());
 	++Paints;
+	// D39: the hold to buy fills the outline (over the die-cut rim) with a turning rainbow from the top, clockwise, on an ink
+	// road, a bright bead at its head.
+	if (HoldProgress <= 0.0)
+	{
+		return Layer;
+	}
+	TArray<double> Along;
+	const TArray<FVector2D> Ring = PathPart(OutlineFromTop(Shape, C, S + HoldRingMid), HoldProgress, &Along);
+	if (Ring.Num() < 2)
+	{
+		return Layer;
+	}
+	const float TintA = InStyle.GetColorAndOpacityTint().A;
+	TArray<FLinearColor> Colours;
+	Colours.Reserve(Along.Num());
+	for (const double A : Along)
+	{
+		FLinearColor Col = FPawFxCanvas::FromHsv(FMath::Fmod(A + HoldPhase, 1.0), 0.78, 1.0);
+		Col.A = TintA;
+		Colours.Add(Col);
+	}
+	FPawFxCanvas Band;
+	Band.Polyline(Ring, ToCanvas(PawTokens::INK, InStyle), HoldWidth + 3.0);
+	Band.Polyline(Ring, Colours, HoldWidth, 0.0);
+	if (HoldProgress < 1.0)
+	{
+		Band.Circle(Ring.Last(), HoldWidth * 0.62 + 1.5, ToCanvas(PawTokens::INK, InStyle));
+		Band.Circle(Ring.Last(), HoldWidth * 0.62, ToCanvas(PawTokens::CREAM_FACE, InStyle));
+	}
+	PawUi::PaintCanvas(Band, Out, Layer + 1, Geometry.GetAccumulatedRenderTransform());
+	++RingPaints;
+	return Layer + 1;
+}
+
+void UPawHexPlate::SetHold(double Progress, double Phase, double Width)
+{
+	Progress = FMath::Clamp(Progress, 0.0, 1.0);
+	if (Progress == HoldProgress && (Progress <= 0.0 || (Phase == HoldPhase && Width == HoldWidth)))
+	{
+		return;
+	}
+	HoldProgress = Progress;
+	HoldPhase = Phase;
+	HoldWidth = Width;
+	Invalidate(EInvalidateWidgetReason::Paint);
+}
+
+TArray<FVector2D> UPawHexPlate::OutlineFromTop(EPawNodeShape In, const FVector2D& C, double Size)
+{
+	TArray<FVector2D> P = ShapePath(In, C, Size);
+	if (P.Num() < 3)
+	{
+		return P;
+	}
+	if (In == EPawNodeShape::Square)
+	{
+		// The rounded square's path runs from its top edge's right end round to its left end: the top centre opens and
+		// closes it.
+		const FVector2D Top(C.X, P[0].Y);
+		P.Insert(Top, 0);
+		P.Add(Top);
+	}
+	else
+	{
+		const FVector2D First = P[0]; // the circle and the diamond start at the top; a copy (adding its own element may reallocate)
+		P.Add(First);
+	}
+	return P;
+}
+
+TArray<FVector2D> UPawHexPlate::PathPart(const TArray<FVector2D>& Path, double Fraction, TArray<double>* OutS)
+{
+	TArray<FVector2D> Part;
+	if (OutS)
+	{
+		OutS->Reset();
+	}
+	if (Path.Num() < 2 || Fraction <= 0.0)
+	{
+		return Part;
+	}
+	double Total = 0.0;
+	for (int32 I = 1; I < Path.Num(); ++I)
+	{
+		Total += FVector2D::Distance(Path[I - 1], Path[I]);
+	}
+	if (Total <= 0.0)
+	{
+		return Part;
+	}
+	const double Want = FMath::Min(Fraction, 1.0) * Total;
+	double Run = 0.0;
+	Part.Add(Path[0]);
+	if (OutS)
+	{
+		OutS->Add(0.0);
+	}
+	for (int32 I = 1; I < Path.Num(); ++I)
+	{
+		const double Seg = FVector2D::Distance(Path[I - 1], Path[I]);
+		if (Run + Seg >= Want)
+		{
+			const double K = Seg > 0.0 ? (Want - Run) / Seg : 0.0;
+			Part.Add(FMath::Lerp(Path[I - 1], Path[I], K));
+			if (OutS)
+			{
+				OutS->Add(Want / Total);
+			}
+			return Part;
+		}
+		Run += Seg;
+		Part.Add(Path[I]);
+		if (OutS)
+		{
+			OutS->Add(Run / Total);
+		}
+	}
+	return Part;
+}
+
+// --- the purchase's gold burst (D39) ----------------------------------------------------------------------------------------
+
+void UPawTreeSparks::Burst(const FVector2D& At, double Box, bool bEffects, double Scale)
+{
+	++Bursts;
+	Scale = FMath::Max(Scale, 1.0);
+	FFlash F;
+	F.At = At;
+	F.Box = Box;
+	F.bOpens = bEffects;
+	F.Scale = Scale;
+	Flashes.Add(F);
+	if (bEffects)
+	{
+		FRandomStream R(0x51A7 + Bursts * 7919);
+		for (int32 I = 0; I < BurstSparks; ++I)
+		{
+			FSpark S;
+			const double A = UE_DOUBLE_TWO_PI * (I + R.FRandRange(-0.3f, 0.3f)) / BurstSparks - UE_DOUBLE_HALF_PI;
+			const FVector2D Dir(FMath::Cos(A), FMath::Sin(A));
+			S.bStar = I % 3 != 2;
+			S.At = At + Dir * Box * 0.42;
+			S.Velocity = (Dir * R.FRandRange(static_cast<float>(BurstSpeedMin), static_cast<float>(BurstSpeedMax)) + FVector2D(0.0, -BurstLift)) * Scale;
+			S.Life = R.FRandRange(0.45f, 0.72f);
+			S.Radius = (S.bStar ? R.FRandRange(7.0f, 11.5f) : R.FRandRange(3.0f, 4.8f)) * Scale;
+			S.Scale = Scale;
+			S.Angle = R.FRandRange(0.0f, static_cast<float>(UE_DOUBLE_TWO_PI));
+			S.Spin = R.FRandRange(-6.0f, 6.0f);
+			S.Tone = I % 4 == 0 ? 2 : (I % 2 == 0 ? 1 : 0);
+			Sparks.Add(S);
+		}
+	}
+	Invalidate(EInvalidateWidgetReason::Paint);
+}
+
+void UPawTreeSparks::Step(double Dt)
+{
+	if (IsIdle() || Dt <= 0.0)
+	{
+		return;
+	}
+	const double Drag = FMath::Exp(-BurstDrag * Dt);
+	for (int32 I = Sparks.Num() - 1; I >= 0; --I)
+	{
+		FSpark& S = Sparks[I];
+		S.Age += Dt;
+		if (S.Age >= S.Life)
+		{
+			Sparks.RemoveAt(I);
+			continue;
+		}
+		S.Velocity = S.Velocity * Drag + FVector2D(0.0, BurstFall * S.Scale * Dt);
+		S.At += S.Velocity * Dt;
+		S.Angle += S.Spin * Dt;
+	}
+	for (int32 I = Flashes.Num() - 1; I >= 0; --I)
+	{
+		Flashes[I].Age += Dt;
+		if (Flashes[I].Age >= FlashSec)
+		{
+			Flashes.RemoveAt(I);
+		}
+	}
+	Invalidate(EInvalidateWidgetReason::Paint);
+}
+
+int32 UPawTreeSparks::NativePaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Culling, FSlateWindowElementList& Out,
+	int32 LayerId, const FWidgetStyle& InStyle, bool bParentEnabled) const
+{
+	const int32 Layer = Super::NativePaint(Args, Geometry, Culling, Out, LayerId, InStyle, bParentEnabled) + 1;
+	if (IsIdle())
+	{
+		return Layer;
+	}
+	FPawFxCanvas Paint;
+	for (const FFlash& F : Flashes)
+	{
+		const double T = FMath::Clamp(F.Age / FlashSec, 0.0, 1.0);
+		const double E = 1.0 - FMath::Pow(1.0 - T, 3.0);
+		if (F.bOpens)
+		{
+			// The pling: a warm glow behind for a moment, and a gold ring opening from the node's edge, thinning as it goes.
+			Paint.FeatherDisc(F.At, F.Box * 0.8, F.Box * 0.35, ToCanvas(WithAlpha(PawTokens::GOLD, 0.55 * (1.0 - T) * (1.0 - T)), InStyle));
+			Paint.Arc(F.At, F.Box * (0.55 + 0.6 * E), 0.0, UE_DOUBLE_TWO_PI, 48, ToCanvas(WithAlpha(PawTokens::GOLD, 1.0 - T), InStyle),
+				F.Scale * FMath::Max(1.0, 10.0 * (1.0 - E)));
+		}
+		else
+		{
+			// The effects setting off: a gold glow that fades where it is.
+			Paint.FeatherDisc(F.At, F.Box * 0.62, F.Box * 0.25, ToCanvas(WithAlpha(PawTokens::GOLD, 0.55 * (1.0 - T)), InStyle));
+		}
+	}
+	for (const FSpark& S : Sparks)
+	{
+		const double T = FMath::Clamp(S.Age / S.Life, 0.0, 1.0);
+		const double Size = S.Radius * (1.0 - 0.55 * T) * (T < 0.12 ? T / 0.12 : 1.0); // pops in, then shrinks
+		const double Alpha = T < 0.6 ? 1.0 : 1.0 - (T - 0.6) / 0.4;
+		const FLinearColor& Token = S.Tone == 0 ? PawTokens::GOLD : (S.Tone == 1 ? PawTokens::SKY_STAR : PawTokens::CREAM_FACE);
+		const FLinearColor Col = ToCanvas(WithAlpha(Token, Alpha), InStyle);
+		if (S.bStar)
+		{
+			TArray<FVector2D, TInlineAllocator<8>> Points;
+			for (int32 K = 0; K < 8; ++K)
+			{
+				const double A = S.Angle + UE_DOUBLE_PI * K / 4.0;
+				Points.Add(S.At + FVector2D(FMath::Cos(A), FMath::Sin(A)) * (K % 2 == 0 ? Size : Size * 0.36));
+			}
+			Paint.Fan(S.At, Points, Col);
+		}
+		else
+		{
+			Paint.Circle(S.At, Size, Col);
+		}
+	}
+	PawUi::PaintCanvas(Paint, Out, Layer, Geometry.GetAccumulatedRenderTransform());
+	++Paints;
 	return Layer;
 }
 
@@ -670,9 +946,8 @@ bool UPawSkillTreeScreen::Initialize()
 void UPawSkillTreeScreen::OnLayoutReady()
 {
 	// The parts, in either mode.
-	PawUi::CollectNamed(WidgetTree, TEXT("TipPrompt"), 7, TipLines);
 	CloseSlot = CloseButton ? Cast<UOverlaySlot>(CloseButton->Slot) : nullptr;
-	TipSlot = TipPanel ? Cast<UCanvasPanelSlot>(TipPanel->Slot) : nullptr;
+	TipSlot = TreeTooltip ? Cast<UCanvasPanelSlot>(TreeTooltip->Slot) : nullptr;
 	if (CloseButton)
 	{
 		CloseButton->OnClicked().AddWeakLambda(this, [this]() { PressClose(); });
@@ -762,30 +1037,10 @@ void UPawSkillTreeScreen::BuildChrome(UOverlay* Root)
 	UOverlaySlot* TL = Root->AddChildToOverlay(TipLayer);
 	TL->SetHorizontalAlignment(HAlign_Fill);
 	TL->SetVerticalAlignment(VAlign_Fill);
-	TipPanel = T->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("TipPanel"));
-	TipPanel->SetBrush(Chrome(EPawChrome::Window)); // R3: the plum plate
-	TipPanel->SetPadding(PlatePadding(FMargin(16.0f, 12.0f), EPawChrome::Window));
-	TipPanel->SetVisibility(ESlateVisibility::Collapsed);
-	UVerticalBox* TipBox = T->ConstructWidget<UVerticalBox>();
-	TipPanel->SetContent(TipBox);
-	TipTitle = Heavy(MakeText(T, TipTitlePx, PawTokens::UI_TEXT, false, TEXT("TipTitle")));
-	TipBox->AddChildToVerticalBox(TipTitle)->SetPadding(FMargin(0.0f, 0.0f, 0.0f, 6.0f));
-	for (int32 I = 0; I < 7; ++I)
-	{
-		// Lines with prompts inline (the buy line, a blurb's {pounce}: InputGlyphs.bbcode at 22 px, shown whatever the
-		// Show button prompts setting).
-		UPawPromptText* Line = T->ConstructWidget<UPawPromptText>(PawUi::Resolve<UPawPromptText>(), PawUi::Numbered(TEXT("TipPrompt"), I));
-		Line->IconPx = static_cast<int32>(TreePromptPx);
-		Line->TextPx = static_cast<float>(LabelPx);
-		Line->TextColour = PawTokens::UI_TEXT;
-		Line->bCentred = false;
-		Line->bHideWithPrompts = false;
-		Line->WrapAt = static_cast<float>(TipWidth - 32.0);
-		Line->SetVisibility(ESlateVisibility::Collapsed);
-		TipBox->AddChildToVerticalBox(Line)->SetPadding(FMargin(0.0f, 0.0f, 0.0f, 4.0f));
-		TipLines.Add(Line);
-	}
-	TipSlot = TipLayer->AddChildToCanvas(TipPanel);
+	// P4.1 / C1 (note 15): the shared tooltip card (its own Widget Blueprint, WBP_Tooltip), hidden until a node is hovered.
+	TreeTooltip = T->ConstructWidget<UPawTooltip>(PawUi::Resolve<UPawTooltip>(), TEXT("TreeTooltip"));
+	TreeTooltip->SetVisibility(ESlateVisibility::Collapsed);
+	TipSlot = TipLayer->AddChildToCanvas(TreeTooltip);
 	TipSlot->SetAutoSize(true);
 }
 
@@ -872,7 +1127,10 @@ void UPawSkillTreeScreen::BuildCanvas()
 		{
 			N->SetIconPath(UTF8_TO_TCHAR(Branch->IconPath.c_str()), Box * (Branch->JobId.empty() ? IconShare : JobIconShare));
 		}
-		N->OnClicked().AddWeakLambda(this, [this, Id]() { PressNode(Id); });
+		// D39: a node is HELD to buy (StepHold buys at HoldSec); a click alone buys nothing. The button's own press and release
+		// (mouse, Enter / Space, pad A).
+		N->OnPressed().AddWeakLambda(this, [this, Id]() { BeginHold(Id); });
+		N->OnReleased().AddWeakLambda(this, [this, Id]() { EndHold(Id); });
 		Place(N, C, FVector2D(Box));
 		Nodes.Add(Id, N);
 		Juice.Hover(N, this); // UiJuice.hover(btn)
@@ -895,6 +1153,12 @@ void UPawSkillTreeScreen::BuildCanvas()
 		NS->SetAlignment(FVector2D(0.5, 0.5));
 		BranchLabels.Add(TrunkId, Name);
 	}
+	// The purchase's gold burst (D39), over everything on the canvas.
+	SparksLayer = T->ConstructWidget<UPawTreeSparks>(PawUi::Resolve<UPawTreeSparks>());
+	SparksLayer->SetVisibility(ESlateVisibility::HitTestInvisible);
+	UCanvasPanelSlot* SparkSlot = Canvas->AddChildToCanvas(SparksLayer);
+	SparkSlot->SetPosition(FVector2D::ZeroVector);
+	SparkSlot->SetSize(FVector2D(Size.X, Size.Y));
 }
 
 std::set<std::string> UPawSkillTreeScreen::ShownIds() const
@@ -976,14 +1240,32 @@ void UPawSkillTreeScreen::SetViewSize(const FVector2D& Size)
 	}
 }
 
+void UPawSkillTreeScreen::ViewTransform(FVector2D& OutPan, double& OutZoom) const
+{
+	OutPan = Pan;
+	OutZoom = Zoom;
+	const auto It = HoldZoomNow > 0.0 ? Layout.Nodes.find(Utf8(HoldZoomOn)) : Layout.Nodes.end();
+	if (It != Layout.Nodes.end())
+	{
+		// D39: the hold's zoom about the held node, so it stays where it is on screen (under the cursor) as the tree grows.
+		const FVector2D A = V(It->second);
+		const FVector2D OnScreen = Pan + A * Zoom;
+		OutZoom = Zoom * GetHoldZoom();
+		OutPan = OnScreen - A * OutZoom;
+	}
+}
+
 void UPawSkillTreeScreen::ApplyTransform()
 {
+	FVector2D ViewPan;
+	double ViewZoom = 1.0;
+	ViewTransform(ViewPan, ViewZoom);
 	FWidgetTransform T;
-	T.Translation = Pan;
-	T.Scale = FVector2D(Zoom, Zoom);
+	T.Translation = ViewPan;
+	T.Scale = FVector2D(ViewZoom, ViewZoom);
 	Canvas->SetRenderTransform(T);
 	// The names keep the text floor on screen: zoomed out, they grow against the tree (the chips do the same in their paint).
-	NameScale = FMath::Max(1.0, NameFloorPx / (BranchNamePx * FMath::Max(Zoom, 0.05)));
+	NameScale = FMath::Max(1.0, NameFloorPx / (BranchNamePx * FMath::Max(ViewZoom, 0.05)));
 	const FVector2D Grow(NameScale, NameScale);
 	for (const TPair<FString, TObjectPtr<UTextBlock>>& KV : BranchLabels)
 	{
@@ -1035,7 +1317,10 @@ FVector2D UPawSkillTreeScreen::NodeOnScreen(const FString& Id) const
 	{
 		return FVector2D::ZeroVector;
 	}
-	return FVector2D(0.0, ContentTop) + Pan + V(It->second) * Zoom;
+	FVector2D ViewPan;
+	double ViewZoom = 1.0;
+	ViewTransform(ViewPan, ViewZoom);
+	return FVector2D(0.0, ContentTop) + ViewPan + V(It->second) * ViewZoom;
 }
 
 void UPawSkillTreeScreen::Follow(const FString& Id, bool bInstant)
@@ -1236,109 +1521,104 @@ void UPawSkillTreeScreen::ShowTip(const FString& Id, bool bDocked)
 	TipBranch = Id;
 	bTipDocked = bDocked;
 	const UPawGameSubsystem* G = Game();
+	if (!TreeTooltip)
+	{
+		return;
+	}
 	if (Id.IsEmpty() || !G || !G->IsDataReady())
 	{
-		TipPanel->SetVisibility(ESlateVisibility::Collapsed);
+		TreeTooltip->SetVisibility(ESlateVisibility::Collapsed);
 		return;
 	}
 	const Pc::PcGameData& D = G->Data();
 	const std::string S = Utf8(Id);
 	const Pc::PcTreeTip Tip = Pc::TreeTip(D, G->Progress(), S, bSpendMode);
-	if (!Tip.bKnown)
+	const Pc::PcSkillBranch* Branch = D.FindBranch(S);
+	if (!Tip.bKnown || !Branch)
 	{
-		TipPanel->SetVisibility(ESlateVisibility::Collapsed);
+		TreeTooltip->SetVisibility(ESlateVisibility::Collapsed);
 		return;
 	}
-	// Review CR9: NativeTick shows the tip every frame (the mouse's node, or docked for the pad), but its lines (about eight
-	// formats, a glyph parse per line and a layout pass) are built again only when the node or the tip's numbers change.
-	// Placing it stays every frame's (a zoom or a drag moves the node).
-	const bool bRebuild = !bTipBuilt || Id != TipBuiltFor || !SameTip(Tip, TipBuilt);
-	const bool bWasHidden = TipPanel->GetVisibility() == ESlateVisibility::Collapsed;
+	// Review CR9: NativeTick shows the tip every frame (the mouse's node, or docked for the pad), but its parts are built
+	// again only when the node or the tip's numbers change. Placing it stays every frame's (a zoom or a drag moves the node).
+	const FString Culture = FInternationalization::Get().GetCurrentCulture()->GetName();
+	const bool bRebuild = !bTipBuilt || Id != TipBuiltFor || !SameTip(Tip, TipBuilt) || Culture != TipBuiltCulture;
+	const bool bWasHidden = TreeTooltip->GetVisibility() == ESlateVisibility::Collapsed;
 	if (bRebuild)
 	{
-		FText Title = PawText::TreeLabel(S);
+		// C1 (note 15: "too much of same type text ... less text"): the skill's icon, name and level; ONE line on what it
+		// does (the blurb's first sentence: its range sentence is what the numbers show); Now -> Next as two big numbers
+		// (Gives for an unlock not bought); the price on its Stardust chip; one red chip only when something stops the buy.
+		FText Level;
 		if (!Tip.bUnlock)
 		{
 			FFormatNamedArguments Args;
-			Args.Add(TEXT("name"), Title);
 			Args.Add(TEXT("owned"), PawText::Count(Tip.Owned));
 			Args.Add(TEXT("max"), PawText::Count(Tip.Max));
-			Title = PawText::Ui(TEXT("TREE_title_count"), Args);
+			Level = PawText::Ui(TEXT("TREE_counter"), Args);
 		}
-		TipTitle->SetText(Title);
-		TArray<TPair<FText, FLinearColor>> Lines;
-		Lines.Add({ PawText::TreeBlurb(S), PawTree::TipBlurb });
-		auto Effect = [&](int64 Level) { return PawText::TreeEffect(Pc::TreeEffectPhrases(D, S, Level)); };
+		TreeTooltip->SetHeader(UTF8_TO_TCHAR(Branch->IconPath.c_str()), PawText::TreeLabel(S), Level);
+		TreeTooltip->SetLine(FirstSentence(PawText::TreeBlurb(S)));
+		TreeTooltip->SetNumberSize(TreeTipNumberPx); // a skill's effect is a phrase
+		auto Effect = [&](int64 At) { return PawText::TreeEffect(Pc::TreeEffectPhrases(D, S, At)); };
 		if (Tip.bMaxed)
 		{
-			Lines.Add({ PawText::Ui(TEXT("TREE_fully")), PawTree::TipFully });
-			Lines.Add({ Effect(Tip.Owned), PawTokens::UI_TEXT });
+			TreeTooltip->SetNowLabel(PawText::Ui(TEXT("TIP_now")));
+			TreeTooltip->SetNumbers(true, Effect(Tip.Owned), FText::GetEmpty(), false);
+		}
+		else if (Tip.bShowNow)
+		{
+			TreeTooltip->SetNowLabel(PawText::Ui(TEXT("TIP_now")));
+			TreeTooltip->SetNumbers(true, Effect(Tip.Owned), Effect(Tip.Next), true);
 		}
 		else
 		{
-			if (Tip.bShowNow)
-			{
-				FFormatNamedArguments A;
-				A.Add(TEXT("effect"), Effect(Tip.Owned));
-				Lines.Add({ PawText::Ui(TEXT("TREE_now"), A), PawTokens::UI_TEXT });
-			}
-			FFormatNamedArguments A;
-			A.Add(TEXT("effect"), Effect(Tip.Next));
-			Lines.Add({ PawText::Ui(TEXT("TREE_next"), A), PawTree::TipNext });
-			FFormatNamedArguments C;
-			C.Add(TEXT("n"), PawText::Count(Tip.Cost));
-			Lines.Add({ PawText::Ui(TEXT("TREE_cost"), C), PawTokens::UI_TEXT });
-			FFormatNamedArguments R;
-			switch (Tip.Reason)
-			{
-			case Pc::PcTreeTipReason::Closed:
-				R.Add(TEXT("branch"), PawText::TreeLabel(Tip.Rival));
-				Lines.Add({ PawText::Ui(TEXT("TREE_closed"), R), PawTree::TipReason });
-				break;
-			case Pc::PcTreeTipReason::NeedsParent:
-				R.Add(TEXT("branch"), PawText::TreeLabel(Tip.Parent));
-				Lines.Add({ PawText::Ui(TEXT("TREE_locked_parent"), R), PawTree::TipReason });
-				break;
-			case Pc::PcTreeTipReason::ReawakenGate:
-				R.Add(TEXT("n"), PawText::Count(Tip.Gate));
-				Lines.Add({ PawText::Ui(TEXT("TREE_locked_reawaken"), R), PawTree::TipReason });
-				break;
-			case Pc::PcTreeTipReason::BrowseOnly:
-				Lines.Add({ PawText::Ui(TEXT("TREE_browse")), PawTree::TipReason });
-				break;
-			case Pc::PcTreeTipReason::Short:
-				R.Add(TEXT("n"), PawText::Count(Tip.Have));
-				Lines.Add({ PawText::Ui(TEXT("TREE_have"), R), PawTree::TipShort });
-				break;
-			default:
-				break;
-			}
+			TreeTooltip->SetNowLabel(PawText::Ui(TEXT("TIP_gives")));
+			TreeTooltip->SetNumbers(true, Effect(Tip.Next), FText::GetEmpty(), false);
 		}
-		if (Tip.bBuyPrompt)
+		const bool bShort = Tip.Reason == Pc::PcTreeTipReason::Short;
+		TreeTooltip->SetCost(!Tip.bMaxed, PawText::Count(Tip.Cost), !bShort && Tip.Reason == Pc::PcTreeTipReason::None, false,
+			PawUi::CurrencyIconName(TEXT("stardust")));
+		FFormatNamedArguments R;
+		FText Why;
+		switch (Tip.Reason)
 		{
-			Lines.Add({ PawText::Ui(TEXT("TREE_buy")), PawTokens::UI_TEXT });
+		case Pc::PcTreeTipReason::Closed:
+			R.Add(TEXT("branch"), PawText::TreeLabel(Tip.Rival));
+			Why = PawText::Ui(TEXT("TREE_closed"), R);
+			break;
+		case Pc::PcTreeTipReason::NeedsParent:
+			R.Add(TEXT("branch"), PawText::TreeLabel(Tip.Parent));
+			Why = PawText::Ui(TEXT("TREE_locked_parent"), R);
+			break;
+		case Pc::PcTreeTipReason::ReawakenGate:
+			R.Add(TEXT("n"), PawText::Count(Tip.Gate));
+			Why = PawText::Ui(TEXT("TREE_locked_reawaken"), R);
+			break;
+		case Pc::PcTreeTipReason::BrowseOnly:
+			Why = PawText::Ui(TEXT("TREE_browse"));
+			break;
+		case Pc::PcTreeTipReason::Short:
+			// "Need {amount} more" (TIP_short): what is missing, not what is held.
+			R.Add(TEXT("amount"), PawText::Count(std::max<int64>(Tip.Cost - Tip.Have, 0)));
+			Why = PawText::Ui(TEXT("TIP_short"), R);
+			break;
+		default:
+			break;
 		}
-		for (int32 I = 0; I < TipLines.Num(); ++I)
-		{
-			const bool bShow = I < Lines.Num();
-			TipLines[I]->SetVisibility(bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
-			if (bShow)
-			{
-				TipLines[I]->SetTextColour(Lines[I].Value);
-				TipLines[I]->SetTemplate(Lines[I].Key);
-			}
-		}
+		TreeTooltip->SetBlock(!Tip.bMaxed && !Why.IsEmpty(), Why);
 		bTipBuilt = true;
 		TipBuiltFor = Id;
+		TipBuiltCulture = Culture;
 		TipBuilt = Tip;
 		++TipBuilds;
 	}
-	TipPanel->SetVisibility(ESlateVisibility::HitTestInvisible);
+	TreeTooltip->SetVisibility(ESlateVisibility::HitTestInvisible);
 	if (bRebuild || bWasHidden)
 	{
-		TipPanel->ForceLayoutPrepass(); // its size this frame, for this frame's placement
+		TreeTooltip->ForceLayoutPrepass(); // its size this frame, for this frame's placement
 	}
-	const FVector2D TipSize = TipPanel->GetDesiredSize();
+	const FVector2D TipSize = TreeTooltip->GetDesiredSize();
 	FVector2D At;
 	if (bDocked)
 	{
@@ -1349,7 +1629,7 @@ void UPawSkillTreeScreen::ShowTip(const FString& Id, bool bDocked)
 	{
 		// The mouse: beside its node, re-seated every frame (a zoom or a drag moves the node).
 		const FVector2D C = NodeOnScreen(Id);
-		const double Half = NodePx * 0.5 * Zoom;
+		const double Half = NodePx * 0.5 * GetViewZoom();
 		At = FVector2D(C.X - Half - TipSize.X - TipMargin, C.Y - TipSize.Y * 0.5);
 		At.X = FMath::Clamp(At.X, TipMargin, FMath::Max(TipMargin, ViewSize.X - TipSize.X - TipMargin));
 		At.Y = FMath::Clamp(At.Y, TipMargin, FMath::Max(TipMargin, ViewSize.Y - TipSize.Y - TipMargin));
@@ -1364,21 +1644,33 @@ FString UPawSkillTreeScreen::GetLegend() const
 
 TArray<FText> UPawSkillTreeScreen::GetTipLines() const
 {
+	// The card's parts as the player reads them: the line, Now, Next, the price, the block (each only when shown).
 	TArray<FText> Out;
-	if (TipPanel && TipPanel->GetVisibility() != ESlateVisibility::Collapsed)
+	if (TreeTooltip && TreeTooltip->IsShown())
 	{
-		for (const UPawPromptText* L : TipLines)
+		auto Add = [&Out](const FText& T) { if (!T.IsEmpty()) { Out.Add(T); } };
+		Add(TreeTooltip->GetLine());
+		if (TreeTooltip->IsNumbersShown())
 		{
-			if (L && L->GetVisibility() != ESlateVisibility::Collapsed)
+			Add(TreeTooltip->GetNow());
+			if (TreeTooltip->IsNextShown())
 			{
-				Out.Add(PawText::Verbatim(L->GetNeutral()));
+				Add(TreeTooltip->GetNext());
 			}
+		}
+		if (TreeTooltip->IsCostShown())
+		{
+			Add(TreeTooltip->GetCost());
+		}
+		if (TreeTooltip->IsBlockShown())
+		{
+			Add(TreeTooltip->GetBlock());
 		}
 	}
 	return Out;
 }
 
-FText UPawSkillTreeScreen::GetTipTitle() const { return TipTitle ? TipTitle->GetText() : FText::GetEmpty(); }
+FText UPawSkillTreeScreen::GetTipTitle() const { return TreeTooltip ? TreeTooltip->GetName() : FText::GetEmpty(); }
 
 bool UPawSkillTreeScreen::PressNode(const FString& Id)
 {
@@ -1407,12 +1699,214 @@ bool UPawSkillTreeScreen::PressNode(const FString& Id)
 	if (Id == TEXT("unlock_unicorn") && Unicorn)
 	{
 		// _play_unicorn_ceremony(): the tooltip hides, the ceremony plays over the tree.
-		TipPanel->SetVisibility(ESlateVisibility::Collapsed);
+		TreeTooltip->SetVisibility(ESlateVisibility::Collapsed);
 		Unicorn->Play(ViewSize.X > 0.0 ? ViewSize : FVector2D(1920.0, 1080.0));
 	}
 	Juice.Punch(Nodes.FindRef(Id)); // _play_purchase_pop: the shared purchase punch
 	ShowTip(Id, bTipDocked); // the tooltip under the cursor shows the next level's price at once (designer 2026-08-23)
 	return true;
+}
+
+// --- hold to buy (D39) ------------------------------------------------------------------------------------------------------
+
+bool UPawSkillTreeScreen::CanHold(const FString& Id) const
+{
+	const UPawGameSubsystem* G = Game();
+	const UPawTreeNode* N = Nodes.FindRef(Id);
+	return bSpendMode && G && G->IsDataReady() && N && !IsCeremonyPlaying() && !IsAskingToLeave()
+		&& N->GetLook().Reveal == Pc::PcTreeReveal::Full && Pc::TreeCanBuyNow(G->Data(), G->Progress(), Utf8(Id));
+}
+
+bool UPawSkillTreeScreen::BeginHold(const FString& Id)
+{
+	if (!CanHold(Id))
+	{
+		return false;
+	}
+	if (!HoldId.IsEmpty() && HoldId != Id)
+	{
+		CancelHold(); // a second press elsewhere (the mouse and a key): the newest wins
+	}
+	if (DrainId == Id)
+	{
+		DrainId.Reset(); // its rainbow starts again from the top
+		DrainP = 0.0;
+	}
+	HoldId = Id;
+	HoldT = 0.0;
+	bHoldDone = false;
+	ShakePhase = 0.0;
+	HopPhase = 0.0;
+	return true;
+}
+
+void UPawSkillTreeScreen::EndHold(const FString& Id)
+{
+	if (Id.IsEmpty() || Id != HoldId)
+	{
+		return;
+	}
+	if (IsHolding())
+	{
+		CancelHold(); // let go before the end: nothing is bought
+	}
+	else
+	{
+		HoldId.Reset(); // let go after its purchase: the next press may buy again
+	}
+}
+
+void UPawSkillTreeScreen::CancelHold()
+{
+	if (HoldId.IsEmpty())
+	{
+		return;
+	}
+	if (IsHolding())
+	{
+		// Its rainbow drains back from where it got to (one at a time: an older drain is wiped).
+		if (!DrainId.IsEmpty() && DrainId != HoldId)
+		{
+			if (UPawTreeNode* Old = Nodes.FindRef(DrainId))
+			{
+				Old->SetHold(0.0, RingPhase, 0.0);
+			}
+		}
+		DrainId = HoldId;
+		DrainP = GetHoldProgress();
+	}
+	HoldOffset = FVector2D::ZeroVector;
+	HoldTiltDeg = 0.0;
+	HoldSwell = 1.0;
+	SetNodeHoldLook(HoldId, false);
+	HoldId.Reset();
+	HoldT = 0.0;
+	bHoldDone = false;
+}
+
+void UPawSkillTreeScreen::SetNodeHoldLook(const FString& Id, bool bOn)
+{
+	// On the node's inside (its sticker and picture), not the node: the juice owns the node's own transform (the hover pop,
+	// the press squash, the purchase punch, the READY lean) and the two compose; the price chip (painted by the node) stays
+	// still and readable.
+	const UPawTreeNode* N = Nodes.FindRef(Id);
+	UWidget* Body = N ? N->GetRootWidget() : nullptr;
+	if (!Body)
+	{
+		return;
+	}
+	FWidgetTransform T;
+	if (bOn)
+	{
+		T.Translation = HoldOffset;
+		T.Scale = FVector2D(HoldSwell, HoldSwell);
+		T.Angle = static_cast<float>(HoldTiltDeg);
+	}
+	Body->SetRenderTransformPivot(FVector2D(0.5, 0.5));
+	Body->SetRenderTransform(T);
+}
+
+void UPawSkillTreeScreen::StepHold(double Dt)
+{
+	Dt = FMath::Max(Dt, 0.0);
+	const bool bFx = FPawJuice::EffectsOn(this);
+	const double ZoomBefore = HoldZoomNow;
+	RingPhase = FMath::Fmod(RingPhase + Dt * HoldRingTurnsPerSec, 1.0);
+	const double RingWidth = FMath::Max(HoldRingPx, HoldRingFloorPx / FMath::Max(GetViewZoom(), 0.05));
+	// A hold whose node stopped being for sale under it (a ceremony, the leave question, a test) is let go.
+	if (IsHolding() && !CanHold(HoldId))
+	{
+		CancelHold();
+	}
+	if (IsHolding())
+	{
+		HoldT += Dt;
+		if (HoldT >= HoldSec)
+		{
+			// The end of the hold: the purchase, and its burst. The node is let go first (the purchase's punch is the juice's).
+			const FString Id = HoldId;
+			bHoldDone = true;
+			HoldOffset = FVector2D::ZeroVector;
+			HoldTiltDeg = 0.0;
+			HoldSwell = 1.0;
+			SetNodeHoldLook(Id, false);
+			UPawTreeNode* N = Nodes.FindRef(Id);
+			if (N)
+			{
+				N->SetHold(0.0, RingPhase, RingWidth);
+			}
+			if (PressNode(Id) && SparksLayer && N)
+			{
+				const auto It = Layout.Nodes.find(Utf8(Id));
+				const UCanvasPanelSlot* NodeSlot = Cast<UCanvasPanelSlot>(N->Slot);
+				if (It != Layout.Nodes.end())
+				{
+					SparksLayer->Burst(V(It->second), NodeSlot ? NodeSlot->GetSize().X : NodePx, bFx, FMath::Max(1.0, 1.0 / FMath::Max(GetViewZoom(), 0.05)));
+				}
+			}
+		}
+	}
+	if (IsHolding())
+	{
+		const double P = GetHoldProgress();
+		if (bFx)
+		{
+			// "it starts shaking ... the icon shakes harder as the time goes by ... the icon shakes and jumps slightly".
+			const double Strength = HoldShakeStart + (1.0 - HoldShakeStart) * FMath::Pow(P, 1.6);
+			ShakePhase = FMath::Fmod(ShakePhase + Dt * (HoldShakeHz + HoldShakeHzGain * P), 1000.0);
+			HopPhase = FMath::Fmod(HopPhase + Dt * (HoldHopHz + HoldHopHzGain * P), 1000.0);
+			const double Hop = HoldHopPx * (0.4 + 0.6 * P) * FMath::Abs(FMath::Sin(UE_DOUBLE_PI * HopPhase));
+			const double PxToCanvas = 1.0 / FMath::Max(GetViewZoom(), 0.05); // the same on screen at any zoom
+			HoldOffset = FVector2D(HoldShakePx * Strength * FMath::Sin(UE_DOUBLE_TWO_PI * ShakePhase),
+				0.6 * HoldShakePx * Strength * FMath::Sin(UE_DOUBLE_TWO_PI * ShakePhase * 1.37 + 1.1) - Hop) * PxToCanvas;
+			HoldTiltDeg = HoldTiltMaxDeg * Strength * FMath::Sin(UE_DOUBLE_TWO_PI * ShakePhase * 0.83 + 0.4);
+			HoldSwell = 1.0 + HoldSwellMax * P;
+			// "the camera zooms in": eased out, so it answers the press at once.
+			HoldZoomNow = 1.0 - (1.0 - P) * (1.0 - P);
+			HoldZoomOn = HoldId;
+		}
+		else
+		{
+			HoldOffset = FVector2D::ZeroVector;
+			HoldTiltDeg = 0.0;
+			HoldSwell = 1.0;
+			HoldZoomNow = 0.0;
+		}
+		SetNodeHoldLook(HoldId, true);
+		if (UPawTreeNode* N = Nodes.FindRef(HoldId))
+		{
+			N->SetHold(P, RingPhase, RingWidth);
+		}
+	}
+	else if (HoldZoomNow > 0.0)
+	{
+		HoldZoomNow = bFx ? HoldZoomNow * FMath::Exp(-HoldZoomBackPerSec * Dt) : 0.0;
+		if (HoldZoomNow < 0.002)
+		{
+			HoldZoomNow = 0.0;
+		}
+	}
+	if (HoldZoomNow != ZoomBefore && Canvas)
+	{
+		ApplyTransform();
+	}
+	// A let-go hold's rainbow drains back.
+	if (!DrainId.IsEmpty())
+	{
+		DrainP = FMath::Max(0.0, DrainP - Dt * HoldDrainPerSec);
+		if (UPawTreeNode* N = Nodes.FindRef(DrainId))
+		{
+			N->SetHold(DrainP, RingPhase, RingWidth);
+		}
+		if (DrainP <= 0.0)
+		{
+			DrainId.Reset();
+		}
+	}
+	if (SparksLayer)
+	{
+		SparksLayer->Step(Dt);
+	}
 }
 
 void UPawSkillTreeScreen::PressClose()
@@ -1565,6 +2059,19 @@ void UPawSkillTreeScreen::NativeOnActivated()
 void UPawSkillTreeScreen::NativeOnDeactivated()
 {
 	Super::NativeOnDeactivated();
+	// A hold never outlives the screen (D39): nothing is bought, the view and the node come back at once.
+	CancelHold();
+	if (UPawTreeNode* N = Nodes.FindRef(DrainId))
+	{
+		N->SetHold(0.0, RingPhase, 0.0);
+	}
+	DrainId.Reset();
+	DrainP = 0.0;
+	HoldZoomNow = 0.0;
+	if (Canvas)
+	{
+		ApplyTransform();
+	}
 	if (UPawBobaSubsystem* Boba = UPawBobaSubsystem::Of(this))
 	{
 		Boba->Suppress(TEXT("tree"), false);
@@ -1581,6 +2088,7 @@ void UPawSkillTreeScreen::NativeTick(const FGeometry& Geometry, float DeltaSecon
 	DeltaSeconds = PawUi::StepDelta(this, DeltaSeconds); // under a fixed step, that step once a frame (PawUiTime.h)
 	SetViewSize(FVector2D(Geometry.GetLocalSize()));
 	Juice.Tick(DeltaSeconds);
+	StepHold(DeltaSeconds); // after the juice: the held node's shake rides on its motion
 	// The halos breathe; the rainbow turns; the pulse breathes.
 	HaloClock += DeltaSeconds;
 	const double T = 0.5 + 0.5 * FMath::Sin(HaloClock * UE_DOUBLE_TWO_PI / HaloPeriodSec);

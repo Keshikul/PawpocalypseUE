@@ -1,6 +1,7 @@
 # Economy review, 2026-11-27: the playtest's economy pass (E1-E6), measured together
 
-> **A proposal. Nothing is built and nothing in `Data/` changed.** Every number comes from `tools/econ_review.py` (pawsim
+> **Built 2026-11-27 (D33, D34; HANDOFF-LOG (165)): r7, with two numbers moved to keep its pace without waves (§8).** Written
+> as a proposal: Every number comes from `tools/econ_review.py` (pawsim
 > on `Data/*.csv`, plus the game's waves and a log of every buy, tree level and Reawaken; the levers are applied in
 > memory). The worklist (docs/WORKLIST-PLAYTEST-2026-11-26.md §8) asks for six economy changes at once; they interact, so
 > they are measured as one set. Each is the designer's call (CLAUDE.md: a balance change is proposed and made on a yes).
@@ -158,3 +159,78 @@ py tools/check_pawsim_cards.py [--self-test]                                    
 ```
 The r-sets' lever strings are in `build/econ/r5.proposal.txt` .. `r7.proposal.txt`; the q- and r-runs' logs in
 `build/econ/<label>.json`. One run takes ~2.5 min (~4 with four at once).
+
+
+## 8. Built (2026-11-27): r7, waves removed, and what that cost
+
+The designer took r7 ("Build r7, then soak") and, asked how Fence, Reputation and Compound Interest should work without
+the wave bar, "Remove waves completely" (D34). Everything below is in `Data/` now; pawsim reads it with no levers (the
+ladder from TierData's `spawn_growth` / `spawn_from`, the free summon and the retired skills from CodeConstants), so
+`py tools/econ_review.py --proposal "cards+focus5+card.hot_borders=*0.54" --label d33_final` reproduces it.
+
+Waves had been paying x1.28 a wave (to x1.28^64 deep in a biome), so removing them took income away. Measured on r7:
+
+| Set | First kitten | Biome 2 | First Reawaken | First boss | Game | Waits > 3 min | Nothing new |
+|---|---|---|---|---|---|---|---|
+| r7 (with waves) | 17.0 | 11.1 | 17.8 | 83 | 211 | 19 % | 22.6 min |
+| r7, waves removed | 19.4 | 13.8 | 20.4 | 128 | 380 | 56 % | 41.5 |
+| + every biome pays x2 | 9.8 | 6.8 | 10.3 | 65 | 198 | 28 % | 22.9 |
+| + every boss's HP x0.5 | 19.4 | 13.8 | 20.4 | 96 | 253 | 35 % | 38.0 |
+| + Reawaken Catnip exponent 0.6 | 19.8 | 13.2 | 20.9 | 106 | 251 | 33 % | 38.0 |
+| **+ exponent 0.7** | 19.8 | 13.2 | 20.9 | 94 | 177 | 20 % | 19.3 |
+| + exponent 0.8 | 19.8 | 13.2 | 20.9 | 84 | 134 | 12 % | 17.8 |
+| **built: exponent 0.7 + Kitten Count from 700** | **15.0** | **13.2** | **21.2** | **94** | **177** | **20 %** | **19.2** |
+| the same, a player who takes cards by weight only (no `cards+focus5`) | 15.5 | 13.2 | 23.6 | 102 | 209 | 26 % | 25.6 |
+
+- **The Reawaken's Catnip exponent is the lever that does what waves did**: income that grows with how far the player
+  has come, not with how long they stand in one biome. 0.7 gives r7's shape back (177 min and 20 %, against 211 and
+  19 %); 0.8 shortens the game to 134 min. It stays below 1 (the validator's rule).
+- **Kitten Count's first price 1,000 -> 700** puts the first kitten back at 15 min (D-a); at 800 it was 15.3. The cat
+  keeps 96 % of the damage at one kitten and 81 % at two ("we should be the strong one until we get a few kittens").
+- **Both are the designer's to confirm** (CLAUDE.md: a balance change is proposed and made on a yes): they hold the pace
+  the designer took with r7, under the designer's own D34. The open questions of §5 stand: the late shop (waits 20 %
+  against D17's 10 %), and the length (~3 h, the target ~6 h).
+- **Not modelled**: Slow Burn's afterburn (pawsim still prices it as edge burn: §2), the 1.8x boss's whole-body hits
+  (D35), the kittens' 180 px/s (pawsim's kittens have no speed). The 5x soak on a local package (the designer's word)
+  measures the real game.
+
+### 8.1 The 5x soak of the built game (2026-11-27, HANDOFF-LOG (165))
+
+The local Development package of every playtest note, `py tools/packaged_soak.py --speed 5`
+(`build/soak/20261127_203439-5x.txt`). **FAIL: no victory in 240 game minutes** (the 11-24 soak of D24 won at 175).
+Stable: 0 errors, 0 warnings, frame p99 20 ms, worst 70 ms, memory flat (978 -> 981 MB), no stall.
+
+| | soak (game min) | pawsim (§8) | soak 11-24 (D24) |
+|---|---|---|---|
+| Reawaken 1 | 17.6 | 21.2 | 9.0 |
+| Reawaken 3 | 82.5 | | 27.0 |
+| first boss beaten (Park Tyrant) | 128.7 (in 54 s of its 120) | 94 | 90.4 |
+| Reawaken 7 | 203.9 | | 112.8 |
+| second boss (Rival Champion, tier 6) | never summoned: at 240 the cat had 2.8e8 DPS, the meter asks 4.2e8 | | 122.5 |
+| the game | not won by 240 | 177 | 175.1 |
+
+**What the soak's player does that pawsim's does not:**
+- **It summons when the Summon button's meter says "strong enough"** (its first version pressed whenever it could, as
+  with Bait: with summons free it fought every boss at once and earned nothing; fixed the same day). **The meter reads
+  about 2x low**: the Park Tyrant fell in 54 s of its 120 s on the first summon the meter allowed. One cause is certain:
+  a boss's shield lets damage through at the Shield Pierce fraction (`PcField` BossTakeDamage), but the meter's
+  `BossUptimeFactor` (and pawsim's `boss_uptime_factor`) count shield time as no damage at all; the soak's player owned
+  Shield Pierce 4. Crits and Pounce on the boss may be the rest (not measured). The player waited 46 min after
+  Reawaken 3 in the boss's biome.
+- **It takes the first job: the Magician** ("the kittens will not be assisting": `kitten_damage_multiplier` 0). At
+  Reawaken 6 its 26 kittens were 59 % of its damage; after the job, none. The 11-24 soak took the Magician too, but
+  kittens weighed far less before D33.
+
+**For the designer (proposals, not built):** (1) the meter counts Shield Pierce (and whatever else the fight measures),
+so "strong enough" means a win and not a win with half the clock to spare; pawsim's engage rule follows it, so the
+pace numbers move earlier and are measured again; (2) whether the Magician's "no kittens" still fits now that kittens
+carry the build (D33); (3) D34's two numbers stand or move once (1) is decided.
+
+**2026-11-28 (HANDOFF-LOG (172)): proposal (1) built on the designer's "Yes continue".** `BossUptimeFactor(B,
+ShieldPierce)`: a phase deals (open + pierce x shielded) / its cycle of full damage (the paw, the aura and the kittens all
+land the Shield Pierce fraction through the shield, `BossTakeDamage`); `BossStrength` reads the player's own
+`ShieldPierceFraction`; pawsim's `boss_uptime_factor(boss, pierce)` and its fights and engage rule follow
+(`State.shield_pierce_fraction`). pawsim is deterministic (the same at any PYTHONHASHSEED); its default run prints two
+policies, and the last one's bosses are engaged at (minutes, before -> after): Park Tyrant 98.8 -> 98.8 (no Shield Pierce bought
+yet), Rival Champion 126.6 -> 126.6, Void God 159.4 -> 154.4, Foreman 188.2 -> 170.9, Litter King 237.9 -> 190.5. The
+5x soak of the new package: HANDOFF-LOG (172). (2) the Magician and (3) D34's numbers: not changed.

@@ -1,16 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="64" height="64">
-<g stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round">
-<rect x="14.9" y="49.3" width="88.6" height="75.7" rx="12.0" fill="#2A2131" stroke="none"/>
-<rect x="18.2" y="52.7" width="81.9" height="69.0" rx="8.6" fill="#4E6E92" stroke="none"/>
-<rect x="18.2" y="52.1" width="81.9" height="14.0" rx="5.4" fill="#3C566F" stroke="none"/>
-<ellipse cx="33.3" cy="35.4" rx="21.7" ry="21.7" fill="#2A2131" stroke="none"/>
-<ellipse cx="33.3" cy="35.4" rx="18.3" ry="18.3" fill="#F2C65B" stroke="none"/>
-<ellipse cx="33.3" cy="35.4" rx="9.9" ry="9.9" fill="#B6944E" stroke="none"/>
-<ellipse cx="65.6" cy="22.5" rx="19.5" ry="19.5" fill="#2A2131" stroke="none"/>
-<ellipse cx="65.6" cy="22.5" rx="16.2" ry="16.2" fill="#F2C65B" stroke="none"/>
-<ellipse cx="65.6" cy="22.5" rx="8.7" ry="8.7" fill="#B6944E" stroke="none"/>
-<ellipse cx="95.8" cy="37.6" rx="20.6" ry="20.6" fill="#2A2131" stroke="none"/>
-<ellipse cx="95.8" cy="37.6" rx="17.2" ry="17.2" fill="#F2C65B" stroke="none"/>
-<ellipse cx="95.8" cy="37.6" rx="9.3" ry="9.3" fill="#B6944E" stroke="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" data-look="sticker" data-rim="0.000" data-ink="7.345">
+<g stroke-linejoin="round" stroke-linecap="round">
+<polygon points="31.37,36.88 36.16,31.04 41.75,26.47 47.90,23.14 54.42,21.01 61.09,20.07 67.68,20.28 73.98,21.62 79.78,24.05 84.86,27.55 89.00,32.08 84.86,37.34 79.78,41.57 73.98,44.76 67.68,46.91 61.09,47.99 54.42,47.98 47.90,46.89 41.75,44.68 36.16,41.35" fill="#FF9B3D" stroke="#2A2131" stroke-width="7.34"/>
+<polygon points="89.00,32.08 108.21,17.67 108.21,48.89" fill="#FF9B3D" stroke="#2A2131" stroke-width="7.34"/>
+<ellipse cx="48.18" cy="32.08" rx="4.08" ry="4.08" fill="#2A2131" stroke="none"/>
+<polygon points="19.79,48.18 104.54,48.18 104.54,84.90 62.16,110.33 19.79,84.90" fill="#58B6FF" stroke="#2A2131" stroke-width="7.34"/>
+<polyline points="31.09,59.48 93.24,59.48 93.24,79.25 62.16,96.20 31.09,79.25" fill="none" stroke="#b4deff" stroke-width="3.95"/>
 </g>
 </svg>

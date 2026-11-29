@@ -8,6 +8,559 @@ in whichever file holds it.
 
 ---
 
+## 2026-11-29 (173) - (161)-(172) committed and pushed
+
+**Where the project is.** Everything through (172) and this entry is committed and pushed (branch
+`phase8-pace-media-bosses`; the designer: "Commit and push"). ProjectVersion 0.1.5. `master` is unchanged (the earlier
+phases). Nothing was packaged or uploaded in this entry; Steam still has 0.1.4.
+
+**What happened.** Every modified, deleted and new file in the working tree staged by its own path (no `git add -A`),
+committed and pushed. The tree's state is the one (172) measured: check_all exit 0 (`build/check_all_172.log`), the 0.1.5
+package's checks and the 5x soak PASS.
+
+### Open (the designer's)
+As (172): play 0.1.5; a Steam upload of 0.1.5 and the new achievement icons; the pace's shape; the cards, the badges'
+look, the repeated Catnip achievement names; `TREE_legend_browse` (drafted, not approved).
+
+### Next step
+The designer's play of 0.1.5 and the answers above.
+
+---
+
+## 2026-11-28 (172) - D41: the strength meter counts Shield Pierce; the two Summon lines; 0.1.5 packaged; the soak wins
+
+**Where the project is.** As (171), plus this entry's work, uncommitted. The designer asked "Read the latest test notes. Is
+everything done?" (the 44 notes of 2026-11-26: every one built; open were the two drafted lines, the failed 5x soak and a
+build to play), then "Yes continue" to: approve the two lines, fix the meter, test the whole game again, make a build.
+
+**What happened.**
+- **The two lines approved**: BOSS_elsewhere "The next boss is in {biome}." and REALMS_hint_summon "5 biomes have a boss.
+  Summon it when you are strong. If the time runs out, it leaves." (ST_UI comments, TEXT-DRAFT-2026-11-27.csv). A script
+  that marked them was refused by the session's permission check; the same edits were made with the editor.
+- **D41, the meter** (ECONOMY-REVIEW §8.1 proposal 1): `BossUptimeFactor(B, ShieldPierce)` counts a shielded second at the
+  Shield Pierce fraction (the paw, the aura and the kittens all land it: `BossTakeDamage`); `BossStrength` reads the
+  player's `ShieldPierceFraction`. pawsim mirrors it (`boss_uptime_factor(boss, pierce)`, `State.shield_pierce_fraction`,
+  the fights and the engage rule). Test case "the strength meter counts Shield Pierce" (243 PawCore cases); sabotages
+  `strength_ignores_pierce`, `uptime_pierce_unused` CAUGHT, `strength_ignores_shields` retargeted and CAUGHT (726).
+- **pawsim** (deterministic: the same at any PYTHONHASHSEED; its default run prints two policies, the last is quoted):
+  bosses engaged before -> after: Park Tyrant 98.8 -> 98.8, Rival Champion 126.6 -> 126.6, Void God 159.4 -> 154.4,
+  Foreman 188.2 -> 170.9, Litter King 237.9 -> 190.5 (pawsim buys Shield Pierce up to 0.91 by the end).
+- check_all (everyday): a first run FAILED the editor build: "Unable to build while Live Coding is active" (another
+  project's editor, Paw3d, opened at 21:00 with Live Coding: UBT refuses every project's build then; not closed by me).
+  The designer closed it; run again: exit 0, every gate (`build/check_all_172.log`).
+- **Packaged 0.1.5** (`package.py --bump`, Development; the designer's word): 403.9 MB, audit PASS, languages PASS, bench
+  PASS (frame p99 3.17 ms, draws 46.7 avg: the new realms cost nothing measurable), PSO PASS (0 misses).
+- **The 5x soak PASSES** (`build/soak/20261128_220838-5x.txt`): won at 217.9 game minutes (43.7 real), 13 Reawakens,
+  errors 0, warnings 0, frame p99 23 ms, memory 1001 -> 1019 MB. Bosses up at 149.7, 195.9, 208.2, 212.6 (left at 71 %,
+  summoned again at 213.5), 217.6. The Park Tyrant took 102 s of its 120 (the 11-27 soak: 54 s, the meter 2x low). The
+  shape: a slow start (the first boss at 150; Reawaken 2 -> 3 took 67 min) and four bosses in the last 22 minutes;
+  pawsim spaces them 99 -> 191. Its player took the Magician and later the Engineer.
+- **Drive**: `Builds/Pawpocalypse-0.1.5-dev-2026-11-28-playtest.zip` (228.4 MB, runs without Steam; the package without
+  its Saved folder; checked) beside the 0.1.4 zips (kept); `Logs/Pawpocalypse-logs-20261128-playtest.zip` (the gate runs,
+  the package, audit, bench, PSO, languages, both soaks).
+
+### Open (the designer's)
+- Play 0.1.5 (the realms, hold to buy, the new skill pictures and badges, the meter). Steam still has 0.1.4's files and
+  the old achievement icons: an upload is the designer's word.
+- The pace's shape (the slow first boss, the late rush): measured, not changed; the Magician (the game is winnable with
+  it: no change proposed now); D34's two numbers stand (pawsim ~191 min, the soak 218).
+- The cards, the badges' look (approved unseen), the repeated Catnip achievement names (171).
+
+### Next step
+The designer's play of 0.1.5 and the answers above.
+
+---
+
+## 2026-11-28 (171) - D40: the skill pictures and badges in the game; the cards redrawn
+
+**Where the project is.** As (170), plus this entry's work, uncommitted. The designer: "Approved" (the review page's four
+questions: the skill pictures, the badges, red scratches for damage everywhere, the cards' coins and blue ring).
+
+**What happened.**
+- **Recorded** (`tools/art/sticker_record.js`): the skill pictures (`concept_skills.js` SKILL, 76: the tree's 72 and the four
+  retired skills', which no screen shows) as `sticker_cast.SKILL_ICONS`, and the badges (`concept_badges.js`, 17 families x 3
+  tiers) as `BADGES`; no new colour. `sticker_art.write_skills_and_badges` (from `write_icons`) draws them over the
+  grammar's files: a skill's file is its `icon_path` stem (Data/SkillBranchData.csv: unlock_overkill draws skill_overkill,
+  overkill skill_overkill_splash), a badge's tier is sweet_ui's rank in thirds. Kept: Extra Kittens and Big Family
+  (`kitten_plus_icon.py`, written after), the job hats, br_ferocity / br_mystique (not in the data).
+- A first `build_art` stopped on `skill_unlock_overkill` (no such file: the id is not the file) and left SourceArt half
+  written; fixed (the icon_path map) and rebuilt. Against the last checked build (`build/art/check`): exactly 76 skills and
+  34 badges changed. `raster_svg`, `pack_ui_atlas` (197 icons, one page), `import_art --run --group icons` (220 textures,
+  the UI atlas), `steam_files` (the local Steamworks files: the 35 achievements' icons now the new badges; NOT uploaded).
+- Seen in the game: `build/tour/ue/tree_spend.png` (the tree's new pictures), `tab_awards.png` (the badges).
+- check_all (everyday): exit 0, every gate (`build/check_all_171.log`).
+- **The cards** (question 4, drafts only, not recorded): `concept_cards.js` Bounty (a signature enemy and a leaf), Compound
+  Interest (leaves stacking up), Hoarder (a chest of leaves) without coins; Close Quarters, Ember Trail, Rigor, Thunderclap
+  on the gold aura ring (L.c.halo). No card draws damage, so question 3 changes no card. `sticker_record --check` OK after
+  (the skills borrow no piece that changed).
+- The review page (version 2): the skills and badges marked as in the game ("Old" from the pictures saved before the
+  change, `old_snapshot`), a cards section and one question left. Version 1 drew the new badges off-centre (a `<use>` of a
+  symbol with no x / y / width / height inside a viewBox not at 0): the designer approved without seeing them whole. Fixed.
+- Found, not changed: two achievements are both "Catnip Hoarder" and three "Catnip Baron" (the first try's names; new
+  names would be new words).
+
+### Open (the designer's)
+- A look at the badges on the fixed page (approved unseen); the card pictures; new names for the repeated Catnip
+  achievements (a draft on a yes).
+- Steamworks still has the old achievement icons (uploaded (164)): re-uploading `build/steam/steamworks` is publishing.
+- Everything open in (169).
+
+### Next step
+On "cards yes": record `concept_cards.js` CARD as the skills were (`sticker_record.js`: CARD_ICONS; `sticker_art`: over
+`cards/<icon_path stem>`), then build_art, raster, atlas, import, check_all, a tour of the card pick.
+
+---
+
+## 2026-11-28 (170) - The skill picture drafts shown in the Compass tree (review page)
+
+**Where the project is.** As (169), plus this entry's work, uncommitted. The designer asked whether the tree's art was
+finished ("the art seemed old"): its frame is new (the Compass, D27/D36), its 73 skill pictures are the first try's. The
+drafts of (127) (2026-11-19) had waited for the designer since; on "Yes" they are shown inside today's tree.
+
+**What happened.**
+- Review page: https://claude.ai/artifact/CKAKXkbLviQy1FZDTurntQ (a copy: `build/review/skill_pictures.html`). The tree at
+  the game's real positions (PcTreeLayout's LayOutTree, dumped by a throwaway C++ build of PawCore:
+  `build/review/skill_pictures_src/dump.cpp` -> `layout.json`), the game's plates (UPawHexPlate's shapes, shadow, rim, edge;
+  PawTree::TrunkLooks), its icon share (0.72, jobs 0.62); Old / New and Bought / Not bought switches; a skill clicked shows
+  large, with what it does now and the idea of its picture; branch by branch rows; the 35 badges old beside new; the four
+  questions of (127). Rebuild: `py build/review/skill_pictures_src/prep.py` then `bundle.py` (paths inside point at the
+  session's scratchpad: change `HERE`). The drafts render with the UI concept's own kit (`render_drafts.js`).
+- What changed since the drafts (`changed.py`, the tables and SkillBranchData against 56a5a4e): 4 of 73 skills. Fence,
+  Compound and Reputation count every 300 kills since D34 (no waves); their pictures draw no waves and still fit. Extra
+  Kittens (was Vitality) has its approved picture (C6, D35): its draft is removed from `tools/art/concept_skills.js`. Four
+  drafts are of skills retired from the tree (audit, auto_bait, auto_card, deep_pockets): kept, unused.
+- Badges redrawn where the tree changed: a skill's badge sat on the old tree's hexagon; it now sits on its node's shape
+  (`tools/art/concept_badges.js` BADGE_NODE_SHAPE: Instinct a rounded square, the Unicorn a circle). Big Family keeps
+  Extra Kittens' approved picture (not drafted). 72 skill pictures and 34 badges to approve; 10 job hats kept.
+- `node tools/art/sticker_record.js --check`: OK (the recorder reads neither draft file yet).
+
+### Open (the designer's)
+- The page's four questions: the skill pictures, the badges, red scratches for damage everywhere, the cards' coins and blue
+  ring (the card drafts: https://claude.ai/artifact/EcGLpgn5XtJTHjRSXaoxbv).
+- Everything open in (169).
+
+### Next step
+On the designer's answers: redraw what they name, then record (127)'s next step: `sticker_record.js` reads
+`concept_skills.js` and `concept_badges.js` (and `concept_cards.js` once approved) as it reads `concept_icons.js`;
+`sticker_art` writes `skills/skill_<id>.svg` and `ui/achievement_<id>.svg`; raster, atlas, import, `check_all`, a tour of
+the tree.
+
+---
+
+## 2026-11-28 (169) - The tree's legend says "Hold to buy" (approved)
+
+**Where the project is.** As (168), plus this entry's work, uncommitted (the commit waits for the designer's word). The
+designer: "approve legens line.add hold to buy".
+
+**What happened.**
+- `TREE_legend` (ST_UI.csv) is now "{press} Hold to buy   {buy_amount} Next affordable   {zoom_out} {zoom_in} Zoom   {back}
+  Close" (Data/TextOverrides.csv row; the draft marked APPROVED). English only (D28): the 22 languages' line is stale, so
+  they show it in English; each still covers 796 / 869 lines (the frozen rule offers 90 %: 13 more changed lines and they
+  would drop).
+- `tools/text_overrides.py --check` refused it: an ST_UI line had to keep Godot's tokens exactly. The rule now lets a prompt
+  template (Godot's line already holds an input action's token, Data/InputMap.csv) ADD an input action's token, nothing
+  else: UPawPromptText turns any action into its button picture. 4 new plants (15 in all), each caught: an action added to
+  a legend passes; a lost action, an added {n}, an action added to a line that is no legend fail. Docs 08, 09.
+- Seen in the game (screen tour): the legend fits beside Continue at 1920x1080 and 1280x800 (`build/tour/ue/tree_spend.png`,
+  `build/tour/ue_1280x800_1/tree_spend.png`); with keys it reads "Space Hold to buy".
+- The UI suite: 128 PASS (build/ui_legend_169.log). check_all (everyday): exit 0, every gate (build/check_all_169.log; a
+  first run skipped the editor build and the L3 suites because an Unreal editor opened mid-run, left alone; run again
+  once it had closed).
+- Found: the tree opened mid-run only looks, but its legend says "Hold to buy" and "Next affordable" (the second since
+  Godot). A look-only legend is drafted, NOT approved: `TREE_legend_browse` "{zoom_out} {zoom_in} Zoom   {back} Close"
+  (docs/TEXT-DRAFT-2026-11-27.csv).
+
+### Open (the designer's)
+- The look-only legend draft.
+- Everything open in (168).
+
+---
+
+## 2026-11-27 (168) - D39: hold to buy in the skill tree (shake, zoom, rainbow outline, gold burst)
+
+**Where the project is.** As (167), plus this entry's work, uncommitted (the commit waits for the designer's word). The
+designer: "while buying skills in the skills tree there should be an animation. So when you hold in a skill you want to buy
+it starts shaking and the camera zooms in and there is a 1 second hold period for the upgrade to be bought. If you stop
+holding the upgrade buy is canceled. And the icon shakes harder as the time goes by. ... the outline ... gets filled with
+rainbow ... the icon shakes and jumps slightly. And when you bought it there is a slight vfx particle going pling gold".
+
+**What happened.**
+- **The hold** (`UPawSkillTreeScreen::BeginHold / EndHold / StepHold / CancelHold`, `HoldSec` 1.0): a node's own press and
+  release (Common UI's `OnPressed` / `OnReleased`: mouse, Enter / Space, pad A alike) start and cancel it; a click alone buys
+  nothing. Only a node that can be bought now starts one; a node going off sale, the leave question, the Unicorn's ceremony
+  or the tree closing end it. At 1 s `PressNode` buys ONE level (held on, nothing more; let go and hold again for the next).
+- **The look**: the node's inside (its sticker and picture: the root widget's render transform, so the juice's hover pop,
+  press squash and purchase punch compose with it; the price chip stays still) shakes side to side and tilts, growing from
+  15 % to full as progress^1.6 and faster as it goes (5 px on screen, 7 degrees at the end), hops (|sin| bounces, up to
+  5 px on screen) and swells 10 %; the view zooms in 22 % about the node, eased out (`ViewTransform`: the player's pan and
+  zoom untouched; the tooltip and the names follow); the outline fills with a turning rainbow from the top, clockwise, on an
+  ink road with a bright bead at its head (`UPawHexPlate::SetHold`, over the die-cut rim, never thinner than 4.5 px on
+  screen); let go early, the rainbow drains back and the view eases out. The purchase: `UPawTreeSparks` (a new paint-only
+  piece over the nodes, `WBP_TreeSparks` baked) throws a gold glow, a gold ring opening from the node and 14 sparkles (stars
+  and dots in gold, pale gold and white) that pop up, slow, fall and fade in about 0.6 s, sized to stay readable when the
+  tree is zoomed out. The purchase sound is the one it already had (skill_purchase). Effects off: no shake, hop, swell or
+  zoom, no sparkles; the rainbow, the purchase and a gold glow stay.
+- **Tests**: `Pawpocalypse.UI.Tree.Hold` (new: a click alone buys nothing; the press holds; half way half the rainbow, the
+  view zoomed, the player's zoom untouched; the shake and tilt at least twice as hard late as early; the hop lifts it on
+  average; it swells; the plate paints the rainbow; let go: nothing bought, the rainbow drained, the view back, no burst; held
+  to the end: one level at 1 s and not at 0.95, a burst that paints, a sparkle thrown up slows; held on: still one level;
+  pressed again: the next; nothing to pay with: no hold; broke mid-hold: let go; effects off; closed mid-hold). 13 sabotages,
+  each CAUGHT (two first came back NOTRUN: the test read a sparkle that was not there and crashed; guarded). The UI suite:
+  128 tests PASS. The pad playthrough (L4) now holds A: "a tap of A buys nothing", "A held starts the hold", "after the
+  hold's second", "held on, one level a press": 49 checks PASS. `paw.Hold [branch]` (PawShot) shoots a hold mid-way.
+  **`check_all` (everyday): exit 0, every gate** (`build/check_all_168.log`, 9 min).
+- **Shots** (the game, 1080p): `build/tour/ue_hold/hold_*.png`; the node close up at 0.3 s, 0.85 s, just after the
+  purchase and 0.6 s after: `build/review/d39_hold_to_buy.png`.
+- **KB**: U/08 §3 (hold to confirm on a Common button: OnPressed / OnReleased serve every device; shaking a button's contents
+  through its root widget; an offscreen paint ticks).
+- **Words**: none added. A draft for the designer: the tree's legend could say "{press} Hold to buy" first
+  (docs/TEXT-DRAFT-2026-11-27.csv, TREE_legend).
+
+### Open (the designer's)
+- A feel check in play: the shake's size, the zoom's 22 %, the one-second hold, and whether holding on should keep buying
+  level after level (today: one level a press).
+- The legend line draft.
+- Everything open in (167).
+
+### Next step
+The designer holds a few skills in the spend step; numbers to tune are the constants at the top of
+`Source/Pawpocalypse/UI/PawSkillTreeScreen.cpp` (HoldShakePx, HoldHopPx, HoldTiltMaxDeg, HoldZoomMax in the header, ...).
+
+---
+
+## 2026-11-27 (167) - D38: the realms look like the designer's realm concepts, animation and all
+
+**Where the project is.** As (166), plus this entry's work, uncommitted (the commit waits for the designer's word). The
+designer: "The realms look great. I love the animations and the movement. Can you change the game to look like those?"
+
+**What happened.**
+- **The still parts**: `tools/art/realms/` keeps each concept's drawing code (`r01_backyard.js` ... `r12_litterbox.js`, the
+  helpers `kit.js`) and `canvas_svg.js`, a Canvas 2D context that records SVG. `realm_art.js` (run by `build_art.py`) draws
+  each realm's picture exactly as the concept page laid it out (base `rng(7)`, top `rng(13)`) and resvg rasterises it to
+  `SourceArt/svg/backdrops/backdrop_<tier>.png`, 1920 x 1080 (`T_backdrop_<tier>`, now clamped, `import_art --run floors`);
+  and the 21 drawings that move or lie over what moves (`ambient/amb_*.svg`: koi, butterflies, laundry, the duck, the yarn,
+  the Portal's holes and what falls through them, kibble, the hopper, the scoop, the planet, the lily pads) go into the
+  field atlas at 1x (it stays one page, 79 %).
+- **The renderer**: `AddFloorPicture` draws the picture once, scaled to cover the view and centred (16:10 loses a little of
+  each side; checked at 1280 x 800); a fourth effects band, `EPawFxBand::Backdrop` (Z 2.5, under every sprite). The
+  first try's tiled floor, patches, puddles and props are no longer drawn in the realm (the title's garden keeps them).
+- **The moving parts**: `Source/Pawpocalypse/Realm/PawAmbient.{h,cpp}`, the concepts' live and air layers ported line by
+  line (the same `rng(29)` streams), a function of the look clock alone (they stop with the game). The effects setting
+  thins them; off holds everything still and keeps the scenery. `paw.Ambient 0` draws the still picture alone.
+  Cost measured in a Development editor: 0.02-0.17 ms a frame of game thread, 500-5,400 triangles (the soft glows are fans
+  sized to the glow: the canvas's FeatherDisc was 192 triangles each, 13,000 in the Mythic Realm).
+- **Tests**: `Pawpocalypse.Realm.Look.Ambient` (new: the concepts' stream, each realm moves, a moment drawn twice is the same,
+  effects off still and thinner, the picture's place moves the parts, the cost, every drawing in the atlas) and
+  `Pawpocalypse.Realm.View` rewritten for the pictures (every biome: its picture, one floor, its realm's parts, every drawing
+  found, no patch or puddle, the fifth fill mesh named for PSO precaching). 4 new realm sabotages, each CAUGHT; 3 of the
+  first try's backdrop retired with it, 1 retargeted to the picture (CAUGHT). **`check_all` (everyday): exit 0, 42 gates**
+  (`build/check_all_167.log`). Shots of all
+  twelve in the game: `build/tour/ue` (1920 x 1080) and `build/tour/ue_1280x800_1`.
+- **KB**: U/24 (TArray adding its own element asserts; a local `PI` hits UE's macro), U/16 (browser canvas code recorded as
+  SVG for textures).
+
+### Open (the designer's)
+- A look in the game itself (the shots show one moment; the motion is what the concepts were loved for).
+- The packaged bench, PSO check and soak on the next package (packaging is the designer's word): the new band uses the
+  same material, so no new pipeline state is expected; the triangle counts are above.
+- The store screenshots, GIFs and trailer show the old backdrops.
+- Everything open in (165) and (166).
+
+### Next step
+The designer plays a few realms; then the next package's bench and soak.
+
+---
+
+## 2026-11-27 (166) - Realm concepts (a canvas, twelve fresh directions, one round of notes); the hard hat from the designer's photo (D37)
+
+**Where the project is.** As (165), plus this entry's work, uncommitted (the commit waits for the designer's word).
+
+**What happened.**
+- **Realm concepts** (designer: "Create concepts in canvas artifact of what you think they should look like irregardless
+  of what they are right now. Fresh concepts. Mystic realm should be dark purple with mystic stuff floating around. Try to
+  make each one very different"): a Design canvas, https://claude.ai/artifact/PecQKwecfTriwB18yZBcyf, one animated artboard
+  per realm (the floor seen from above, the middle calm and the detail at the edges, props with the ink line but never the
+  sticker rim, floating things under the cast), each with its palette and the Tweaks Show cast / Show HUD / Motion.
+  **The designer's notes, applied the same day**: the Backyard's stripes fainter and fewer, more bushes; the Park green
+  (emerald grass, a gravel path, shade trees, a blue pond); the Rooftops not in winter (a summer evening: gravel roof,
+  puddles, plants, laundry, pigeons); the Portal's orange muted (`#B8693F`); the Mythic Realm with no books, cards, runes
+  or summoning circle, "just dust clouds and stuff. Conceptual not literal": drifting dust clouds, currents of motes,
+  wisps of light, sparkles. Nothing in the game changed for these: they are concepts.
+- **D37, the hard hat** ("I've attached a picture of the hard hat i want": a ribbed yellow safety helmet): `concept_hats.js`
+  `hardhat` redrawn (three ribs sweeping back from above the peak, a band with a slot, the broad peak), re-recorded and
+  rebuilt into the field atlas and the UI atlas (`hat_engineer`, `job_engineer`, `ui_icon_job_cat_engineer`), imported.
+  look_lint PASS; the hat constants unchanged; **`check_all` (everyday): exit 0, 42 gates** (`build/check_all_166.log`).
+
+### Open (the designer's)
+- The realm concepts: which to keep, push or redo; then, for the chosen ones, the floors and props built into the game
+  (`sweet_biomes.py` / the backdrop pipeline) on a go.
+- Everything open in (165).
+
+### Next step
+The designer's picks on the realm canvas.
+
+---
+
+## 2026-11-27 (165) - Every one of the playtest's 44 notes built: the economy r7 (D33), no waves (D34), C4-C6 (D35), the dark tree (D36), the tooltips, the Catches page, uncapped cards, the tutorial
+
+**Where the project is.** As (164), plus this entry's work, uncommitted (the commit waits for the designer's word). The
+designer: "Read through the last test notes i sent you ... Make sure you did everything that was in that text. Ask me
+questions if you need crarifocations. Read every single thing make sure every single thing is done. Also update aaaaalllll
+the docs make sure everything is up to date including drive". The notes were re-read line by line (`paw1.txt`, the 44 of
+WORKLIST-PLAYTEST); 26 were built, 4 half-built (8: three skills still said "wave"; 15: the tree's tooltip; 21: the tree's
+background had been kept blue by mistake; 23: the achievements' tooltip words), 14 not started (the economy, the tutorial,
+the hat, the uncapped cards and the Catches page). Asked and answered: "Build r7, then soak", "Take all recommended" (C4-C6),
+"Approve all" (the achievements' and the tutorial's words), "Remove waves completely".
+
+**What happened.**
+- **D33, the economy r7** (`Data/`): the Backyard 60/min; TierData's pools as **the roster ladder** with two new columns
+  (`spawn_growth`, `spawn_from`; PcFieldRules `WeightAt` / `RosterScale`: the Spawn Rate upgrade's own multiplier); Kitten
+  Count +1 a buy, Spawn Rate x1.4 from 40, biome 2 at 1,500, the Park Tyrant's HP x0.35, every fight 120 s, kittens 180
+  px/s; **E2 no Bait** (CodeConstants `boss_summon_free`: free, any time, a beaten boss stays beaten, out of time it leaves;
+  `BossStrength` for the meter; Audit, Deep Pockets, Auto-Bait in `retired_branches`, refunded); **E3** Kitten Speed held to
+  its cap (`kitten_speed_capped`); **E5** Hot Borders outward only (`edge_burn_outward`), Slow Burn's own `AFTERBURN`
+  (appended to CardEffect; `afterburn_sec` 3); **E4** cards with no last level (CardData `level_step`, `level_limit`,
+  `cost_step`, `cost_limit`; a card at its limits is not dealt; the load's bound `CardSaneLevel`).
+- **D34, no waves**: `wave_hp_growth` / `wave_reward_growth` 1, `kills_per_wave` 300 everywhere (the validator's
+  `tier.no_waves`, `tier.skill_tick`); the three skills' words say "every 300 kills". Measured, it slowed r7 to 380 min with
+  56 % of play waiting: **`reawaken_catnip_exponent` 0.5 -> 0.7 and Kitten Count from 700** (not 1,000) bring r7's pace back
+  (ECONOMY-REVIEW-2026-11-27 §8). **pawsim, no levers: the first kitten 15.0 min, biome 2 13.2, the first Reawaken 21.2, the
+  first boss 93.6, the game 177 min, waits over 3 min 20 %**, the cat 96 % of the damage at one kitten, 81 % at two.
+- **pawsim** reads it all natively (the ladder from the State's Spawn Rate, the free summon with engagement at the time
+  limit, the retired skills, AFTERBURN priced as edge burn); the mirror gate passes (60,657 values).
+- **D35**: the hard hat side-on (`concept_hats.js`, re-recorded); the bosses at 1.8x, hit anywhere on the body
+  (`boss_hit_radius_px` 130); the Summon button (the boss's round portrait from `tools/art/boss_portraits.py`, its own plate
+  `UI_SUMMON` / `UI_SUMMON_READY`, the meter as its second line); Extra Kittens' kitten with a Stardust plus
+  (`tools/art/kitten_plus_icon.py`, also Big Family's icon). **D36**: the tree's sky the concept's `#140F1A`.
+- **The tooltips (P4.1)**: the skill tree's is the shared card (`TreeTooltip`, the eight-line panel grafted out), the
+  achievements' on hover or a ringing Claim (`Pc::AchievementHow`, AWARD_how_*). **The Catches page (P4.6)**: this run's
+  cards only, each with its effect's total. **The tutorial (P4.4)**: PawCore `PcTutorial` (the order, the 1.5 s grace, the
+  4 s quiet, the 45 s give-up, done by facts), `UPawTutorialOverlay` (WBP_TutorialOverlay, z 880) driven by the HUD;
+  `-NoTutorial` passed by every tool that launches the game.
+- **The words** (English only, D28): BOSS_*, CATCHES_head/held, PICK_level, TIP_gives, AWARD_how_* (9), TUTORIAL_* (12),
+  the three wave skills (6 lines); two new lines drafted, NOT approved: BOSS_elsewhere, REALMS_hint_summon
+  (`docs/TEXT-DRAFT-2026-11-27.csv`), in the game meanwhile because the old ones spoke of Bait.
+- **The recorded fixtures** replay on `Source/PawCore/Tests/Data/recorded` (Data/ before D33; `PcRecordedData.h`), each
+  first-try rule under its switch; 13 sabotages retargeted, 24 new ones for the new rules.
+- **Art lint**: the ladder puts the Vet's hamster on the Kitchen floor and the dust bunny on the Factory's, beside the robot
+  mouse: added to look_lint's APPROVED with a dated D33 note (the rim and ink line part them, as the designer approved for
+  the rest of the cast). The designer may prefer a colour change.
+- **KB**: U/18 §9 (recorded fixtures through a whole balance pass), U/20 §4 (a tooltip cache that missed a language switch).
+- **Verified.** The 24 new PawCore sabotages and 7 new game-module ones (`sabotage_realm.py`: the Summon button's words,
+  meter and portrait; the achievements' how-to line; the Catches page's hidden rows; the tutorial's save; the tree card's
+  one line) are each CAUGHT. The engine suites caught what the playtest changed and the tests had not followed: the tree's
+  tooltip test and the chrome list (the eight-line panel is gone), the icon test (the Summon button wears a boss), the
+  victory test's rematch (a beaten boss stays beaten: it summons under the first try's Bait), the tutorial cue's
+  textures (now the UI atlas's) and an editor-only `ClassGeneratedBy` that broke the game build. The shared tooltip's
+  text wraps are grafted into WBP_Tooltip (`wrapat:` NameText, NowValue, NextValue, BlockText: a long German or Danish
+  effect stays on the card); the achievement tooltip's reward chip shows the Stardust star. The L0 static gate now
+  reads the keys PawCore names (AWARD_how_*, TUTORIAL_*); nine lines no source named any more are retired with their
+  translations (the old tree tooltip's TREE_buy/cost/fully/have/next/now/title_count, CATCHES_taken/_one; TextOverrides
+  270 rows). **`check_all` (everyday): exit 0, 42 gates** (`build/check_all_165.log`).
+- **The local package and the 5x soak** (the designer's "Build r7, then soak": package, no upload). `package.py` had not
+  made a plain package since the Steam target (155): UAT stops in 2 s, "multiple Game targets ... no DefaultGameTarget";
+  it now names `-target=Pawpocalypse` (doc 10 §2, KB U/19 §2). The package: 398.4 MB, audit, languages, bench (p99 3.03
+  ms), PSO (0 misses) PASS. **The soak FAILs: no victory in 240 game minutes** (ECONOMY-REVIEW §8.1); stable (0 errors,
+  p99 20 ms, memory flat). Its player first pressed Summon whenever it could, as with Bait, and with summons free fought
+  every boss at once (no Reawaken by minute 60): it now summons when the meter says strong enough (`PawSoak.cpp`, doc 09
+  §5). Then: Reawaken 1 at 17.6 (pawsim 21.2), the Park Tyrant at 128.7 (pawsim 94), the Rival Champion never summoned.
+  Two causes found: **the meter reads about 2x low** (the Park Tyrant fell in 54 s of 120 on the first summon it
+  allowed; certain part: a shield lets damage through at the Shield Pierce fraction, the meter and pawsim count shield
+  time as nothing), and the player's first job, the Magician, zeroes the kittens that were 59 % of its damage.
+- **Drive** (`G:\My Drive\Games\Pawpocalypse`): `Builds/Pawpocalypse-0.1.4-dev-2026-11-27-playtest.zip` (this package,
+  runs without Steam) replaces the 11-24 soak build; `Logs/Pawpocalypse-logs-20261127-playtest.zip` (the gate run, the
+  D33/D34 economy runs, the package, bench, PSO, languages and soak reports) replaces the 11-24 logs; README updated.
+
+### Open (the designer's)
+- **The soak's findings** (ECONOMY-REVIEW §8.1), proposed, not built: the strength meter counts Shield Pierce (and what
+  else the fight measures), pawsim's engage rule with it, then the pace measured again; whether the Magician's "no
+  kittens" still fits now that kittens carry the build.
+- D34's two compensating numbers (exponent 0.7, Kitten Count 700), the two drafted lines, the late shop and the length
+  (ECONOMY-REVIEW §5, §8); the look-lint pairs above.
+- The store screenshots, GIFs and trailer (Drive, Steam) predate D33-D35: they show the Bait button and the smaller
+  bosses. Retaking them (`store_shots.py`, `store_clips.py`) waits for the designer's word.
+- The pad cannot focus an achievement plate without a Claim button (its tooltip shows on hover and on a ringing Claim).
+- Everything of (164): setting BuildID 26972248 live (0.1.4, which predates this entry), the price, the content survey,
+  publishing the store page; Big Family's Steam icon changed (C6): re-import the achievements in Steamworks.
+- Commit (161)-(165).
+
+### Next step
+The designer's answers: the meter (Shield Pierce), the Magician, D34's two numbers, the two lines; then pawsim and the 5x
+soak again on a local package, and the commit of (161)-(165).
+
+---
+
+## 2026-11-27 (164) - D32 (the Reawaken achievements: the 1st and the 9th); Steam's achievement text in 23 languages; published; price research; build 0.1.4
+
+**Where the project is.** As (163), plus this entry's work, uncommitted (the commit waits for the designer's word). The
+designer (with a photo of the checklist's "Achievements Missing a Name or Description: boss_1 (Simplified Chinese) ... and
+36 more"): "There is a problem with achievement names. Also add the new languages to the game build. Also we have too make
+reawaken achievements. Just keep first reawaken and 9th reawaken. No other reawakens achievements. If there is anything else
+needs fixing do that before uploading the latest build to steam. Also do a research for pricing. [...] Give me a range".
+Asked: "Nine Lives" moves to the 9th (the 1st becomes "Reawakened"); the store page drops its achievement count; publish
+everything pending in Steamworks.
+
+**What happened.**
+- **The checklist's achievement problem** was the DESCRIPTIONS: English only in all 22 other languages (39 x 22 blank
+  cells), plus Big Family's name (its translations were cleared in (160)). Translated for Steam only (the game's own text
+  stays frozen, D28): `docs/STEAM-ACHIEVEMENTS-L10N-2026-11-27.csv` (35 descriptions + 2 names x 22 languages), written by
+  four parallel passes against `build/steam/steamworks/l10n/BRIEF.md` with the game's own terms per language
+  (`terms.json`: upgrade and skill names, Catnip, the stage words, the boss and enemy lines) and checked by `l10n/check.py`
+  (numbers, the game's terms, length; its self-test catches 7 plants). `tools/steam_files.py` fills every cell from the
+  game's current translation or that file (a row counts only while it translates today's English) and `--check` now fails
+  on any blank cell (self-test: 13 plants caught, incl. a blank L10N cell and an L10N row made from older English).
+- **D32** (doc 01): `Data/AchievementData.csv` reawaken_2/3/5/8/12 out, reawaken_9 in ("Nine Lives", threshold 9, 5
+  Stardust; the five paid 16 Stardust, which matters only around the 2nd-3rd Reawaken), reawaken_1 "Reawakened"; 35
+  achievements. `TextOverrides.csv`, ST_Data regenerated; the 22 translation files: the "Nine Lives" rows moved to
+  reawaken_9, its "Reward: 5 Stardust" copied from the identical line (catnip_1000000000's), the removed keys dropped by
+  `port_po.py` (no new translation). Icons: `sweet_ui.ACHIEVEMENT_IDS`, `build_art` (5 SVGs gone, 1 new), raster, the UI
+  atlas, `import_art icons`; the five stray `T_achievement_reawaken_*` textures deleted (unreferenced). DataTables
+  re-imported (35 rows, parity). Tests: counts 39 -> 35; the Godot fixtures (achievements, save) run on the roster they
+  were recorded with (`Source/PawCore/Tests/PcRecordedRoster.h`); a new rule test (reawaken_1 then reawaken_9, 9 Reawakens
+  earn it, it pays 5) caught a planted threshold of 8 in a data copy; `PawTextTests` 276 -> 272 override lines.
+- **"Add the new languages to the game build"**: Dutch and Danish are in it already (since 2026-11-20; the 0.1.3 package
+  has their files, and `packaged_languages` measured both offered, 850 lines, none missing).
+- **Steamworks**: the five achievements deleted (each row's X, an in-page modal), Bulk Import (2 CSVs + 70 icons: 1 to
+  add, 34 to modify), Save, then **Publish** (the designer's yes): the achievements, the client icons of (161) and the
+  Steam Cloud settings (`ufs`, unpublished since the night of 27 Nov). The checklist: "Achievements Configured".
+- **Store page**: the feature "39 achievements" is "Steam achievements" in all 23 languages (draft doc, `store_text.py`,
+  stamped), re-uploaded; every field read back equal. Drive's text refreshed.
+- **Pricing** (`docs/PRICING-RESEARCH-2026-11-27.md`, a research pass: US prices from Steam's `cc=us` API, Gamalytic
+  estimates, HLTB via Augmented Steam; SteamDB refused scripts): 41 paid comparables; short incrementals (2-5 h) median
+  $4.99 (middle half $2.99-$5.99, top $6.99); recommendation US $4.99-$5.99, start at $4.99, ~20% launch discount for 7-14
+  days (Steam allows 10-40%).
+- **KB**: Steam/03 (the achievements checklist row, deleting achievements, the unachieved-icons tick resetting, Publish
+  diffs), Steam/05 (price research methods).
+- **The build**: `check_all` (everyday) every gate passed (`build/check_all_164.log`); `py tools/package.py --config
+  Shipping --steam --bump` -> **0.1.4** (UAT 236 s, 262.4 MB, audit PASS); `py tools/steam_upload.py` -> **BuildID
+  26972248** (7 files changed, 136.5 MB, 125 chunks), live nowhere.
+- **Drive**: `Builds/Pawpocalypse-0.1.4-steam-2026-11-27.zip` (the 0.1.3 zip of (162) to Drive's trash), the 11-27 logs
+  zip rebuilt (check_all 164, the 0.1.4 package and upload logs), the READMEs, the store text and page draft.
+
+### Open (the designer's)
+- Set BuildID 26972248 live (Steamworks > SteamPipe > Builds > Preview Change > Set Build Live Now, the SMS code), then
+  play it through Steam once and save: "Files Saved to Steam Cloud" (the Cloud settings are published now).
+- The price (the research above); the content survey's AI section and its publish; publishing the store page.
+- Look over the 22 languages' achievement text if wanted (`docs/STEAM-ACHIEVEMENTS-L10N-2026-11-27.csv`; AI drafts, no
+  native reads). The game itself shows "Reawakened" and "Big Family" in English until the retranslation (D28).
+- Commit (this entry and (161)-(163) are uncommitted).
+- The rest of (159)'s decisions: the economy (r7), C4-C6, the in-game "how to earn" words.
+
+### Next step
+The designer's decisions above; then E1-E6 on the economy's yes, C4-C6 as picked, P4.1's rest.
+
+---
+
+## 2026-11-27 (163) - The store page in Dutch and Danish: written, uploaded (23 languages on Steam)
+
+**Where the project is.** As (162); this entry's doc changes are uncommitted too (the same four docs). The designer:
+"Also add danish and dutch and reupload the json file with the new translations and tick them on the page".
+
+**What happened.**
+- **The text**: Dutch and Danish written whole from version 4 (`build/steam/localization/store_text.py`, `TEXT['nl']`,
+  `TEXT['da']`; `STEAM_API` dutch, danish), stamped (`--stamp nl`, `--stamp da`). Their words are the game's own
+  (`build/steam/research/glossary_nl_da.py` adds nl and da to `glossary.json`, `glossary.tsv` and `in_sentence.json`
+  from the game's translation files, refusing a term the game does not use: 47 checked). The stage names are in no game
+  line, so they were chosen (STEAM-PAGE-DRAFT "Store localization" lists them and the puns). The first try was 281
+  characters in both short descriptions (over 280; caught), now 276 and 275.
+- **Proof**: the pack (23 languages) passes every check; `--self-test` catches its 9 plants; five planted faults in nl and
+  da (the Reawaken heading, a stage name, no Stardust, a wrong number, too long) each caught. The 21 earlier languages
+  are byte-identical in the new pack.
+- **Steamworks** (saved, not published): Localization > Upload Localization with the new pack. All 46 fields read back
+  from the store admin equal the file (a hash of each, CRLF normalised). "Tick them on the page": Dutch and Danish were
+  already ticked in Supported Languages ((162) kept them); 23 ticked.
+- **Drive**: `Promotional/Steam/text` refreshed (the pack, `readable/nl.txt` and `da.txt`, the page draft as
+  `description.md`); `store-text-21-languages.txt` became `store-text-23-languages.txt`; the three READMEs say 23.
+
+### Open (the designer's)
+- As (161) and (162), less the store page's Dutch and Danish (done). A native read of the 22 store translations stays
+  open (launch plan decision 6).
+
+### Next step
+As (161).
+
+---
+
+## 2026-11-27 (162) - Steam's language list matched to the game's 23; the store text upload re-read; Drive updated
+
+**Where the project is.** As (161); this entry's doc changes are uncommitted too (`docs/HANDOFF-LOG.md`,
+`docs/STEAM-PAGE-DRAFT-2026-11-18.md`, `docs/10-build-release-steam.md`, `docs/00-START-HERE.md`). The designer: "Did
+also check if the languages selected match our languages? Did you upload the bulk localization file? Aldo please update
+dropbox" (then: "I mean drive not deopbox": Google Drive).
+
+**What happened.**
+- **Supported Languages** (Store Page Admin > Basic Info; SAVED, not published): Steam listed 31 languages for
+  Interface, the game has 23 (`PcLocales.cpp`). Unticked: Arabic, Bulgarian, Finnish, Greek, Indonesian, Malay,
+  Norwegian, Romanian (WORKLIST-LOC 2026-11-18: of the languages outside Godot's 20, only Dutch and Danish were added).
+  The other 23 were ticked already; no Full Audio or Subtitles (no spoken dialogue). Re-read after a reload: 23.
+- **The store text upload** ((161)'s Localization upload) re-read from the store admin: every language's About and
+  short description match `storepage_localization.json` (each About is longer on Steam by its line count: CRLF line
+  ends). Dutch and Danish: ticked as languages, no store text (the designer: not yet), so English shows.
+- **Drive** (`G:\My Drive\Games\Pawpocalypse`, last updated 2026-11-25):
+  - `Promotional/Steam/text`: `description.md` is today's page draft (version 4); `localization/` has the version 4
+    pack (itemid 1472073), `readable/`, the tools and a rebuilt `store-text-21-languages.txt`.
+  - `Builds/Pawpocalypse-0.1.3-steam-2026-11-27.zip` (173.5 MB, `build/package_steam`, BuildID 26966137's files; tested,
+    byte-identical on Drive). It relaunches through Steam, so the 11-24 soak build stays as the last that runs without it.
+  - `Logs/Pawpocalypse-logs-20261127.zip` (2.6 MB): check_all (160) and its gate logs, the economy runs since 11-24
+    (r7), the 0.1.3 package and SteamPipe logs, a README. The 11-24 zip stays (the latest soak, bench, PSO, languages).
+  - The three READMEs (`Promotional/`, `Steam/`, `text/localization/`): the game-art set is the one on Steam, the exe's
+    icon is the key art's, the text is version 4 and uploaded, the builds and logs above.
+  The zips were made by a one-off script in the session's scratchpad (zip of `build/package_steam/Windows` as
+  `Pawpocalypse/`; the reports picked by date).
+- **KB**: Steam/03 (the Supported Languages section's form fields; the localization upload's CRLF).
+
+### Open (the designer's)
+- As (161). Plus: ~~the store page's Dutch and Danish~~ (done in (163)); keeping all 23 listed
+  before a native read (launch plan decision 6); the 11-24 soak build on Drive can go once a non-Steam build is not needed.
+
+### Next step
+As (161).
+
+---
+
+## 2026-11-27 (161) - Steamworks: the store page's missing details filled in (saved, not published)
+
+**Where the project is.** As (160), plus the Steamworks entries below; the doc changes of (160)'s last item and this entry
+are uncommitted (`docs/HANDOFF-LOG.md`, `docs/STEAM-PAGE-DRAFT-2026-11-18.md`, `docs/10-build-release-steam.md`). The
+designer: "Can you fill in missing details on steam?"
+
+**What happened** (in the designer's browser; every store change SAVED, nothing published; doc 10 §5.2b has the table).
+- **Found**: the release checklist (`/apps/landing/5720010`) had unticked Descriptions, Content Survey, System
+  Requirements, Support Info, App Icon, Shortcut Icon (and, for release, Pricing, the gameplay trailer, Cloud files, the
+  achievements' translations). **Steam had no store text at all**: every language's About and short description empty
+  (the page draft's belief that Steam showed version 3 was wrong).
+- **Descriptions**: the version 4 pack uploaded on the Localization tab (21 languages). Its boss lines turned out to be
+  true of today's game ("Buy Bait — summon {boss}"; a boss that runs out of time leaves), so the E2 hold of (160) is
+  lifted. The pack's `itemid` is now the store item 1472073 (`make_store_localization.py` wrote the App ID; KB Steam/03
+  says the store item), and Steam took it. Every count re-read from `Data/` first (12, 5, 15, 28, 9 + Unemployed, 7, 39).
+- **System requirements, support, accessibility**: as doc 10 §5.2b (processor left blank: unmeasured; the graphics line
+  from `DefaultEngine.ini`'s D3D12 SM6). Support is the game's Steam discussions URL (no email: none is the project's to give).
+- **Icons**: the game-art set's shortcut (256 PNG) and app icon (184 JPG), matching the capsules on Steam (the game-art
+  set, checked by eye against both sets). App Data Admin says these need its Publish tab.
+- **Trailer and screenshots**: the designer's "GameplayTeaser" had no category (Gameplay now: the checklist's trailer row
+  ticks); the 7th screenshot had none (Gameplay).
+- **Content survey** (a draft): five sections answered (STEAM-PAGE-DRAFT lists each answer: Crude Humor ticked for
+  Rainbow Poop and the cat's list of enemies; cartoon violence, weapons, killing; no drugs, no nudity). The Generative AI
+  section is left for the designer (theirs to write; the answer must be Yes: the translations are AI-made).
+- **Result**: every "Coming Soon" item ticked except the Content Survey; Accessibility no longer listed as recommended.
+- **KB**: Steam/03 "Steamworks site facts" (the checklist counts saved changes; the localization upload's itemid, verified;
+  icons' formats; the trailer category; the survey's flow).
+
+### Open (the designer's)
+- The content survey: write the AI section, then Publish Ratings.
+- Publish: the store page (Store Page Admin > Publish) and the app data (the icons: App Data Admin > Publish). Before the
+  first review nothing becomes public; submitting for review is its own step.
+- Pricing (launch plan decision 8). Then "Published Pricing".
+- The trailer shows the old hex tree (recorded 2026-11-25): re-record with `store_clips.py` when wanted. Its public name
+  is "GameplayTeaser" (shown on hover).
+- The exe's icon (key art) and Steam's icons (game art) differ: pick one.
+- Set BuildID 26966137 live (the SMS code); the rest of (159)'s decisions.
+
+### Next step
+The designer's decisions above; then E1-E6 on the economy's yes, C4-C6 as picked, P4.1's rest.
+
+---
+
 ## 2026-11-27 (160) - The gold signature glow (D31); committed and pushed; build 0.1.3 on Steam; the achievements republished
 
 **Where the project is.** Everything through (159) and this entry is committed and pushed (branch
@@ -33,14 +586,19 @@ Commit and push.make sute all docs are up to date. Upload to steam".
     Rainbow Gut on the tree). `steam_files.py --check` holds a skill goal's description to the tree's label now (its
     self-test plants an old name). The draft file's three lines corrected.
   - **Not uploaded: the store page pack** (version 4, `build/steam/localization/storepage_localization.json`). Its text
-    describes E2 (a boss called back for free, "summon") and an 83-skill tree; today's game has Bait and 86 skills, and the
-    page draft says to publish it with those changes, not before.
+    describes E2 (a boss called back for free, "summon"); today's game has Bait, and the page draft says to publish it with
+    that change, not before.
+  - **No skill count on the store page** (the designer, after the commit: "Don't give skill numbers. We might add more
+    before release and i don't want to update steam page every time"): "83 skills" is gone from the "Grow the skill tree"
+    sentence and the bullet ("A skill tree that never resets") in English and the 20 translations (`store_text.py`,
+    `v4/*.json`, re-stamped; the page draft too). The pack rebuilt: every check passes, its self-test catches every plant,
+    no "83" left. Uncommitted (only `docs/STEAM-PAGE-DRAFT-2026-11-18.md` and this log are tracked; `build/` is not).
 - **Proof**: `check_all` exit 0 (`build/check_all_160.log`); the glow's tests and sabotages above.
 
 ### Open (the designer's)
 - Set BuildID 26966137 live: Steamworks > SteamPipe > Builds > Preview Change > Set Build Live Now (the SMS code). Today
   26943569 (0.1.2) is live on the default branch.
-- The store page pack waits for E2 and the tree's 83 skills (or a text change).
+- ~~The store page pack waits for E2 (or a change to its boss lines).~~ Uploaded in (161): the lines are true today.
 - The rest of (159)'s decisions: the economy (r7), C4-C6, the achievements' "how to earn" words.
 
 ### Next step

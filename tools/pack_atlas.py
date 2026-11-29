@@ -116,8 +116,12 @@ def sprites() -> dict:
     want("kitten_basic", KITTEN_PX * PULSE)
     for p in sorted((SVG / "props").glob("prop_*.svg")):
         want(p.stem, LANDMARK_PX if p.stem in LANDMARK_PROPS else EDGE_PX if p.stem in EDGE_PROPS else PROP_PX)
+    # The realms' moving drawings (tools/art/realms, 2026-11-27): the SVG's own size is its density (1.5 px per concept unit,
+    # doubled here: 2x at 1080p; the big still props 0.75, so 1x).
+    for p in sorted((SVG / "ambient").glob("amb_*.svg")):
+        want(p.stem, svg_size(p))
     folders = {"enemy_": "creatures", "boss_": "bosses", "player_": "player", "kitten_": "player", "hat_": "jobs",
-               "prop_": "props"}
+               "prop_": "props", "amb_": "ambient"}
     out = {}
     for s, px in sorted(drawn.items()):
         folder = next(f for p, f in folders.items() if s.startswith(p))

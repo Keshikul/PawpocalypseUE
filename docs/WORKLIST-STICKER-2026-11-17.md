@@ -311,6 +311,9 @@ it), then `check_all` (the restyle worklist's recipe).
   - **For the designer** (none blocks): the add is 5 from the Mythic floor (lilac on lilac) and the Litter King 7 from the
     Litterbox; the standing cat 11 from the Alley; the seven hats; E2's disc; E3's rig.
 - **S6, icons, badges and cards (2 sessions).** The 178 icons and the card faces in the kit's icon style.
+  Drafted 2026-11-19 (HANDOFF-LOG (127)); the skill pictures and badges approved 2026-11-28 and in the game (D40, (171));
+  the cards redrawn the same day (the leaf, the gold aura ring), waiting for the designer on the same page
+  (https://claude.ai/artifact/CKAKXkbLviQy1FZDTurntQ).
 - **S7, sign-off (1 session).** The tour of every screen beside the concept; the designer's review.
 - **Then:** phase 6's 6b-6d in the new look (the Reawaken banner, Boba, the tutorial), and after that the Steam store page's
   assets and descriptions (the designer's order).

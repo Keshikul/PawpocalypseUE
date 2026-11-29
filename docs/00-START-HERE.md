@@ -20,7 +20,7 @@ and pad, single player, 23 languages. The look is **Sticker Box** (D18), the tex
 | # | Doc | Read it when |
 |---|---|---|
 | 00 | this page | first |
-| 01 | [01-port-brief-and-decisions.md](01-port-brief-and-decisions.md) | the decisions taken (D1-D31), the designer's answers (Q1-Q13), the first try's faults fixed here (F1-F56) |
+| 01 | [01-port-brief-and-decisions.md](01-port-brief-and-decisions.md) | the decisions taken (D1-D36), the designer's answers (Q1-Q13), the first try's faults fixed here (F1-F56) |
 | 02 | [02-game-design-handoff.md](02-game-design-handoff.md) | before any gameplay change: the whole game, every rule, every invariant |
 | 03 | [03-technical-architecture.md](03-technical-architecture.md) | before any C++: modules, classes, the sim/presentation split, ticking |
 | 04 | [04-2d-rendering-in-unreal.md](04-2d-rendering-in-unreal.md) | before drawing anything: 2D in Unreal, the renderer, the draw-call budget |
@@ -35,12 +35,12 @@ and pad, single player, 23 languages. The look is **Sticker Box** (D18), the tex
 | 13 | [13-research-sources.md](13-research-sources.md) | to check where a claim came from |
 | | [HANDOFF-LOG.md](HANDOFF-LOG.md) | **every session's entry, newest first: where the project is and the exact next step**; (1)-(127) in [HANDOFF-LOG-ARCHIVE.md](HANDOFF-LOG-ARCHIVE.md) |
 | | [ECONOMY-REVIEW-2026-11-12.md](ECONOMY-REVIEW-2026-11-12.md) | the economy's goals and the measurements behind D17, D19 and D24 (the pace, §10) |
-| | [ECONOMY-REVIEW-2026-11-27.md](ECONOMY-REVIEW-2026-11-27.md) | **the playtest's economy pass (E1-E6), measured together**: the recommended set r7 and the decisions it waits on (§5) |
+| | [ECONOMY-REVIEW-2026-11-27.md](ECONOMY-REVIEW-2026-11-27.md) | **the playtest's economy pass (E1-E6), measured together**: r7, built 2026-11-27 with waves removed and two numbers moved to keep its pace (§8); the open questions (§5) |
 | | [STEAM-PAGE-DRAFT-2026-11-18.md](STEAM-PAGE-DRAFT-2026-11-18.md) | the Steam page's words, signed off 2026-11-18 (every number from `Data/`) |
-| | [WORKLIST-PLAYTEST-2026-11-26.md](WORKLIST-PLAYTEST-2026-11-26.md) | **the current work**: the designer's Steam playtest (44 notes), the plan, the decisions asked (§2) |
+| | [WORKLIST-PLAYTEST-2026-11-26.md](WORKLIST-PLAYTEST-2026-11-26.md) | the designer's Steam playtest (44 notes), **every note built** (§11 says where); its plan and decisions |
 | | [OVERNIGHT-PLAN-2026-11-26.md](OVERNIGHT-PLAN-2026-11-26.md) | history: the night of 2026-11-26 (its report is HANDOFF-LOG (159)) |
 | | [WORKLIST-STICKER-2026-11-17.md](WORKLIST-STICKER-2026-11-17.md) | **the look (D18, Sticker Box)**: the approved concepts' links, the look spec, S0-S7, what is left |
-| | [WORKLIST-SLICE6-2026-11-07.md](WORKLIST-SLICE6-2026-11-07.md) | the Reawaken banner (6b) and the tutorial (6d), **not built yet**, surveyed from the first try; Boba (6c) built 2026-11-27 as the playtest's P4.3 |
+| | [WORKLIST-SLICE6-2026-11-07.md](WORKLIST-SLICE6-2026-11-07.md) | the Reawaken banner (6b), **not built yet**, surveyed from the first try; Boba (6c) and the tutorial (6d) built 2026-11-27 as the playtest's P4.3 and P4.4 |
 | | [WORKLIST-LOC-2026-11-18.md](WORKLIST-LOC-2026-11-18.md) | localisation's decisions: the 23 languages, the variants, the translation files |
 | | [WORKLIST-RESTYLE-2026-11-07.md](WORKLIST-RESTYLE-2026-11-07.md) | history: the plum look (D14, replaced by D18); its pipeline, tools and gates are still the ones in use |
 
@@ -58,7 +58,7 @@ Project rules for agents: [../CLAUDE.md](../CLAUDE.md) (also the list of every t
 | 3 Progression UI | **Done** 2026-11-02 |
 | 4 Title, saves, settings, pause | **Done** 2026-11-04 (every screen an editable Widget Blueprint since (38)) |
 | 5 Pad and keyboard | **Done** 2026-11-05; the hand-checks on real pads and an AZERTY keyboard are the designer's |
-| 6 Presentation | **Done but two of slice 6**: the art, backdrops, effects, sound, chrome, icons, motion, the Unicorn ceremony (6a), Boba in the menus (6c, 2026-11-27, P4.3). **Not built: the HUD's first-Reawaken banner (6b), the tutorial (6d, after E2)** ([WORKLIST-SLICE6](WORKLIST-SLICE6-2026-11-07.md)) |
+| 6 Presentation | **Done but one of slice 6**: the art, backdrops, effects, sound, chrome, icons, motion, the Unicorn ceremony (6a), Boba in the menus (6c, P4.3) and the tutorial (6d, P4.4; both 2026-11-27). **Not built: the HUD's first-Reawaken banner (6b)** ([WORKLIST-SLICE6](WORKLIST-SLICE6-2026-11-07.md)) |
 | The look (D18, Sticker Box) | S0-S5 done (palette, Nunito, chrome, every screen as the concept draws it, every creature); left: S6's card art and skill / achievement icons (drafts waiting since (127)), the props, the title font (E1), the rig (E3) |
 | 7 Localisation | **Done** 2026-11-23: 22 translations complete, loaded at run time, every language checked in the package; no native reads (D20) |
 | 8 Hardening and packaging | **Done but the Deck pass** (no Deck): `tools/package.py`, the bench (46.8 draw calls), the whole-game soak, the PSO check (0 misses), patch size (1.2 MiB for a one-number change) |
@@ -67,33 +67,54 @@ Project rules for agents: [../CLAUDE.md](../CLAUDE.md) (also the list of every t
 **The pace (D24, 2026-11-24)**: the designer asked for a slower game; twice the kills a Bait and tougher bosses take the
 game from 113 to 175 min of pawsim time for the player who buys at once (doc 01 D24, `ECONOMY-REVIEW` §10).
 
-**The playtest (2026-11-26, 44 notes; [WORKLIST-PLAYTEST](WORKLIST-PLAYTEST-2026-11-26.md))**: Phase 1's fixes, the
-Compass skill tree (D27), translations frozen until near release (D28), free auto-pick (D29), the narrower dock (D30), the
-gold signature glow (D31), the shared tooltip on the Upgrades rows (P4.1), Boba (P4.3) and the quit / leave questions
-(P4.7) are built. Waiting: the economy pass (E1-E6, `ECONOMY-REVIEW-2026-11-27`), the concepts C4-C6, the tutorial (P4.4,
-after E2), the rest of P4.1 and P4.6.
+**The playtest (2026-11-26, 44 notes; [WORKLIST-PLAYTEST](WORKLIST-PLAYTEST-2026-11-26.md)): every note is built**
+(the last on 2026-11-27, HANDOFF-LOG (165)): Phase 1's fixes, the Compass tree (D27) on the concept's dark background
+(D36), translations frozen until near release (D28), free auto-pick (D29), the narrower dock (D30), the gold signature glow
+(D31), **the economy pass r7 (D33)**: the roster ladder, the Backyard at 60/min, +1 kitten a buy from 700, kittens at
+180 px/s, **bosses summoned free with a strength meter (no Bait)**, Hot Borders outward only, Slow Burn's afterburn, cards
+with no last level; **no waves (D34)**, with the Reawaken's Catnip exponent 0.7 to keep r7's pace; C4-C6 (D35: the side-on
+hard hat, the 1.8x bosses hit anywhere on the body, the Summon button with the boss's portrait, Extra Kittens' kitten
+icon); the shared tooltip on the Upgrades rows, the skill tree and the achievements (P4.1); Boba (P4.3); **the tutorial
+(P4.4)**; the Catches page of this run's cards with their totals (P4.6); the quit / leave questions (P4.7). pawsim: the
+first kitten at 15 min, biome 2 at 13, the first boss at 94, the game ~3 h (177 min), waits over 3 min 20 %.
 
 **Git**: `https://github.com/Keshikul/PawpocalypseUE`, LFS for binaries; the work is on the branch
-`phase8-pace-media-bosses` (pushed through HANDOFF-LOG (160)); `master` holds the earlier phases. The newest entry says
+`phase8-pace-media-bosses` (pushed through HANDOFF-LOG (173)); `master` holds the earlier phases. The newest entry says
 what is uncommitted. Commits and pushes only at the designer's word.
 
-**Gates**: `powershell -ExecutionPolicy Bypass -File tools\check_all.ps1`: the everyday set, 37 gates, ~6-10 min (done is
-exit 0); `-Full`: 49 gates, ~10 h (the sabotages, the long suite, the pad tour). The last complete `-Full` was 2026-11-11/12
+**Gates**: `powershell -ExecutionPolicy Bypass -File tools\check_all.ps1`: the everyday set, 42 gates, ~8-10 min (done is
+exit 0; the last 2026-11-27, HANDOFF-LOG (165)); `-Full`: 49 gates, ~10 h (the sabotages, the long suite, the pad tour). The last complete `-Full` was 2026-11-11/12
 (HANDOFF-LOG (99)): one is owed. The packaged gates (`packaged_languages`, `packaged_bench`, `packaged_pso`,
 `packaged_soak`) run on a package, which is the designer's word (doc 09 §7, doc 10).
 
 ### Waiting on the designer
 
-- **The playtest's decisions**: the economy (`ECONOMY-REVIEW-2026-11-27` §5), the concepts C4-C6
-  (https://claude.ai/artifact/1peVFaqQKN1SYf1Vnjax5b), the achievements' "how to earn" words
-  (`docs/TEXT-DRAFT-2026-11-27.csv`); setting the newest Steam build live (doc 10 §5).
-- **To build, on a go**: the Reawaken banner (6b) and the tutorial (6d); the stall watchdog (a 1 s whole-process stall seen twice in 5x
+- **Hold to buy** (HANDOFF-LOG (168), D39): skill tree nodes are held a second to buy (shake, zoom, rainbow outline, gold
+  burst); a feel check in play; the legend says "{press} Hold to buy" (approved 2026-11-28, (169)).
+- **The realms** (HANDOFF-LOG (166)-(167), D38): the twelve realm concepts
+  (https://claude.ai/artifact/PecQKwecfTriwB18yZBcyf) are built into the game, pictures and animation; a look in the game,
+  then the next package's bench and soak.
+- **0.1.5 to play** (HANDOFF-LOG (172)): Drive `Builds/Pawpocalypse-0.1.5-dev-2026-11-28-playtest.zip`; the meter counts
+  Shield Pierce (D41) and the 5x soak WINS at 218 game minutes (a slow first boss at 150, then four in 22 minutes);
+  the two Summon lines approved.
+- **The playtest's last questions** (HANDOFF-LOG (165)): D34's two compensating numbers (the Reawaken's Catnip exponent
+  0.7, Kitten Count from 700; `ECONOMY-REVIEW-2026-11-27` §8), two drafted lines (BOSS_elsewhere, REALMS_hint_summon;
+  `docs/TEXT-DRAFT-2026-11-27.csv`), the late shop and the game's length (§5). **The 5x soak of the built game FAILs: no
+  victory in 240 game minutes** (`ECONOMY-REVIEW-2026-11-27` §8.1: stable, but the second boss was never summoned): two
+  proposals wait, the strength meter counting Shield Pierce (it reads about 2x low) and the Magician's "no kittens" now
+  that kittens carry the build. The store screenshots, GIFs and trailer predate D33-D35 (the Bait button, the smaller
+  bosses). Setting the newest Steam build live (doc 10 §5: BuildID 26972248, 0.1.4, which predates all of (165)).
+- **Steamworks (doc 10 §5.2b, HANDOFF-LOG (161)-(164))**: the store page is filled in (23 languages) and saved, not
+  published; the app data (achievements, client icons, Cloud) is published (164). The designer's: the content survey's AI
+  section and its publish, the price (`docs/PRICING-RESEARCH-2026-11-27.md`: US $4.99-$5.99, start at $4.99, a ~20% launch
+  discount), publishing the store page, and a play of the Steam build that saves ("Files Saved to Steam Cloud").
+- **To build, on a go**: the Reawaken banner (6b); the stall watchdog (a 1 s whole-process stall seen twice in 5x
   soaks, HANDOFF-LOG (144)).
-- **Drafts and decisions**: the card pictures and the skill / achievement icons (HANDOFF-LOG (127)); the Missing Art page;
+- **Drafts and decisions**: the card pictures (redrawn 2026-11-28; https://claude.ai/artifact/CKAKXkbLviQy1FZDTurntQ, HANDOFF-LOG (171); the skill pictures and badges are in the game, D40); the Missing Art page;
   the title font (E1) and the rig (E3) (WORKLIST-STICKER); a menu switch for the background frame cap and "mute when
-  unfocused" (new words, drafted first); the store page's Dutch and Danish.
-- **From the code review of 2026-11-24** (HANDOFF-LOG (145)): the Controls page's "Tutorial tips" box does nothing until
-  6d (hide it or build 6d); the tree's first open costs 114-127 ms (create it ahead, on a go); Report a bug opens the first
+  unfocused" (new words, drafted first).
+- **From the code review of 2026-11-24** (HANDOFF-LOG (145)): ~~the Controls page's "Tutorial tips" box does nothing
+  until 6d~~ (the tutorial reads it since 2026-11-27); the tree's first open costs 114-127 ms (create it ahead, on a go); Report a bug opens the first
   try's itch page (Steam's discussions after the App ID); Steam integration (doc 10 §5); the deck's and the achievement
   roster's order come from the `_godot_file` paths (an explicit order column).
 - **Hand-checks**: a real Xbox and PlayStation pad through Steam Input, an AZERTY keyboard, the Output device swap, the
@@ -114,4 +135,4 @@ exit 0); `-Full`: 49 gates, ~10 h (the sabotages, the long suite, the pad tour).
 | `SourceArt/`, `SourceAudio/` | the generated SVGs (committed), their rasters (gitignored), the fonts; the sounds (LFS) |
 | `build/` | untracked outputs (logs, reports, packages). **Keep `build/*_godot_full.tsv`**: the long suite's full fixtures (158 MB), recorded from the first try and no longer reproducible |
 | `docs/` | this handoff |
-| Google Drive `My Drive/Games/Pawpocalypse` (`G:\My Drive\...` on this PC) | the final layout (2026-11-25; older versions deleted): `Builds/` (the latest package), `Logs/`, `Promotional/` (its `README.md` maps every file: `Steam/store-images/{game-art,key-art}` (13 PNG + a layered PSD each), `Steam/screenshots`, `gifs`, `trailer`, `text` (the store text in 21 languages); `Logo/gemini` and `Logo/recreated`; fonts and colours; the concepts and drafts in `Research`) |
+| Google Drive `My Drive/Games/Pawpocalypse` (`G:\My Drive\...` on this PC) | the final layout (2026-11-25; older versions deleted; updated 2026-11-27, HANDOFF-LOG (165)): `Builds/` (0.1.4, the Steam package, and the 11-27 Development package of every playtest note, which runs without Steam), `Logs/` (the 11-27 report zips: 0.1.4's package and upload; the playtest build's gates, economy runs and soak), `Promotional/` (its `README.md` maps every file: `Steam/store-images/{game-art,key-art}` (13 PNG + a layered PSD each), `Steam/screenshots`, `gifs`, `trailer`, `text` (the store text, version 4, in 23 languages); `Logo/gemini` and `Logo/recreated`; fonts and colours; the concepts and drafts in `Research`) |

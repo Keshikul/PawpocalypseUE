@@ -164,6 +164,7 @@ namespace Pc
 		std::vector<uint64_t> Serial; // unique per spawn: the RNG entity and the identity a stale reference compares
 		std::vector<double> X, Y, DirX, DirY;
 		std::vector<double> Hp, MaxHp, WaveReward, SpeedMult, LifetimeLeft, Bounces, InvulnTimer;
+		std::vector<double> AfterburnLeft; // D33 E5: seconds of Slow Burn's afterburn still owed (refilled inside the aura)
 		std::vector<uint8_t> Shielded, HasFleeTarget, BeamKill;
 		// Enemy._slow_multiplier / _slow_fresh: the strongest slow of the step, kept through the NEXT step's move and dropped
 		// there if nothing re-applied it. Below 1 the mouse is snared: Traps for every blow it takes meanwhile.
@@ -278,8 +279,18 @@ namespace Pc
 	// summon_boss(): the bait is bought (all-or-nothing) and the boss comes out in the middle of the field, at full HP in
 	// phase 1. False when this biome has no boss, it is already up, or the bait is refused (the bait is then kept).
 	PAWCORE_API bool SummonFieldBoss(PcField& F, const PcGameData& D, PcProgress& P);
-	// can_summon_boss(): a boss here, not up, and the bait's Catnip affordable.
+	// can_summon_boss(): a boss here, not up, and the bait's Catnip affordable. D33 E2 (boss_summon_free): a boss here, not
+	// up and not beaten (a beaten boss is beaten for good).
 	PAWCORE_API bool CanSummonFieldBoss(const PcField& F, const PcGameData& D, const PcProgress& P);
+	// D33 E2: the Summon button's strength meter. Need = the boss's HP x BossUptimeFactor (at the player's Shield Pierce) /
+	// its time limit; Have = the player's damage per second (PlayerDps) plus every kitten's.
+	PAWCORE_API PcBossStrength BossStrength(const PcField& F, const PcGameData& D, const PcProgress& P);
+	// How much longer the shield windows make a fight: the HP-weighted sum of 1 / each phase's share of full damage
+	// (pawsim's boss_uptime_factor; ~2.2 on today's bosses with no Shield Pierce). ShieldPierce: the fraction of damage that
+	// lands through the shield (PcStats::ShieldPierceFraction: the paw, the aura and the kittens all pierce at it), so a
+	// phase deals (open + pierce x shielded) / its cycle. 2026-11-28 (HANDOFF-LOG (172)): the meter had counted shield time
+	// as no damage at all and read about 2x low (the 5x soak of 2026-11-27 beat the Park Tyrant in 54 s of 120).
+	PAWCORE_API double BossUptimeFactor(const PcBoss& B, double ShieldPierce = 0.0);
 	// _dismiss_boss(): the boss leaves without dying (the game calls it on a Reawaken).
 	PAWCORE_API void DismissFieldBoss(PcField& F);
 	// F36 (D16): what the boss up cost to summon, for a save taken during the fight (CaptureSave gives it back in the file);

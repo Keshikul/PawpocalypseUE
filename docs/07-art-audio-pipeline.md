@@ -20,8 +20,12 @@ text face, it is history; the pipeline, the tools and the gates it describes are
   fills each, a white die-cut rim baked into each sprite, enemies panicking, the cat scheming (doc 02 §1).
 - **Fonts** (§5): Nunito Bold for text, Nunito Black for titles and numbers (`PawUi::Heavy`); Japanese and the editor-only
   pseudolocale on M PLUS Rounded 1c ExtraBold; Korean, Chinese and Thai on Noto. The titles' own face (Fredoka, E1) is not in.
-- **Left** (WORKLIST-STICKER): the card art and the skill / achievement icons (S6; drafts since HANDOFF-LOG (127)), the props,
-  the title face (E1), the rig (E3), the sign-off tour (S7).
+- **Skill pictures and achievement badges** (S6, approved 2026-11-28, D40): recorded the same way from
+  `tools/art/concept_skills.js` and `concept_badges.js` (`sticker_cast.SKILL_ICONS`, `BADGES`); `sticker_art` draws them over
+  the grammar's `skills/<the skill's icon_path stem>` and `ui/achievement_<id>` (the badge's rim by sweet_ui's rank in
+  thirds). Extra Kittens and Big Family keep `kitten_plus_icon.py`'s picture (C6).
+- **Left** (WORKLIST-STICKER): the card art (S6; drafts since HANDOFF-LOG (127), redrawn 2026-11-28 with the leaf and the
+  gold aura ring, waiting for the designer), the props, the title face (E1), the rig (E3), the sign-off tour (S7).
 
 ## 1. What exists in Godot and carries over
 
@@ -105,6 +109,32 @@ tools/import_art.py (headless) ->  /Game/Pawpocalypse/Art/...           (T_*, co
   Godot's `Art.texture`: tabs, currencies, quick bar, the title's plates, achievements, cards, skills, jobs). Tests
   `Pawpocalypse.UI.Chrome`, `.Icons` (doc 05 §7). The rainbow bar and frame and the tree's sky are painted, not art
   (slice 5d, doc 05 §7). Still to come: Boba's photos.
+
+- **2026-11-27 (D35)**: two generated pictures join `build_art`: the bosses' round portraits for the Summon button
+  (`tools/art/boss_portraits.py`: each boss drawing, cropped to its visible box by a resvg raster, in a cream disc with an
+  ink ring, `ui/ui_icon_boss_<id>.svg`, 128 px, in the UI atlas) and Extra Kittens' kitten with a Stardust plus
+  (`tools/art/kitten_plus_icon.py`: the shop's kitten and a badge in the Stardust star's violet, written over
+  `skills/skill_vitality.svg` and `ui/achievement_br_vitality_5.svg`). The Engineer's hard hat is side-on
+  (`concept_hats.js`, re-recorded with `sticker_record.js`). The bosses are drawn at 1.8x (`BossScale`): the field atlas
+  is 75 % of its page. `look_lint`'s APPROVED gains the ladder's new floor pairs (D33 E1: the Vet's hamster on the Kitchen,
+  the dust bunny on the Factory, beside the robot mouse).
+- **2026-11-27 (D37)**: the Engineer's hard hat redrawn from the designer's photo of a ribbed safety helmet: three ribs
+  sweeping back from above the peak, a band with a slot at the shell's foot, the broad peak toward the face
+  (`concept_hats.js`, re-recorded; same yellow, same hat square).
+
+- **2026-11-27 (D38): the realms from the designer's realm concepts** (https://claude.ai/artifact/PecQKwecfTriwB18yZBcyf;
+  "The realms look great. I love the animations and the movement. Can you change the game to look like those?").
+  `tools/art/realms/` holds each concept's drawing code (`r01_backyard.js` ... `r12_litterbox.js`, the shared helpers
+  `kit.js`) and `canvas_svg.js`, a Canvas 2D context that records SVG (paths through the transform, arcs as cubics,
+  gradients, clips, alpha). `realm_art.js`, run by `build_art.py`, draws each realm's still picture (the concept's base
+  layer from `rng(7)` and top layer from `rng(13)`, so the picture is the concept's) and rasterises it with resvg to
+  `backdrops/backdrop_<tier>.png` at 1920 x 1080 (over sweet_biomes' 512 px tiles; `import_art --run floors`, now clamped);
+  and the drawings that move or must lie over what moves (`ambient/amb_*.svg`, 21: koi, butterflies, laundry, the duck, the
+  yarn, the Portal's holes and what falls through them, kibble, the hopper, the scoop, the planet...) for the field atlas,
+  at 1x (they move; the atlas stays one page). The moving parts are C++ (`Source/Pawpocalypse/Realm/PawAmbient.cpp`, the
+  concepts' live / air layers with the same `rng(29)` streams); a realm's look is changed in its concept module and in
+  PawAmbient together. The first try's floors, patches, puddles and props are no longer drawn in the realm (the title's
+  garden still uses the props).
 
 ### 2.1 Changing a design (what the designer does)
 

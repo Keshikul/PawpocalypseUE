@@ -33,6 +33,9 @@ Body Count's and Levy's counts or a Reawaken in progress: F26-F29, the same way.
 **A damaged save loads safely** (F32-F33, 2026-11-04, Godot first): every number that is not finite reads as 0, a skill level
 is clamped to 0..max and a shop level to >= 0, the run's counters to >= 0; a card level to 1..its max, a card below 1
 dropped (F49, fixed 2026-11-11, D16: Godot does not check them; the `save` fixture is made from Godot with the same fix).
+Since D33 E4 (2026-11-27) a card has no last level: its level is held to `CardSaneLevel` (1,000) instead. The tutorial's
+`tutorial_done` is read and written since P4.4 (2026-11-27). The keys `bait_spent` / `bait_kills` are still read and
+written (D33 E2 turned Bait off by a switch; old saves keep them).
 
 **The load, Godot's order** (it matters: the achievement re-scan runs before the jobs and per-biome maps are restored): the
 currencies and ledger and the KNOWN upgrade ids; kills and clocks; the tree (v6 shape migration, Unicorn split; every known
@@ -177,7 +180,9 @@ span lines (`SHOP_kitten_power_locked`, tested); a written `\n` is a line break 
 **The port's own English (2026-11-09).** The designer's text pass (plain, informative, real numbers, one word per idea;
 CLAUDE.md) changed 279 English lines. `ST_UI` holds its own; the generated tables take theirs from `Data/TextOverrides.csv`
 (`table, key, text, godot, note`; `tools/text_overrides.py`): `gen_data_strings.py` writes `text` (and `gen_tree_tables.py` did, until D22: `ST_Tree` is edited by hand since) and
-fail when a key is not generated, Godot's English is no longer `godot` (review the line), or the `{tokens}` differ.
+fail when a key is not generated, Godot's English is no longer `godot` (review the line), or the `{tokens}` differ
+(`--check` holds `ST_UI` to the same, except that a prompt template, whose Godot line holds an input action's token, may
+add an input action's: `TREE_legend`'s "{press} Hold to buy", D39, 2026-11-28).
 Godot's words are not changed: its `loc` gate needs every English string translated in every shipped language. The tree
 text test (`PcTreeTextTests`) still compares against Godot's wording through the `godot` column. **For `port_po.py`**: a
 changed line has no Godot translation to match (its `godot` column is the msgid that has one): those lines go to

@@ -62,6 +62,7 @@
 #include "UI/PawTextTesting.h"
 #include "UI/PawUiMemory.h"
 #include "UI/PawSkillTreeScreen.h"
+#include "UI/PawTutorialOverlay.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -781,10 +782,12 @@ bool FPawHudRealmsTest::RunTest(const FString& Parameters)
 	const FString FirstBoss = S(PawText::Data(TEXT("BOSS"), D.Tiers[static_cast<size_t>(Pc::RealmIndex(D, D.Code.BossRealms.front()))].BossData));
 	TestEqual(TEXT("the stage line"), S(W.Hud->GetStageText()),
 		FString::Printf(TEXT("Evolution Stage 1 — next: defeat %s in %s"), *FirstBoss, *FirstBossBiome));
-	// No boss here: the Bait button points at the next one, and cannot be pressed.
-	TestEqual(TEXT("the Bait button points elsewhere"), S(W.Hud->GetBaitButton()->GetLabel()),
-		FString::Printf(TEXT("Bait — the next boss is in %s"), *FirstBossBiome));
+	// No boss here: the Summon button (D33 E2) points at the next one, with its portrait, and cannot be pressed.
+	TestEqual(TEXT("the Summon button points elsewhere"), S(W.Hud->GetBaitButton()->GetLabel()),
+		FString::Printf(TEXT("The next boss is in %s."), *FirstBossBiome));
 	TestTrue(TEXT("and is locked"), W.Hud->GetBaitButton()->IsLocked());
+	TestEqual(TEXT("the next boss's portrait"), W.Hud->GetBaitButton()->GetIconName(),
+		PawUi::BossIconName(UTF8_TO_TCHAR(D.Tiers[static_cast<size_t>(Pc::RealmIndex(D, D.Code.BossRealms.front()))].BossData.c_str())));
 
 	// The rows, as read.
 	TestEqual(TEXT("here"), S(W.Hud->GetRealmButton(0)->GetLabel()), FString::Printf(TEXT("%s — you are here"), *Here));
@@ -924,7 +927,7 @@ bool FPawHudReawakenTest::RunTest(const FString& Parameters)
 	P.LifetimeCatnipThisCycle = 1e12;
 	TestTrue(TEXT("travel to the second biome"), W.Realm->Travel(1));
 	const double StardustBefore = P.Stardust;
-	TestFalse(TEXT("Nine Lives not earned before"), Pc::IsAchievementEarned(P, "reawaken_1"));
+	TestFalse(TEXT("Reawakened (reawaken_1) not earned before"), Pc::IsAchievementEarned(P, "reawaken_1"));
 	// The ceremony plays first (Pawpocalypse.UI.Ceremony.*); this world has no Menu stack, so its end travels at once.
 	auto PlayOutCeremony = [&W]()
 	{
@@ -940,7 +943,7 @@ bool FPawHudReawakenTest::RunTest(const FString& Parameters)
 	PlayOutCeremony();
 	// The realm is told (TierController._on_reawakened, the `reawakened` signal): the travel that follows rebuilds the
 	// field, so what only the signal does is earn the Reawaken's achievements, at once, before any step.
-	TestTrue(TEXT("Nine Lives earned by the Reawaken itself"), Pc::IsAchievementEarned(P, "reawaken_1"));
+	TestTrue(TEXT("Reawakened (reawaken_1) earned by the Reawaken itself"), Pc::IsAchievementEarned(P, "reawaken_1"));
 	TestTrue(TEXT("the Stardust landed"), P.Stardust > StardustBefore);
 	TestEqual(TEXT("the base upgrades reset"), Pc::UpgradeLevel(P, "paw_damage"), Pc::StartingUpgradeLevel(D, P));
 	TestEqual(TEXT("back in the first biome"), W.Realm->GetSim().Field.TierIndex, int64_t(0));
@@ -1026,9 +1029,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPawHudCatchesTest, "Pawpocalypse.UI.Hud.Catche
 
 bool FPawHudCatchesTest::RunTest(const FString& Parameters)
 {
-	// Godot's English for this run (UI/PawTextTesting.h): it compares with Godot's words; the port's own English is
-	// Pawpocalypse.UI.Text.PortWords' (Data/TextOverrides.csv).
-	const PawTextTesting::FGodotWords GodotWords(*this);
+	// P4.6 (playtest 2026-11-26, note 19: "remove the whole list from the catches menu ... only showed which cards you took
+	// that run ... the total buff should be shown"): this run's cards only, each with its level and its effect's total.
 	FHudWorld W;
 	if (!W.Open(*this))
 	{
@@ -1038,92 +1040,60 @@ bool FPawHudCatchesTest::RunTest(const FString& Parameters)
 	const Pc::PcGameData& D = W.D();
 	Pc::PcProgress& P = W.P();
 	W.Hud->SelectTab(Pc::PcDockTab::Catches);
-	// D18 (S4): the rows are ordered (held, open, out of reach), so a card's row is found by its card.
 	auto CardRow = [&W](const TCHAR* Id) -> UPawButton*
 	{
 		for (int32 I = 0; W.Hud->GetCardRow(I); ++I)
 		{
-			if (W.Hud->GetCardRowId(I) == Id)
+			if (W.Hud->GetCardRowId(I) == Id && Shown(W.Hud->GetCardRow(I)))
 			{
 				return W.Hud->GetCardRow(I);
 			}
 		}
 		return nullptr;
 	};
-	TestEqual(TEXT("nothing taken"), S(W.Hud->GetCatchesSummaryText()), FString(TEXT("No cards taken yet this life. Catch mice to fill Catches.")));
-	TestFalse(TEXT("no auto-pick box without Auto-Card"), Shown(W.Hud->GetAutoPickButton()));
-	TestNotNull(TEXT("a row for the last card"), W.Hud->GetCardRow(static_cast<int32>(D.Cards.size()) - 1));
-	TestNull(TEXT("and no more"), W.Hud->GetCardRow(static_cast<int32>(D.Cards.size())));
+	auto ShownRows = [&W]()
+	{
+		int32 N = 0;
+		for (int32 I = 0; W.Hud->GetCardRow(I); ++I)
+		{
+			N += Shown(W.Hud->GetCardRow(I)) ? 1 : 0;
+		}
+		return N;
+	};
+	TestEqual(TEXT("nothing taken: the empty line"), S(W.Hud->GetCatchesSummaryText()), S(PawText::Ui(TEXT("CATCHES_none"))));
+	TestEqual(TEXT("and no row"), ShownRows(), 0);
+	TestFalse(TEXT("no auto-pick box (D29: the card screen's and Settings')"), Shown(W.Hud->GetAutoPickButton()));
+	TestNotNull(TEXT("a row is built for every card (hidden until taken)"), W.Hud->GetCardRow(static_cast<int32>(D.Cards.size()) - 1));
 
-	// Every card, not only the taken ones: what stands in the way, as an instruction.
-	const int32 Bounty = CardIndex(D, "bounty");
-	const int32 Blood = CardIndex(D, "bloodlust");
-	const int32 Close = CardIndex(D, "close_quarters");
-	const int32 Lone = CardIndex(D, "lone_hunter");
-	if (!TestTrue(TEXT("the cards are in the data"), Bounty >= 0 && Blood >= 0 && Close >= 0 && Lone >= 0))
+	// Taken: the heading carries the level (no last level, D33 E4), the body what it does IN TOTAL.
+	P.BranchLevels["unlock_aura"] = 1;
+	P.CardLevels["close_quarters"] = 1;
+	W.Hud->RefreshNow();
+	TestEqual(TEXT("the page's heading"), S(W.Hud->GetCatchesSummaryText()), S(PawText::Ui(TEXT("CATCHES_head"))));
+	TestEqual(TEXT("one row"), ShownRows(), 1);
+	if (!TestNotNull(TEXT("Close Quarters' row"), CardRow(TEXT("close_quarters"))))
 	{
 		W.Close();
 		return false;
 	}
-	TestEqual(TEXT("a card not taken: its name"), S(CardRow(TEXT("bounty"))->GetLabel()), FString(TEXT("Bounty")));
-	TestEqual(TEXT("nothing in its way"), S(CardRow(TEXT("bounty"))->GetDetail()), FString(TEXT("Not taken yet.")));
-	TestEqual(TEXT("a Pounce card names the branch"), S(CardRow(TEXT("bloodlust"))->GetDetail()), FString(TEXT("Buy the Pounce branch in the skill tree.")));
-	TestEqual(TEXT("a kitten card names the kitten"), S(CardRow(TEXT("lone_hunter"))->GetDetail()), FString(TEXT("Have at least one kitten.")));
-	// Every requirement has its own line in ST_UI (the key switch has no default: a value it forgets reads "other").
-	TSet<FString> Keys;
-	for (int32 I = 1; I < static_cast<int32>(Pc::PcCardRequirement::Count); ++I)
-	{
-		const FString Key = UPawHudScreen::CardRequirementKey(static_cast<Pc::PcCardRequirement>(I));
-		TestNotEqual(FString::Printf(TEXT("requirement %d has its own line"), I), Key, FString(TEXT("CATCHES_hint_other")));
-		TestTrue(FString::Printf(TEXT("requirement %d's line is in ST_UI"), I), PawText::HasUi(*Key));
-		TestFalse(FString::Printf(TEXT("requirement %d's line is no other's"), I), Keys.Contains(Key));
-		Keys.Add(Key);
-	}
-	TestEqual(TEXT("no requirement: the general line"), FString(UPawHudScreen::CardRequirementKey(Pc::PcCardRequirement::None)),
-		FString(TEXT("CATCHES_hint_other")));
-
-	// Taken: the heading carries the level, the body what it does at that level ({v} and {c} filled, no trailing zeros).
-	P.CardLevels["close_quarters"] = 1;
-	W.Hud->RefreshNow();
-	TestEqual(TEXT("one card"), S(W.Hud->GetCatchesSummaryText()), FString(TEXT("1 card taken this life.")));
-	TestEqual(TEXT("a held card's heading"), S(CardRow(TEXT("close_quarters"))->GetLabel()), FString(TEXT("Close Quarters  (Lv 1/2)")));
-	TestEqual(TEXT("a held card's body"), S(CardRow(TEXT("close_quarters"))->GetDetail()),
-		FString(TEXT("Your aura detonates for 5 seconds of damage, but shrinks to 0.7x its radius.")));
-	P.CardLevels["bounty"] = 2;
+	TestEqual(TEXT("its heading"), S(CardRow(TEXT("close_quarters"))->GetLabel()), FString(TEXT("Close Quarters  (Lv 1)")));
+	TestTrue(TEXT("its body: 5s"), S(CardRow(TEXT("close_quarters"))->GetDetail()).Contains(TEXT("deals 5s")));
+	// Thunderclap shares AURA_PULSE: both rows show the one total (5 + 2.5).
+	P.CardLevels["thunderclap"] = 2;
+	P.CardLevels["bounty"] = 5; // past its table (2, 3, 5, then +2 a take): 9
 	P.BanishedCards.insert("spite");
 	W.Hud->RefreshNow();
-	TestEqual(TEXT("two cards"), S(W.Hud->GetCatchesSummaryText()), FString(TEXT("2 cards taken this life.")));
-	TestEqual(TEXT("level two of three"), S(CardRow(TEXT("bounty"))->GetLabel()), FString(TEXT("Bounty  (Lv 2/3)")));
-	TestTrue(TEXT("its value at level two"), S(CardRow(TEXT("bounty"))->GetDetail()).Contains(TEXT("3")));
-	TestEqual(TEXT("a banished card says so"), S(CardRow(TEXT("spite"))->GetDetail()), FString(TEXT("Removed from this run.")));
-	// D18 (S4, the UI concept's scrCatches): the run's cards head the list, each with its picture; the out-of-reach ones
-	// come last, locked, with the lock; one that can be taken keeps its picture and is not locked.
-	const TSet<FString> Held = { W.Hud->GetCardRowId(0), W.Hud->GetCardRowId(1) };
-	TestTrue(TEXT("the two held cards head the list"), Held.Contains(TEXT("bounty")) && Held.Contains(TEXT("close_quarters")));
+	TestEqual(TEXT("three rows"), ShownRows(), 3);
+	TestTrue(TEXT("Close Quarters shows the total"), S(CardRow(TEXT("close_quarters"))->GetDetail()).Contains(TEXT("deals 7.5s")));
+	TestTrue(TEXT("Thunderclap shows the same total"), S(CardRow(TEXT("thunderclap"))->GetDetail()).Contains(TEXT("7.5")));
+	TestEqual(TEXT("a card past its table"), S(CardRow(TEXT("bounty"))->GetLabel()), FString(TEXT("Bounty  (Lv 5)")));
+	TestTrue(TEXT("its value past the table"), S(CardRow(TEXT("bounty"))->GetDetail()).Contains(TEXT("9")));
+	TestNull(TEXT("a banished card has no row"), CardRow(TEXT("spite")));
+	TestNull(TEXT("a card not taken has no row"), CardRow(TEXT("bloodlust")));
 	TestEqual(TEXT("a held card wears its picture"), CardRow(TEXT("bounty"))->GetIconName(), FString(TEXT("card_bounty")));
-	TestTrue(TEXT("a banished card: the lock, locked"), CardRow(TEXT("spite"))->GetIconName() == TEXT("ui_lock") && CardRow(TEXT("spite"))->IsLocked());
-	TestTrue(TEXT("a card blocked by a skill: the lock, locked"), CardRow(TEXT("bloodlust"))->GetIconName() == TEXT("ui_lock")
-		&& CardRow(TEXT("bloodlust"))->IsLocked());
-	TestTrue(TEXT("the last row is out of reach"), W.Hud->GetCardRow(static_cast<int32>(D.Cards.size()) - 1)->IsLocked());
-	TestFalse(TEXT("a card that can be taken is not locked"), CardRow(TEXT("catnip_bomb")) && CardRow(TEXT("catnip_bomb"))->IsLocked());
-
-	// Auto-Card owned: the box appears; it writes the realm's setting and the summary says so.
-	P.BranchLevels["auto_card"] = 1;
-	W.Hud->RefreshNow();
-	TestTrue(TEXT("the auto-pick box with Auto-Card"), Shown(W.Hud->GetAutoPickButton()));
-	const bool bBefore = W.Realm->GetAutoPick();
-	W.Hud->ToggleAutoPick();
-	TestEqual(TEXT("auto-pick toggled into the realm"), W.Realm->GetAutoPick(), !bBefore);
-	TestEqual(TEXT("and the box shows it"), W.Hud->GetAutoPickButton()->IsTicked(), !bBefore);
-	TestEqual(TEXT("the summary says it picks"), S(W.Hud->GetCatchesSummaryText()), FString(TEXT("2 cards taken this life. Picking automatically.")));
-	W.Hud->ToggleAutoPick();
-	TestFalse(TEXT("and stops saying it"), S(W.Hud->GetCatchesSummaryText()).Contains(TEXT("Picking")));
-
-	// The pad reads every row: every card, then the box (D18: under the list, as drawn), none of them locked away.
+	// The pad reads the run's cards and nothing hidden.
 	const TArray<UWidget*> Column = W.Hud->PageColumn();
-	TestEqual(TEXT("the column: every card and the box"), Column.Num(), static_cast<int32>(D.Cards.size()) + 1);
-	TestTrue(TEXT("the box last"), Column.Num() > 0 && Column.Last() == W.Hud->GetAutoPickButton());
-	TestTrue(TEXT("a card out of reach is in it"), Column.Contains(CardRow(TEXT("bloodlust"))));
+	TestEqual(TEXT("the column: the three cards"), Column.Num(), 3);
 	W.Close();
 	return true;
 }
@@ -1243,6 +1213,26 @@ bool FPawHudAchievementsTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("each earned once"), W.Realm->GetSim().EarnedAchievements.size(), EarnedBefore + 2);
 		W.Hud->RefreshNow();
 		TestTrue(TEXT("and the page offers its Claim"), Shown(W.Hud->GetClaimAllButton()));
+	}
+	// P4.1 (playtest note 23): an achievement's tooltip says how it is earned, how far along, and what it pays.
+	{
+		int32 BossOne = INDEX_NONE;
+		for (int32 I = 0; I < static_cast<int32>(D.Achievements.size()); ++I)
+		{
+			BossOne = D.Achievements[static_cast<size_t>(I)].Id == "boss_1" ? I : BossOne;
+		}
+		if (TestTrue(TEXT("boss_1 is an achievement"), BossOne != INDEX_NONE))
+		{
+			W.Hud->ShowAwardTip(BossOne);
+			UPawTooltip* Tip = W.Hud->GetTooltip();
+			TestTrue(TEXT("its tooltip shows"), Tip && Tip->IsShown());
+			TestEqual(TEXT("for that row"), W.Hud->GetTipAward(), BossOne);
+			const FString Park = PawText::Data(TEXT("BOSS"), "park_tyrant").ToString();
+			TestEqual(TEXT("how it is earned"), Tip ? Tip->GetLine().ToString() : FString(), FString::Printf(TEXT("Defeat %s."), *Park));
+			TestTrue(TEXT("the reward on its chip"), Tip && Tip->IsCostShown());
+			W.Hud->HideTip();
+			TestFalse(TEXT("hidden"), Tip && Tip->IsShown());
+		}
 	}
 	W.Close();
 	return true;
@@ -1484,6 +1474,53 @@ bool FPawHudTooltipTest::RunTest(const FString& Parameters)
 	W.Hud->Pump(0.016);
 	TestFalse(TEXT("the tick hides it when no row rings"), Tip->IsShown());
 	TestEqual(TEXT("and forgets the row"), W.Hud->GetTipRow(), static_cast<int32>(INDEX_NONE));
+	W.Close();
+	return true;
+}
+
+// P4.4 (playtest 2026-11-26, note 7): the tutorial reads the game's facts, the cue draws the paw and the line, the save keeps
+// what is done. PawCore's PcTutorialTests hold the rules (grace, order, quiet, give-up, the setting, a veteran).
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPawHudTutorialTest, "Pawpocalypse.UI.Tutorial.Cue", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPawHudTutorialTest::RunTest(const FString& Parameters)
+{
+	FHudWorld W;
+	if (!W.Open(*this))
+	{
+		W.Close();
+		return false;
+	}
+	Pc::PcProgress& P = W.P();
+	Pc::PcTutorialFacts F = W.Hud->TutorialFacts();
+	TestEqual(TEXT("a new game: no kills"), F.LifetimeKills, static_cast<int64_t>(0));
+	TestFalse(TEXT("no kitten"), F.bAnyKitten);
+	TestFalse(TEXT("nothing bought"), F.bAnyUpgradeBought);
+	P.UpgradeLevels["kitten_count"] = 1;
+	P.LifetimeKills = 5;
+	F = W.Hud->TutorialFacts();
+	TestTrue(TEXT("a kitten"), F.bAnyKitten);
+	TestTrue(TEXT("an upgrade bought"), F.bAnyUpgradeBought);
+	TestEqual(TEXT("the kills"), F.LifetimeKills, static_cast<int64_t>(5));
+	// The cue: built on the first think; it takes no input; the paw beside a target, the line on its plate.
+	W.Hud->TickTutorial(1.0);
+	UPawTutorialOverlay* Cue = W.Hud->GetTutorialOverlay();
+	if (!TestNotNull(TEXT("the cue is built"), Cue))
+	{
+		W.Close();
+		return false;
+	}
+	TestEqual(TEXT("it takes no input"), Cue->GetVisibility(), ESlateVisibility::HitTestInvisible);
+	TestTrue(TEXT("a Widget Blueprint"), Cue->GetClass()->HasAnyClassFlags(CLASS_CompiledFromBlueprint));
+	Cue->Show(FBox2D(FVector2D(900.0, 500.0), FVector2D(960.0, 540.0)), PawText::Ui(TEXT("TUTORIAL_hover")));
+	TestTrue(TEXT("the cue shows"), Cue->IsCueShown());
+	TestEqual(TEXT("its line"), S(Cue->GetLine()), FString(TEXT("Move over enemies to attack them.")));
+	TestTrue(TEXT("the paw left of the target"), Cue->GetPawAt().X < 900.0);
+	Cue->Hide();
+	TestFalse(TEXT("hidden"), Cue->IsCueShown());
+	// What is done goes into the slot (the save's tutorial_done): the kills retire the hover step.
+	W.Hud->TickTutorial(1.0);
+	TestTrue(TEXT("the slot remembers the hover step done"), W.Game->Slot().TutorialDone.count("hover") == 1);
+	TestTrue(TEXT("and the kitten step"), W.Game->Slot().TutorialDone.count("kitten") == 1);
 	W.Close();
 	return true;
 }

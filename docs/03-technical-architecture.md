@@ -85,7 +85,7 @@ its pure parts (`PcFieldRules`) checked against the real Godot code, the rest pi
 the cheats (`PcCheats` + console commands); `Pawpocalypse.Realm.*` (doc 09 §7). Note the name: the STATE every rule reads is the struct
 `Pc::PcProgress` in `PcStats.h` (levels, wallet, run state); the planned `PcProgress` module holds the rules that change it
 (boss ledger, waves, passage). **Since**, each exact against its real Godot script (doc 09 §7): `PcHud` (2026-11-01, the
-HUD's decisions), `PcTreeLayout` and `PcTreeText` (2026-11-02, the skill tree's shape and words), `PcSave` and `PcJson`
+HUD's decisions), `PcTutorial` (2026-11-27, the tutorial's rules: P4.4), `PcTreeLayout` and `PcTreeText` (2026-11-02, the skill tree's shape and words), `PcSave` and `PcJson`
 (2026-11-03, the save), `PcTitle`, `PcPause`, `PcSettings` (2026-11-04, phase 4's screens and settings.cfg), `PcDevice`
 (2026-11-04, phase 5: input_device.gd), `PcBindings` (2026-11-05, phase 5 slice 4: input_bindings.gd, the remapping, and
 settings.cfg's `[bindings]` in `PcSettings`), `PcControls` (2026-11-05, the Controls page: controls_panel.gd).

@@ -1,8 +1,10 @@
 # Phase 6 slice 6: the Unicorn ceremony, the Reawaken banner, Boba, the tutorial (plan, 2026-11-07)
 
 **Status (2026-11-27): 6a (the Unicorn ceremony) DONE; 6c (Boba) DONE as the playtest's P4.3 (HANDOFF-LOG (159): PcBoba,
-UPawBobaSubsystem; the pause menu's "CEO on duty" photo not built, its words new); 6b (the Reawaken banner) and 6d (the
-tutorial) NOT BUILT** (only the tutorial's setting and `tutorial_done` are stored). Since D22 (2026-11-23) the surveys below describe what the first try did, as the design to start from, not a
+UPawBobaSubsystem; the pause menu's "CEO on duty" photo not built, its words new); **6d (the tutorial) BUILT 2026-11-27**
+as the playtest's P4.4 (HANDOFF-LOG (165): PawCore `PcTutorial`, `UPawTutorialOverlay`, the HUD's `TickTutorial`; the
+lines TUTORIAL_* approved 2026-11-27; the first try's design below, without its recorded fixture: the rules are this
+game's own, tested in `PcTutorialTests`); **6b (the Reawaken banner) NOT BUILT**. Since D22 (2026-11-23) the surveys below describe what the first try did, as the design to start from, not a
 spec to match; the look is Sticker Box (D18), the words plain (D15), drafted first. (Was, 2026-11-10: 6a DONE; 6b-6d wait
 for the restyle (designer, 2026-11-07: restyle first;
 `WORKLIST-RESTYLE-2026-11-07.md`); they are built in the port's own look after R7, their rules and timing still exact

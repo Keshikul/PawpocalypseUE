@@ -85,7 +85,7 @@ namespace
 			{ "tier.catnip_to_unlock", [](PcGameData& D) { D.Tiers[1].CatnipToUnlock = -1.0; } },
 			{ "tier.golden", [](PcGameData& D) { D.Tiers[0].GoldenChance = 0.01; D.Tiers[0].GoldenEnemy.clear(); } },
 			{ "ref.golden", [](PcGameData& D) { D.Tiers[0].GoldenEnemy = "no_such_golden"; } },
-			{ "tier.wave_ladder", [](PcGameData& D) { D.Tiers[2].WaveHpGrowth = 1.0; } },
+			{ "tier.no_waves", [](PcGameData& D) { D.Tiers[2].WaveHpGrowth = 1.35; } }, // D34: waves back
 			{ "tier.spawn_rate", [](PcGameData& D) { D.Tiers[5].SpawnRatePerMin = 0.0; } },
 			{ "tier.stage_gate", [](PcGameData& D) { D.Tiers[0].RequiredEvolutionStage = 2; } },
 			{ "ref.boss", [](PcGameData& D) { ById(D.Tiers, "tier_3").BossData = "nobody"; } },
@@ -123,7 +123,7 @@ namespace
 			{ "card.monotone", [](PcGameData& D) { D.Cards[0].LevelValues[1] = D.Cards[0].LevelValues[0]; } },
 			{ "card.deck_shape", [](PcGameData& D) { D.Cards.pop_back(); } },
 			{ "upgrade.damage_lines", [](PcGameData& D) { ById(D.Upgrades, "kitten_power").EffectPerLevel = 1.0001; } },
-			{ "tier.wave_ramp", [](PcGameData& D) { D.Tiers[0].KillsPerWave = 800; } },
+			{ "tier.skill_tick", [](PcGameData& D) { D.Tiers[0].KillsPerWave = 400; } }, // D34: the words say 300
 			{ "tier.spawn_ladder", [](PcGameData& D) { D.Tiers[3].SpawnRatePerMin = D.Tiers[2].SpawnRatePerMin; } },
 			{ "upgrade.exponent_budget", [](PcGameData& D)
 				{

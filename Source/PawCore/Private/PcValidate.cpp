@@ -7,11 +7,17 @@
 #include <cstdio>
 #include <map>
 #include <set>
+#include <utility>
 
 namespace Pc
 {
 	namespace
 	{
+		bool IsEqualApprox(double A, double B)
+		{
+			return std::fabs(A - B) <= 1e-9 * std::max(1.0, std::max(std::fabs(A), std::fabs(B)));
+		}
+
 		// --- constants of the gates (the Godot reasoning is kept beside each) -------------------------------------------
 
 		// evolution_stage_count and boss_realms come from Data/CodeConstants.csv (GameState constants, D.Code).
@@ -44,9 +50,11 @@ namespace Pc
 		static_assert(GristleRewardPremium <= GristleMaxPremium, "one fat mouse must not become the economy");
 		static_assert(FlierRewardPremium <= FlierMaxPremium, "a premium past 3x is a jackpot, not a miss rate");
 
-		// Wave ladder: the first biome's wave 1 under 700 kills (the measured knee is 300), last/first at least 4x.
-		constexpr double WaveLadderMaxFirst = 700.0;
-		constexpr double WaveLadderMinSpread = 4.0;
+		// D34 (2026-11-27, designer: "Remove waves completely"): no biome escalates by waves. What is left of a wave is the
+		// three skills' tick (Fence, Reputation, Compound Interest), the same kills everywhere, and their words name it:
+		// "every 300 kills" (TREE_compound_blurb, TREE_fence_blurb, TREE_reputation_blurb, FX_CATNIP_INTEREST,
+		// FX_CATNIP_KILL_STACK, FX_REPUTATION_PER_WAVE). Change those words with this number.
+		constexpr double SkillTickKills = 300.0;
 		// Spawn rates climb strictly from the Alley on (index 2 = Alley -> Park); Backyard -> Alley is exempt (designer).
 		constexpr size_t SpawnLadderFirstStep = 2;
 		// A bait gate is a design bound, not a mirror of an engine ceiling: past 400,000 kills it is a wall.
@@ -272,6 +280,21 @@ namespace Pc
 					{
 						C.Fail("tier.spawn_pool", Where + " weights sum to " + Num(Total) + "; nothing could be picked");
 					}
+					// D33 E1: the ladder's lists, when given, name every entry of the pool (a short or long one shifts which
+					// kind grows), and the first entry (the common) is there from the start.
+					for (const auto& [Name, List] : { std::pair<const char*, const std::vector<double>*>{ "spawn_growth", &T.SpawnGrowth },
+							 std::pair<const char*, const std::vector<double>*>{ "spawn_from", &T.SpawnFrom } })
+					{
+						if (!List->empty() && List->size() != T.SpawnPool.size())
+						{
+							C.Fail("tier.spawn_pool", Where + " has " + std::to_string(T.SpawnPool.size()) + " pool entries but "
+								+ std::to_string(List->size()) + " " + Name + " values");
+						}
+					}
+					if (!T.SpawnFrom.empty() && T.SpawnFrom.front() > 1.0)
+					{
+						C.Fail("tier.spawn_pool", Where + " spawns nothing until the Spawn Rate reaches x" + Num(T.SpawnFrom.front()));
+					}
 				}
 				// The one term deliberately allowed to diverge from the HP curve, so it is bounded instead of tracked.
 				if (T.RewardMultiplier < RewardMultiplierMin || T.RewardMultiplier > RewardMultiplierMax)
@@ -291,25 +314,21 @@ namespace Pc
 				{
 					C.Fail("ref.golden", Where + " names unknown golden enemy " + T.GoldenEnemy);
 				}
-				// Every biome escalates inside itself (a flat plateau is the drought).
-				if (T.KillsPerWave <= 0)
+				// D34: no waves. Enemies keep their HP and pay however long you stay (the first try's x1.35 HP and x1.28 pay a
+				// wave are gone), and the skills' tick does not grow.
+				if (!IsEqualApprox(T.WaveHpGrowth, 1.0) || !IsEqualApprox(T.WaveRewardGrowth, 1.0))
 				{
-					C.Fail("tier.wave_ladder", Where + " has no wave ladder");
+					C.Fail("tier.no_waves", Where + " wave_hp_growth " + Num(T.WaveHpGrowth) + ", wave_reward_growth "
+						+ Num(T.WaveRewardGrowth) + ": waves were removed (D34), both must be 1");
 				}
-				else
+				if (!IsEqualApprox(T.WaveKillGrowth, 1.0))
 				{
-					if (T.WaveKillGrowth < 1.0)
-					{
-						C.Fail("tier.wave_ladder", Where + " wave_kill_growth " + Num(T.WaveKillGrowth) + " < 1: waves accelerate");
-					}
-					if (T.WaveHpGrowth <= 1.0)
-					{
-						C.Fail("tier.wave_ladder", Where + " wave_hp_growth " + Num(T.WaveHpGrowth) + " does not raise HP");
-					}
-					if (T.WaveRewardGrowth >= T.WaveHpGrowth)
-					{
-						C.Fail("tier.wave_ladder", Where + " wave reward grows as fast as HP; a wave that pays for itself");
-					}
+					C.Fail("tier.no_waves", Where + " wave_kill_growth " + Num(T.WaveKillGrowth) + ": the skills' tick must not grow (D34)");
+				}
+				if (!IsEqualApprox(T.KillsPerWave, SkillTickKills))
+				{
+					C.Fail("tier.skill_tick", Where + " kills_per_wave " + Num(T.KillsPerWave) + ": the skills' words say every "
+						+ Num(SkillTickKills) + " kills (D34)");
 				}
 				if (T.SpawnRatePerMin <= 0.0)
 				{
@@ -586,6 +605,18 @@ namespace Pc
 						break;
 					}
 				}
+				// D33 E4: a take past the table keeps getting better (or holds at its limit), never worse.
+				if (K.HasNoLastLevel() && !K.LevelValues.empty())
+				{
+					const double Last = K.LevelValues.back();
+					const bool bStepBetter = bDescending ? K.LevelStep < 0.0 : K.LevelStep > 0.0;
+					const bool bLimitAhead = std::isnan(K.LevelLimit) || (bDescending ? K.LevelLimit <= Last : K.LevelLimit >= Last);
+					if (!bStepBetter || !bLimitAhead)
+					{
+						C.Fail("card.monotone", Where + " level_step " + Num(K.LevelStep) + " / level_limit " + Num(K.LevelLimit)
+							+ " would make a take past level " + std::to_string(K.LevelValues.size()) + " worse");
+					}
+				}
 				++PerFlavour[K.Flavour];
 				if (K.Cost != CardCost::NONE)
 				{
@@ -627,38 +658,6 @@ namespace Pc
 			{
 				C.Fail("upgrade.damage_lines", "kitten_power's return exponent " + Num(ReturnExponent(*Kitten)) + " is under paw_damage's "
 					+ Num(ReturnExponent(*Paw)) + "; the kittens fall behind and become dead money");
-			}
-
-			// The wave ladder ramps across biomes and opens cheap.
-			std::vector<double> Waves;
-			for (const PcTier& T : D.Tiers)
-			{
-				if (T.KillsPerWave > 0)
-				{
-					Waves.push_back(static_cast<double>(T.KillsPerWave));
-				}
-			}
-			if (Waves.size() < 2)
-			{
-				C.Fail("tier.wave_ramp", "fewer than two biomes carry a wave ladder");
-			}
-			else
-			{
-				for (size_t I = 1; I < Waves.size(); ++I)
-				{
-					if (Waves[I] < Waves[I - 1])
-					{
-						C.Fail("tier.wave_ramp", "kills_per_wave falls between biome " + std::to_string(I) + " and " + std::to_string(I + 1));
-					}
-				}
-				if (Waves.front() > WaveLadderMaxFirst)
-				{
-					C.Fail("tier.wave_ramp", "the first biome's wave 1 needs " + Num(Waves.front()) + " kills, over the 700 ceiling");
-				}
-				if (Waves.back() / Waves.front() < WaveLadderMinSpread)
-				{
-					C.Fail("tier.wave_ramp", "the wave ladder spans only x" + Num(Waves.back() / Waves.front()) + ", under x4");
-				}
 			}
 
 			// Every biome spawns faster than the one before it, from the Alley on, strictly.
@@ -754,14 +753,14 @@ namespace Pc
 			"job.neutral", "job.free_gift", "job.no_name", "job.no_description", "job.wrong_art", "job.drop_and_gate", "ref.job_biome",
 			"upgrade.cap_growth_on_uncapped", "upgrade.cap_growth_negative", "upgrade.fraction_ceiling", "upgrade.runaway",
 			"tier.spawn_pool", "ref.spawn_pool", "tier.reward_multiplier", "tier.catnip_to_unlock", "tier.golden", "ref.golden",
-			"tier.wave_ladder", "tier.spawn_rate", "tier.stage_gate", "ref.boss", "boss.hp", "boss.bait_price", "boss.bait_gate",
+			"tier.no_waves", "tier.skill_tick", "tier.spawn_rate", "tier.stage_gate", "ref.boss", "boss.hp", "boss.bait_price", "boss.bait_gate",
 			"tier.boss_realms", "boss.phases",
 			"enemy.hp", "enemy.reward_scaling",
 			"evolution.ladder", "evolution.weapon", "evolution.art", "evolution.ceiling",
 			"achievement.threshold", "achievement.target", "achievement.stardust",
 			"branch.levels", "ref.branch_parent", "branch.parent_required", "ref.branch_exclusive", "ref.branch_job", "ref.branch_boss", "branch.cycle",
 			"card.levels", "card.description", "card.cost", "card.weight", "card.monotone", "card.deck_shape",
-			"upgrade.damage_lines", "tier.wave_ramp", "tier.spawn_ladder", "upgrade.exponent_budget", "reawaken.catnip_exponent",
+			"upgrade.damage_lines", "tier.spawn_ladder", "upgrade.exponent_budget", "reawaken.catnip_exponent",
 			"code.stage_ladder", "code.range",
 		};
 		return Rules;

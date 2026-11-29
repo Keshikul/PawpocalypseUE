@@ -40,7 +40,7 @@ def run_once(exe, saved, args, n, out_dir):
     """One bench run. Returns its PAW_BENCH lines (the log's, else stdout's)."""
     shutil.rmtree(saved, ignore_errors=True)
     w, h = args.res.lower().split("x")
-    cmd = [exe, "/Game/Pawpocalypse/Maps/L_Realm", "-NoSave", "-windowed", "-ResX=%s" % w, "-ResY=%s" % h, "-log", "-stdout",
+    cmd = [exe, "/Game/Pawpocalypse/Maps/L_Realm", "-NoSave", "-NoTutorial", "-windowed", "-ResX=%s" % w, "-ResY=%s" % h, "-log", "-stdout",
            "-ExecCmds=r.VSync 0,t.MaxFPS 0,%spaw.Bench %g" % ((args.exec + ",") if args.exec else "", args.seconds)] + (args.arg or [])
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=args.timeout)

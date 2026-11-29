@@ -158,3 +158,7 @@
 | Floor seams or stretching on ultrawide | Field grows with aspect | Tiling floors, seam shots per aspect |
 | Big download for a small game | Engine baseline 150-320 MB | Trim plugins for Game target, Shipping, `-nodebuginfo`, no prereqs in the Steam depot |
 | Huge Steam patches | Pak padding/IoStore layout | Measure; 1 MiB alignment per Valve; chunk by churn |
+| A balance change fails thousands of recorded fixture rows (2026-11-27, D33) | The Godot fixtures replay on Data/'s numbers | The fixture runners read `Tests/Data/recorded` (`PcRecordedData.h`); a changed rule sits behind a CodeConstants switch whose 0 is the old rule. Never edit the recorded copy to make a test pass |
+| A new CodeConstants row breaks every data load (2026-11-27) | The loader requires every constant it knows | Add the row to `Data/CodeConstants.csv` AND to `Tests/Data/recorded/CodeConstants.csv` (with the first try's value) in the same change |
+| A planted sabotage does not compile (2026-11-27) | It leaves a variable unused (/W4 /WX) | Keep every name used in the sabotaged text (`x ? 1.0 : 1.0`, `0.0 * f(P)`) |
+| A PawCore sabotage run and an editor build at once | The sabotage rewrites a PawCore source for a minute; UBT compiles it into the editor | Never build the editor while `sabotage_pawcore.py` runs |

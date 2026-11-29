@@ -327,8 +327,8 @@ ACHIEVEMENT_IDS = [
     "catnip_100000000000",
     "kills_1", "kills_100", "kills_1000", "kills_10000", "kills_50000",
     "kills_200000", "kills_1000000",
-    "reawaken_1", "reawaken_2", "reawaken_3", "reawaken_5", "reawaken_8",
-    "reawaken_12",
+    # D32 (designer, 2026-11-27): the 1st and the 9th Reawaken only ("Just keep first reawaken and 9th reawaken").
+    "reawaken_1", "reawaken_9",
     "stage_2", "stage_3", "stage_4",
     "up_aura_radius_15", "up_currency_find_25", "up_kitten_count_10",
     "up_kitten_power_25", "up_kitten_speed_20", "up_overkill_15",

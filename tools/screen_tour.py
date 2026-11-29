@@ -74,7 +74,7 @@ def shoot(shots_list, steps, level="/Game/Pawpocalypse/Maps/L_Realm"):
         steps = ["paw.UiScale %g" % UI_SCALE] + list(steps)
     culture = ["-culture=en", "-PseudoLoc"] if CULTURE == "pseudo" else ["-culture=" + CULTURE]
     cmd = [EDITOR, str(UPROJECT), level, "-game", "-windowed", "-ResX=%d" % RES[0], "-ResY=%d" % RES[1],
-           "-unattended", "-NoSave", "-nosplash", "-nosound", "-SCCProvider=None"] + culture + [
+           "-unattended", "-NoSave", "-NoTutorial", "-nosplash", "-nosound", "-SCCProvider=None"] + culture + [
            "-ExecCmds=" + ",".join(steps), "-log=PawTour.log"]
     subprocess.run(cmd, timeout=900)
     dest = OUT / DEST

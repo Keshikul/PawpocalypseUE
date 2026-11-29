@@ -72,6 +72,20 @@ namespace
 
 	UPawGameSubsystem* Game() { UPawRealmSubsystem* R = Realm(); return R ? R->GetGame() : nullptr; }
 
+	// Every skill level bought (the tree's purchases).
+	int64 TreeLevels()
+	{
+		int64 N = 0;
+		if (const UPawGameSubsystem* G = Game())
+		{
+			for (const auto& B : G->Progress().BranchLevels)
+			{
+				N += B.second;
+			}
+		}
+		return N;
+	}
+
 	UGameInstance* GI()
 	{
 		UWorld* World = GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
@@ -130,6 +144,7 @@ namespace
 		int64 Count = 0;
 		int32 Presses = 0;
 		double HeldSeconds = 0.0;
+		double HoldStarted = 0.0; // the tree's hold to buy (D39): when A went down
 		std::string Biome;
 
 		void Check(const FString& Label, bool bOk, const FString& Detail = FString())
@@ -504,30 +519,23 @@ namespace
 		}, 1200);
 		Do(TEXT("settle"), []() {}, 20);
 		Expect(TEXT("the tree opens on a node"), []() { return Hud() && Focused(Hud()->GetSkillTree()) && SomethingFocused(); });
-		Do(TEXT("levels"), [this]()
-		{
-			Count = 0;
-			if (const UPawGameSubsystem* G = Game())
-			{
-				for (const auto& B : G->Progress().BranchLevels)
-				{
-					Count += B.second;
-				}
-			}
-		}, 0);
+		Do(TEXT("levels"), [this]() { Count = TreeLevels(); }, 0);
+		// D39: a node is HELD to buy. A tap of A buys nothing; A held buys one level after a second (the pad's A reaches the
+		// node's own press and release, as the mouse does).
 		Press(EKeys::Gamepad_FaceButton_Bottom);
-		Expect(TEXT("A buys the selected node"), [this]()
+		Expect(TEXT("a tap of A buys nothing (hold to buy)"), [this]() { return TreeLevels() == Count; });
+		Do(TEXT("hold A"), [this]() { SendKey(EKeys::Gamepad_FaceButton_Bottom, true); HoldStarted = FPlatformTime::Seconds(); }, 0);
+		Expect(TEXT("A held starts the hold"), []()
 		{
-			int64 Now = 0;
-			if (const UPawGameSubsystem* G = Game())
-			{
-				for (const auto& B : G->Progress().BranchLevels)
-				{
-					Now += B.second;
-				}
-			}
-			return Now == Count + 1;
+			const UPawSkillTreeScreen* T = Hud() ? Hud()->GetSkillTree() : nullptr;
+			return T && T->IsHolding();
 		});
+		Until(TEXT("A held buys the selected node"), [this]() { return TreeLevels() == Count + 1; }, 240);
+		Expect(TEXT("after the hold's second"), [this]() { return FPlatformTime::Seconds() - HoldStarted >= UPawSkillTreeScreen::HoldSec * 0.9; },
+			[this]() { return FString::Printf(TEXT("bought after %.2f s"), FPlatformTime::Seconds() - HoldStarted); });
+		Do(TEXT("hold on"), []() {}, 90);
+		Expect(TEXT("held on, one level a press"), [this]() { return TreeLevels() == Count + 1; });
+		Do(TEXT("let go of A"), []() { SendKey(EKeys::Gamepad_FaceButton_Bottom, false); });
 		FocusTour(TEXT("the tree"), []() { const UPawSkillTreeScreen* T = Hud() ? Hud()->GetSkillTree() : nullptr; return T && T->IsActivated(); }, 2);
 		// Review CR9: the selection and the docked tooltip follow the pad's focus by the node's focus event (no scan): after
 		// the tour, both are the focused node's.

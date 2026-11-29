@@ -23,6 +23,17 @@ namespace Pc
 		// D-e (playtest 2026-11-26, note 36): auto-pick is free for everyone (1); 0 is the first try's rule (only with the
 		// Auto-Card node owned). The Godot replays set 0.
 		int64_t AutoPickFree = 0;
+		// D33 E3 (P1.15): Kitten Speed is held to its cap like every capped line (1); 0 is the first try's uncapped total.
+		// The Godot replays set 0.
+		int64_t KittenSpeedCapped = 0;
+		// D33 E2 (playtest 2026-11-26, notes 33 and 42): a boss is summoned free, any time, in its biome; strength is the
+		// gate (the fight's time limit), a beaten boss stays beaten and cannot be summoned again (1). 0 is the first try's
+		// Bait. The Godot replays set 0.
+		int64_t BossSummonFree = 0;
+		// D35 (C5 / D-n, playtest note 42: "the boss should be large"): a hit counts anywhere on the boss's body, this far
+		// from its centre past each reach (the paw's, the aura's, a zone's); 0 is the first try's centre point. The Godot
+		// replays set 0.
+		double BossHitRadiusPx = 0.0;
 		// Skills taken out of the game (D-e: auto_card; with E2, D-c's audit, deep_pockets, auto_bait). Their rows stay in
 		// SkillBranchData (a save that owns one is refunded what it paid, from them); a retired skill and everything under it
 		// is hidden, never for sale and not laid out. The Godot replays clear it.
@@ -86,6 +97,11 @@ namespace Pc
 		double GridlockReachPx = 0.0;
 		double EchoDropSec = 0.0;
 		double EdgeBurnBandPx = 0.0;
+		// D33 E5 (playtest note 30, "hot borders is too powerful"): the band burns only an enemy heading out of the area
+		// (1); 0 is the first try's rule (every enemy in the band). The Godot replays set 0.
+		int64_t EdgeBurnOutward = 0;
+		// D33 E5: how long an enemy keeps burning after it leaves the aura (Slow Burn's AFTERBURN).
+		double AfterburnSec = 0.0;
 		double AuraPulseIntervalSec = 0.0;
 		double PrismShardsPerDetonation = 0.0;
 		double PounceCraterLifetimeSec = 0.0;

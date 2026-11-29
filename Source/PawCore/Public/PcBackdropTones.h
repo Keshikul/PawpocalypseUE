@@ -33,10 +33,10 @@ namespace Pc
 	};
 	// The skill tree's sky (skill_tree_sky.gd): its base, star and two cloud violets; and the ink and gold PawCore
 	// draws with (the Unicorn ceremony's stars and their rims).
-	inline constexpr PcTone SkyBase = { 45, 58, 99, 255 };
+	inline constexpr PcTone SkyBase = { 20, 15, 26, 255 };
 	inline constexpr PcTone SkyStar = { 255, 243, 160, 255 };
-	inline constexpr PcTone SkyCloud = { 53, 66, 104, 255 };
-	inline constexpr PcTone SkyCloudWarm = { 56, 68, 106, 255 };
+	inline constexpr PcTone SkyCloud = { 29, 24, 34, 255 };
+	inline constexpr PcTone SkyCloudWarm = { 32, 27, 36, 255 };
 	inline constexpr PcTone Ink = { 42, 33, 49, 255 };
 	inline constexpr PcTone Gold = { 242, 198, 91, 255 };
 }

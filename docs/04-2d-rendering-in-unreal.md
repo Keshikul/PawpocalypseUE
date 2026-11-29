@@ -167,6 +167,18 @@ masked, Z 3 + 0.004 per place in Godot's draw order). Laid out again on a travel
 that moment (as Godot: a settings change shows from the next one). The title's garden (biome "menu", dancing) is the same
 layout painted in Slate by `UPawGarden` over the title's paper floor (doc 05). Seen side by side with Godot in all 12
 biomes and the title (`py tools/godot_tour.py --set biomes`; since 2026-11-24 `tools/screen_tour.py --set biomes`, this game alone): the same props, patches and puddles in the same places.
+**Since 2026-11-27 (D38, the designer's realm concepts): the realm's backdrop is one picture and its moving parts.** The
+FLOOR is `T_backdrop_<tier>`: the realm's whole still picture (its floor and props, drawn by `tools/art/realms` from the
+concept's own code), 1920 x 1080, BC7, clamped, drawn ONCE by `UPawSpriteRenderer::AddFloorPicture`, scaled to cover the
+view and centred (a 16:10 view loses its sides, a wider one its top and bottom); no tiling, no patches or puddles (the fill
+mesh is cleared), no scattered props. What moves is `Realm/PawAmbient` (the concepts' animation, ported line by line, a
+function of the look clock alone): a FOURTH effects band, `EPawFxBand::Backdrop` (Z 2.5, sort priority -1, `M_BackdropFill`:
+over the picture, under every sprite) for what moves on the ground or under a prop and the shadows of what floats; the
+realm's drawings (`amb_*`, 21, in the field atlas, which stays one page at 79 %) as Props sprites (Z 3+); and what floats
+in the GROUND band after the effects there. The effects setting thins it (off: nothing moves; the scenery stays). Measured
+(Development editor, `Pawpocalypse.Realm.Look.Ambient`): 0.02-0.17 ms a frame of game thread to build, 500-5,400 triangles
+(the Mythic Realm the most). `paw.Ambient 0` draws the still picture alone (a bench A/B). The title's garden is unchanged
+(PcBackdrop "menu", Slate).
 **Spike S2 (§10) chose this renderer**: 13 draw calls for 774 items, game thread 0.6 ms, worst-case GPU 5.15 ms at 1280x800.
 
 ### 5.2 Rejected: Paper2D components per entity

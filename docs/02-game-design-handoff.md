@@ -29,9 +29,12 @@
   **Since D24 (2026-11-24)** the designer asked for a slower pace ("The pace seems to be too fast. Slow it down.") and
   chose it from measured options: ~2h 55m of pawsim time with waves, 14 Reawakens (twice the kills a Bait, tougher
   bosses; doc 01 D24). The 5x soak plays like pawsim's player (113.6 game minutes against 113 before D24); a person is
-  slower.
+  slower. **Since D33/D34 (2026-11-27)**, after the Steam playtest ("Slow down game even more. We should be able to
+  afford a kitten at 15 min"; "our game is like a speedrun"): the first kitten at 15 min, biome 2 at 13, the first
+  Reawaken at 21, the first boss at 94, the game ~3 h (177 min) for pawsim's card-seeking player, waits over 3 min 20 %
+  (the late shop, the waits' cause, is an open design question: ECONOMY-REVIEW-2026-11-27 §5, §8).
 - **Pillars**: escalating absurdity with serious systems; semi-active (kittens hunt alone, but aiming, Pounce timing
-  and Bait beat idling); a line, not a treadmill (it ends); readable power (every buy should be NOTICEABLE, ~8%+ of
+  and summoning a boss when strong enough beat idling); a line, not a treadmill (it ends); readable power (every buy should be NOTICEABLE, ~8%+ of
   income); no offline progress (removed 2026-09-10, a decision, not a gap).
 - **Boba**, the designer's real cat ("CEO and General Manager of everything"), appears **in menus only**, never in
   play and never over the skill tree.
@@ -41,10 +44,10 @@
 1. **Hover** over mice. The **paw** strikes the mouse under the cursor at its attack speed (discrete hits, real crit
    rolls). Once bought, the **aura** damages everything inside it continuously.
 2. Kills pay **Catnip** and **XP**. A mouse not killed wanders off and despawns: no penalty.
-3. Spend Catnip on **fifteen shop lines** and on **Bait**.
+3. Spend Catnip on **fifteen shop lines**.
 4. Each XP level deals **three cards, keep one**.
 5. Earn Catnip this run to open the next biome; beat bosses to open the next block of biomes.
-6. **Bait a boss** in its biome; beating it raises the **evolution stage**.
+6. **Summon a boss** in its biome when strong enough (free, any time; D33); beating it raises the **evolution stage**.
 7. **Reawaken**: trade the run for **Stardust**, spend it on the permanent tree, start again further along.
 8. Kill **the Litter King** in biome 12: the victory screen, the end.
 
@@ -112,7 +115,7 @@ sparkle, size.
 
 | # | Biome | Stage needed | Spawns/min | Pays x | Boss |
 |---|---|---|---|---|---|
-| 1 | Backyard | 1 | 120 | 1.00 | |
+| 1 | Backyard | 1 | 60 (D33: 120 before) | 1.00 | |
 | 2 | Alley | 1 | 66 | 1.40 | |
 | 3 | Neighborhood Park | 1 | 69 | 1.40 | The Park Tyrant |
 | 4 | City Rooftops | 2 | 162 | 1.40 | |
@@ -125,8 +128,14 @@ sparkle, size.
 | 11 | The Pet Food Factory | 4 | 363 | 3.11 | The Foreman |
 | 12 | The Litterbox Dimension | 5 | 376 | 3.41 | The Litter King |
 
-- **A biome is a weighted mix** of enemies from several tiers (`spawn_pool` + `spawn_weights`), not one common and
-  one signature.
+- **The roster ladder** (D33 E1, 2026-11-27; playtest notes 9 and 18: "mice should be almost all of the enemies ... next
+  level the rare one become common"): each biome spawns **its own common** (88), **the next biome's common as its rare**
+  (8; next biome it IS the common), **its signature rarer** (4), and **from a spawn multiplier of 2 its flier** (3) and
+  **from 4 its gristle** (1.5); the last biome's signature is its rare. A kind's weight is `spawn_weights x s ^
+  spawn_growth` once `s >= spawn_from` (TierData; 0.6 / 0.8 / 0.5 / 0.7), where `s` is **the Spawn Rate upgrade's own
+  multiplier** (PcFieldRules `RosterScale`): the rarer kinds' share increases with the player's Spawn Rate (a new game
+  88 / 8 / 4 %, at x8 58 / 18 / 14 % plus fliers and gristles), never with the cat's damage, and not with passing boosts
+  (Infestation, a card's cost). The first try's mix (4-6 kinds at fixed weights, the last biome's common included) is gone.
 - **The spawn rate is the biome's number times the player's levers, nothing else**: `spawn_rate_per_min x
   spawn_rate_multiplier` (Spawn Rate line, Swarm, Infestation, the Ratcatcher job, card costs). **The cat's damage
   never touches it** (a DPS-coupled spawner was measured and withdrawn 2026-09-14). Every biome from the Alley on
@@ -141,24 +150,33 @@ sparkle, size.
   5-10x a run); biomes 10-12 are priced at ~3 minutes of income at the first Void God kill.
 - **UI must say what to DO**: a locked Realms row names the boss blocking it or the Catnip still to earn, never an
   abstract "Stage 2".
-- **Waves**: each biome escalates against itself (`kills_per_wave`, `wave_kill_growth`, `wave_hp_growth`,
-  `wave_reward_growth`; `MAX_WAVE` 64): stay and the mice get tougher and pay more. Wave progress is saved.
+- **No waves** (D34, 2026-11-27; playtest note 8, "waves do nothing", and the designer: "Remove waves completely"):
+  enemies keep their HP and pay however long you stay (`wave_hp_growth` and `wave_reward_growth` 1.0; the validator's
+  `tier.no_waves`). What is left of a wave is a 300-kill tick (`kills_per_wave` 300 in every biome, no growth;
+  `tier.skill_tick`) that Compound Interest, Fence and Reputation count: their words say "every 300 kills". The wave bar
+  went with P1.6. Without waves' x1.28 pay a wave, the Reawaken's Catnip exponent went 0.5 -> 0.7 to keep r7's pace (§8).
 - **Bosses** live in `GameState.BOSS_REALMS = [tier_3, tier_6, tier_8, tier_11, tier_12]`, **the progression ladder**:
   every other progression number derives from that list, never from a tier number. There are no boss arenas.
-- **Bait**: a boss comes out when you hold **40 Bait** (`bait_required`; dropped by kills in its own biome every
-  `kills_per_bait` 480 / 1,622 / 3,000 / 4,400 / 5,600 since D24, twice D17's) **and pay its Catnip price** (`bait_cost_catnip`), charged per
-  summon including rematches. The 40 never changes: the player gets faster against a fixed yardstick. The kills toward
-  it are their own bank (`bait_kills_by_biome`), and **a Reawaken keeps the Bait earned and spent** (D17 E2; the wave
-  bank, which used to carry it, still resets). Bait is on the
-  Realms page **in every biome** (outside a boss biome it names where the next boss is); when a summon is in hand the
-  button leans and the zone plate reads "Bait ready" in its rainbow frame.
+- **Summon, no Bait** (D33 E2, 2026-11-27; playtest notes 33 and 42: "let's not make player buy bait ... strength will
+  be the gate ... if it dies it dies forever. if it doesn't it goes away. and we can spawn it back any time";
+  CodeConstants `boss_summon_free` 1): in its biome a boss is summoned **free, any time**; the fight has **120 s**
+  (`time_limit_sec`); a boss not beaten in time **leaves** and can be summoned again at once, at full HP; **a beaten boss
+  stays beaten** and cannot be summoned again. The Summon button (C5, D35) wears the boss's portrait and its own plate,
+  and a **strength meter**: "Damage: {have} / {need}", the player's damage per second (the cat's paw and aura plus every
+  kitten) against the boss's HP x its shield windows' cost (`BossUptimeFactor`) / its time limit; strong enough, the
+  plate turns salmon and the button leans. Outside a boss biome it names where the next boss is. The Bait skills
+  (Audit, Deep Pockets, Auto-Bait) are retired and refunded (`retired_branches`). The first try's Bait (40 Bait from
+  `kills_per_bait`, a Catnip price, its bank kept through a Reawaken, F36's refund of a mid-fight summon) is still the
+  code under `boss_summon_free` 0, which the recorded replays and old saves run.
 - **Boss fights**: HP phases (`phase_hp_thresholds`) with vulnerable/shield windows, adds that heal the boss
-  (`add_*`), a **time limit counted from first ENGAGEMENT**. Running out: the boss withdraws with its adds, the bait is
-  gone, the player stays where they are (tier_controller.gd `_check_boss_time_limit()`, read 2026-11-03; this line once said
-  it also sent the player back a biome and switched auto-travel off, which the Godot code does not do). A refused summon must not eat the bait
-  (a real bug). **The Bait opens the gate; boss HP sets how long the FIRST fight lasts at the moment its Bait is
-  ready** (D17 E6: 89-171 s in `tools/econ_review.py`, which records it; D24 raised the HP with the Bait: 91-186 s). Never tune boss HP by watching the sim's fight
-  duration: the sim engages at its earliest winnable moment, a player when the Bait is ready.
+  (`add_*`), a **time limit counted from first ENGAGEMENT** (120 s since D33). The boss is drawn at 1.8x (D35, 460 px;
+  1.4x before) and **a hit counts anywhere on its body**: `boss_hit_radius_px` (130) past every reach (the paw, the aura, a
+  zone, a Pounce). The Park Tyrant's HP is x0.35 (D33: strength is the gate, so he falls at ~94 min). Running out: the
+  boss withdraws with its adds, nothing is lost (no Bait), the player stays where they are (tier_controller.gd `_check_boss_time_limit()`, read 2026-11-03; this line once said
+  it also sent the player back a biome and switched auto-travel off, which the Godot code does not do). **Since D33 the
+  boss's HP is the gate**: pawsim's player summons once the fight would end inside the time limit (`TUNE_FIGHT_SEC` =
+  the limit / 3, its engage tolerance), and the Park Tyrant's HP (x0.35) sets the first boss at ~94 min. (Under Bait,
+  D17 E6 / D24: boss HP set how long the FIRST fight lasted when its Bait was ready, 91-186 s.)
 - **`bosses_defeated` (biome id -> bool) is the ledger.** Keys stay biome ids forever (re-keying un-clears saves).
 
 ## 5. Evolution
@@ -190,8 +208,14 @@ Fifteen lines, **not uniform** (`UPGRADE_PATHS`):
 - **Multiplicative**: Paw Damage, Attack Speed, Aura Radius, Currency Find, Kitten Power, Kitten Speed, Pounce Power,
   Spawn Rate.
 - **Capped additive fractions**: Crit Chance, Shred, Execute, Overkill, Shield Pierce, Pounce Recovery.
-- **Capped additive integer**: Kitten Count (cap grows two kittens a biome and half a kitten a Reawaken; two kittens a
-  buy since D17 E4, the first buy 150 Catnip, each next x1.35; Kitten Power x1.6 a level, growth 3.6372).
+- **Capped additive integer**: Kitten Count (cap grows two kittens a biome and half a kitten a Reawaken; **one kitten a
+  buy, the first 700 Catnip** since D33 E3 (playtest notes 12 and 16: "2 kittens appeared", "kittens should be more
+  expensive"; two a buy from 150 since D17 E4), each next x1.35; Kitten Power x1.6 a level, growth 3.6372). Kittens move
+  at **180 px/s** (D33 E3, note 13; 260 before), and **Kitten Speed is held to its cap** like every capped line (P1.15:
+  a third level reached x3.996 against the 3.0 cap). **The cat outdamages its kittens until it owns a few** (the
+  designer, 2026-11-26): 96 % of the damage at one kitten, 81 % at two (pawsim).
+- **Spawn Rate**: x1.4 a level from 40 Catnip (D33; x1.77 from 14 before), so the first level does not double the
+  Backyard straight back.
 - **Hard rule: uncapped multiplicative lines must have `cost_growth > effect_per_level`** (marginal value per Catnip
   scales as `(effect/cost)^level`; Paw Damage at 1.12/1.08 drove DPS to 2.4e10). Their summed return exponent stays
   under 0.80, or the economy reaches infinity in finite time. Capped lines are exempt.
@@ -222,8 +246,20 @@ Fifteen lines, **not uniform** (`UPGRADE_PATHS`):
 - **Six cards carry a COST** (`CardData.Cost`), 22 are pure upside. **`Cost.KITTEN_COUNT` is the only cost that
   subtracts whole units**: eligibility prices the delta and requires one kitten left over.
 - **Cards only offer what the player has unlocked** (no Pounce card before Pounce).
-- Card levels: taking a card you hold levels it (`level_values`).
-- Auto-pick is a tree node (Auto-Card), off in a new game.
+- Card levels: taking a card you hold levels it (`level_values`). **No last level** (D33 E4, 2026-11-27; playtest note
+  19: "a player should be able to take as many cards of the same type as they want"): a take past the table adds
+  `level_step` again (its last step by default; `cost_step` for the cost), held at `level_limit` / `cost_limit` (a floor
+  for a value that falls, a ceiling for one that rises: Catnip Bomb at every 5th kill, Rigor at x0.2, Compound Interest
+  at half the bank, Dilated at 5 cards a hand, Slow Burn's spawns at x0.3, Stampede's enemies at x3). A card whose next
+  take changes nothing is not dealt. The card face says "LEVEL n", no dots.
+- **The Catches page lists this run's cards only** (P4.6, note 19), each with its level and **its effect's total**
+  (every card sharing an effect counted: Thunderclap and Close Quarters are one total; for a "lower is better" effect,
+  the best).
+- **Hot Borders burns only an enemy walking out** through its nearest rim (D33 E5, note 30; `edge_burn_outward` 1; the
+  first try burned every enemy in the band, where every enemy is born). **Slow Burn is its own effect** (`AFTERBURN`,
+  note 40): an enemy the aura touched burns for `afterburn_sec` (3 s) after it leaves, at the card's value x aura DPS;
+  its spawn-rate cost stays.
+- Auto-pick is free (D29): switched on from the card screen, off in Settings or there; the Auto-Card node is retired.
 - **Second Opinion** (tree): rerolls handed over **once per Catches level**, i.e. once per hand (designer, 2026-10-29; Godot
   had granted them on every kill that did not level, doc 01 §5 F1). A kill while a hand is up banks XP, levels nothing,
   grants nothing.
@@ -247,14 +283,15 @@ Fifteen lines, **not uniform** (`UPGRADE_PATHS`):
 
 ## 8. Currencies and Reawaken
 
-- **Two currencies, one job each. Never a third.** **Catnip** (kills; shop and Bait; resets on Reawaken less Legacy
+- **Two currencies, one job each. Never a third.** **Catnip** (kills; the shop; resets on Reawaken less Legacy
   carry-over). **Stardust** (Reawakening and achievements only; buys the tree; never resets).
-- **Reawaken resets** Catnip, shop levels, cards, XP, the waves and the job pick; **keeps** the tree, the boss
-  ledger, the evolution stage and, since D17, the passage past beaten bosses and the Bait. Grants
+- **Reawaken resets** Catnip, shop levels, cards, XP, the skills' 300-kill ticks and the job pick; **keeps** the tree,
+  the boss ledger, the evolution stage and, since D17, the passage past beaten bosses. Grants
   `floor(0.125 x sqrt(lifetime_catnip_ever)) - stardust_granted_ever`.
 - **`reawaken_multiplier = (1 + stardust_granted_ever / 2.5) ^ 0.5`**: soft-capped, keyed to Stardust **EVER
   granted**, never the balance (spending must never lower it). Not the old `k ^ points`. **Since D17 (E3) it multiplies
-  Catnip from kills too**, to `reawaken_catnip_exponent` (0.5): x1.37 a Reawaken against damage's x1.87, first in
+  Catnip from kills too**, to `reawaken_catnip_exponent` (**0.7 since D34**, 2026-11-27: 0.5 before; waves' x1.28 pay a
+  wave went, and at 0.5 the game ran 380 min with 56 % of play waiting): x1.55 a Reawaken against damage's x1.87, first in
   `add_currency`'s product. The Reawaken tab shows both, now and after. The exponent stays below 1 (validator
   `reawaken.catnip_exponent`): at 1 Catnip feeds the Stardust grant, which feeds the multiplier (runs of 1-9 minutes).
 - The first Reawaken is gated (`reawaken_min_stardust` 10); after that whenever the player likes; the game SUGGESTS
@@ -275,8 +312,10 @@ Fifteen lines, **not uniform** (`UPGRADE_PATHS`):
   (not stacking). Merged nodes carry both brackets (`claws`: additive in `level_effects`, multiplicative in
   `extra_effects.mult`; `fortune`: yield + Golden odds; `legacy`: the run accelerators).
 - Limbs: **Claws** (paw damage both brackets; Pounce, Auto-Pounce, Overkill, jobs), **Instinct** (kitten damage,
-  Vitality, Reputation, the three compounding nodes), **Aura** (the aura, power, reach), **Fortune** (yield, Golden,
-  Legacy, automation: Auto-Travel, Auto-Bait, Auto-Card), **Unicorn** (the mount 2,500 Stardust with a ceremony and a
+  Extra Kittens (was Vitality: D-l, its icon a kitten with a Stardust plus since D35), Reputation, the three compounding
+  nodes), **Aura** (the aura, power, reach), **Fortune** (yield, Golden,
+  Legacy, automation: Auto-Travel; Auto-Bait, Audit, Deep Pockets and Auto-Card are retired and refunded, D29 and D33
+  E2), **Unicorn** (the mount 2,500 Stardust with a ceremony and a
   rainbow pulse and, since D17 EU, x1.5 paw and aura damage in the multiplicative bracket; Rainbow Poop 600; Rainbow
   Gut; the Prism chain), **Snare** (slows: Deadweight, Funnel, Play With
   Food, Swarm).
@@ -334,7 +373,7 @@ The rules (`achievement_manager.gd`, ported as `PcAchievements`):
 ## 12. The ending
 
 The Litter King dies in the Litterbox Dimension, stage 7 is granted, the **victory screen** shows the first-clear time
-(`final_boss_seconds` records only the first; a rematch is not a faster run). A cleared boss can be re-baited.
+(`final_boss_seconds` records only the first; a rematch is not a faster run). Since D33 a beaten boss cannot be summoned again (no rematch).
 
 ## 13. Presentation and UX rules
 
@@ -354,12 +393,13 @@ The Litter King dies in the Litterbox Dimension, stage 7 is granted, the **victo
   game the pointer is the generated paw (open; closed with claws while the button is held). The cat never leaves the
   playfield: with the pointer over the dock it waits at the dock's edge, and when the pointer leaves the window (alt-tab)
   it stays where the pointer left the field, still hitting (playtest 2026-11-26, note 35; `APawRealmView::PointerStep`).
-- **Tutorial**: a paw and one line. Eleven cues in order `card, tree, boss, reawaken, bait, travel, kitten, buy,
-  claim, pounce, hover`; one cue at a time; the game's paw tapping one control and one short verb-first line. Never
-  pauses, never takes a click or focus. A step is DONE when the game state says the lesson was learned (old saves and
-  fast players skip ahead). Progress in the save (`tutorial_done`). Switch: Settings > Controls > Tutorial tips. Off
-  in the soak, trailer and store shots. The lines are a draft awaiting the designer; ported, they follow the plain-text
-  rule (D15: plain, informative, one word per idea, `tools/text_audit.py`).
+- **Tutorial** (P4.4, built 2026-11-27; playtest note 7; PawCore `PcTutorial`, `UPawTutorialOverlay`): a paw and one
+  line. Eleven cues in order `card, tree, boss, reawaken, summon, travel, kitten, buy, claim, pounce, hover`; one cue at
+  a time, shown once its condition held 1.5 s, 4 s quiet after one ends (not before the card hand or the tree), given
+  up after 45 s (the boss 7 s); the game's paw tapping one control and one short line (TUTORIAL_*, approved
+  2026-11-27). Never pauses, never takes a click or focus. A step is DONE when the game state says the lesson was
+  learned (old saves and fast players skip ahead). Progress in the save (`tutorial_done`). Switch: Settings > Controls >
+  Tutorial tips. Off with `-NoTutorial` (the soak, bench, tours, store shots and clips, the pad playthrough).
 - **Paper look** (Godot's; the Unreal build has its own look since 2026-11-07, D14: plum panels, bone text, M PLUS Rounded 1c; the button and focus rules below still hold): Stacklands colours; panels cream `#FFF9E3`, 3 px `#1A1A1A` frame, ink text, 6-8 px radius. **An
   enabled button is the brightest thing in its panel**; disabled dims. All four button states share one silhouette.
   Focus draws a ring, not a plate. Dimming text on paper is a colour change, never a multiply (it makes ink blacker).
@@ -392,5 +432,5 @@ The Litter King dies in the Litterbox Dimension, stage 7 is granted, the **victo
 13. A save format change is a version bump with a migration test (doc 08).
 14. A rule that changes what the player can reach is taught to pawsim in the same commit.
 15. Every player-facing string is FText; every control prompt is an action token, never "press E".
-16. A Reawaken resets the run, never progress: a beaten boss stays beaten, Bait earned stays earned (D17).
+16. A Reawaken resets the run, never progress: a beaten boss stays beaten (D17; since D33 there is no Bait to keep).
 17. The Reawaken's Catnip exponent stays below 1 (D17 E3).

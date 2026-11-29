@@ -334,6 +334,62 @@ def write_icons(ui_dir) -> None:
     for stem, fn in SC.UPGRADE_ICONS.items():   # new files: the grammar drew no upgrade icons
         (ui / (stem + ".svg")).write_text(icon_svg(fn), encoding="utf-8", newline="\n")
     print("  sticker_art: %d icons from the UI concept's kit (Sticker Box)" % (len(SC.ICONS) + len(SC.UPGRADE_ICONS)))
+    skills, badges = write_skills_and_badges(ui)
+    print("  sticker_art: %d skill pictures, %d achievement badges (S6)" % (skills, badges))
+
+
+def badge_tiers() -> dict:
+    """achievement id -> (family, tier): sweet_ui's rule (the rim is the rank within the family, in thirds)."""
+    import sweet_ui
+    ranked = {}
+    for aid in sweet_ui.ACHIEVEMENT_IDS:
+        fam, val = sweet_ui._family(aid)
+        ranked.setdefault(fam, []).append((val, aid))
+    out = {}
+    for fam, items in ranked.items():
+        items.sort()
+        for i, (_val, aid) in enumerate(items):
+            out[aid] = (fam, min(2, int(i * 3 / max(len(items), 1))))
+    return out
+
+
+def _icon_files() -> dict:
+    """skill id -> the stem of its picture's file (Data/SkillBranchData.csv icon_path)."""
+    import csv
+    data = pathlib.Path(__file__).resolve().parent.parent.parent / "Data" / "SkillBranchData.csv"
+    with open(data, encoding="utf-8", newline="") as f:
+        return {r["id"]: pathlib.Path(r["icon_path"]).stem for r in csv.DictReader(f)}
+
+
+ICON_FILE_OF = _icon_files()
+
+
+def write_skills_and_badges(ui) -> tuple:
+    """S6 (approved 2026-11-28): the skill pictures over the grammar's skills/skill_<id>, and each achievement's badge over
+    the grammar's ui/achievement_<id> (a family with no badge drawn keeps the grammar's: br_ferocity and br_mystique, not in
+    the game's data; Big Family's is kitten_plus_icon.py's, written after this)."""
+    skills_dir = ui.parent / "skills"
+    for key, fn in SC.SKILL_ICONS.items():
+        # The recording names a picture by its skill's id; the game's file is the skill's icon_path (Data/
+        # SkillBranchData.csv): unlock_overkill draws skill_overkill, overkill skill_overkill_splash, ...
+        skill = key[len("skill_"):]
+        if skill not in ICON_FILE_OF:
+            sys.exit("sticker_art: the skill %s is not in Data/SkillBranchData.csv" % skill)
+        target = skills_dir / (ICON_FILE_OF[skill] + ".svg")
+        if not target.exists():
+            sys.exit("sticker_art: the grammar wrote no %s to draw over" % target)
+        target.write_text(icon_svg(fn), encoding="utf-8", newline="\n")
+    badges = 0
+    for aid, key in badge_tiers().items():
+        fn = SC.BADGES.get(key)
+        target = ui / ("achievement_%s.svg" % aid)
+        if fn is None:
+            continue
+        if not target.exists():
+            sys.exit("sticker_art: the grammar wrote no %s to draw over" % target)
+        target.write_text(icon_svg(fn), encoding="utf-8", newline="\n")
+        badges += 1
+    return len(SC.SKILL_ICONS), badges
 
 
 def build(out_dir) -> list:

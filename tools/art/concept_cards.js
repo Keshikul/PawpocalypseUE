@@ -1,6 +1,10 @@
 /* The card pictures (DRAFTS, 2026-11-19; the designer: "3 yes", draft the card, skill and achievement pictures): one per
    card, in the UI concept's kit grammar (its P, C, E, R, T, G and IC shapes, the Bestiary's colours), so an approved one
-   is recorded into the game unchanged (tools/art/sticker_record.js). Each draws in the kit's ±20 box. */
+   is recorded into the game unchanged (tools/art/sticker_record.js). Each draws in the kit's ±20 box.
+   2026-11-28 (the designer approved the four questions of the Compass review): Catnip is the HUD's leaf, never a gold
+   coin (Bounty, Compound Interest, Hoarder redrawn); the aura is the approved Aura Radius icon's gold ring (L.c.halo),
+   never a blue one (Close Quarters, Ember Trail, Rigor, Thunderclap); damage, where a card shows it, is the red
+   scratches (concept_skills.js SK.claws). The cards themselves still wait for the designer's word. */
 const KC={
   coin:(x,y,r)=>C(x,y,r,L.c.gold)+C(x,y,r*0.6,L.c.goldBelly,{noLine:true}),
   flame:(x,y,s)=>P(`M${x} ${y-14*s} C ${x+10*s} ${y-4*s}, ${x+9*s} ${y+8*s}, ${x} ${y+8*s} C ${x-9*s} ${y+8*s}, ${x-10*s} ${y-4*s}, ${x} ${y-14*s} Z`,L.c.rainbow[1])
@@ -24,10 +28,10 @@ const CARD={
   feral_focus:()=>KC.crater(10)+KC.flame(0,0,1.05)+P(star4(-14,-12,4),L.c.rainbow[0],{lw:1.6}),
   scorched_landing:()=>KC.crater(11)+G(0,-4,.6,0,()=>IC.paw())+KC.flame(-13,4,.5)+KC.flame(13,4,.5),
   // FORTUNE
-  bounty:()=>KC.coin(0,2,17)+G(0,3,.5,0,()=>IC.mouse())+P(star4(14,-14,5),U.white,{lw:1.6}),
-  compound_interest:()=>E(-4,12,12,4.5,L.c.gold)+E(-4,6,12,4.5,L.c.gold)+E(-4,0,12,4.5,L.c.gold)+E(-4,0,7,2.4,L.c.goldBelly,{noLine:true})
+  bounty:()=>G(-4,5,.78,0,()=>IC.mouse())+G(10,-7,.62,-25,()=>IC.leaf())+P(star4(-13,-13,5),U.white,{lw:1.6}),
+  compound_interest:()=>G(-12,10,.46,-30,()=>IC.leaf())+G(-6,3,.6,-10,()=>IC.leaf())+G(-1,-6,.74,10,()=>IC.leaf())
     +T('M13 8 L13 -14',3,L.c.rainbow[3])+P('M7 -10 L13 -18 L19 -10 Z',L.c.rainbow[3]),
-  hoarder:()=>R(-16,-2,32,18,3,L.c.grip)+P('M-16 -2 C -16 -14, 16 -14, 16 -2 Z',mix(L.c.grip,'#FFFFFF',.15))+R(-3,-4,6,8,1.5,L.c.gold)+KC.coin(-9,-13,4.5)+KC.coin(2,-15,4.5)+KC.coin(11,-12,4),
+  hoarder:()=>G(-8,-12,.36,-35,()=>IC.leaf())+G(2,-15,.38,5,()=>IC.leaf())+G(11,-11,.34,40,()=>IC.leaf())+R(-16,-2,32,18,3,L.c.grip)+P('M-16 -2 C -16 -14, 16 -14, 16 -2 Z',mix(L.c.grip,'#FFFFFF',.15))+R(-3,-4,6,8,1.5,L.c.gold),
   scavenger:()=>P('M-13 -6 C -16 4, -14 16, 0 16 C 14 16, 16 4, 13 -6 C 8 -9, -8 -9, -13 -6 Z',L.c.clump)+T('M-8 -9 C -4 -14, 4 -14, 8 -9',2.4,L.c.grip)+G(0,4,.42,0,()=>IC.leaf()),
   // SWARM
   catnip_bomb:()=>KC.bomb(-2,4,13)+G(-3,5,.4,0,()=>IC.leaf()),
@@ -36,10 +40,10 @@ const CARD={
   notoriety:()=>G(-4,4,.85,0,()=>IC.mouse())+P(starN(8,9,5,12,-10),L.c.plusRed)+T('M12 -14 L12 -10',2.4,U.white,{noLine:true})+C(12,-6.5,1.3,U.white,{noLine:true}),
   stampede:()=>KC.bomb(4,4,11)+T('M-19 -4 L-9 -4',2.6,'INK')+T('M-21 3 L-11 3',2.6,'INK')+T('M-18 10 L-8 10',2.6,'INK'),
   // AURA
-  close_quarters:()=>RING(0,0,13,13,3.5,L.c.rainbow[4])+P(starN(8,10,5),L.c.rainbow[0])+T('M-19 0 L-15 0',2.4,'INK')+T('M19 0 L15 0',2.4,'INK')+T('M0 -19 L0 -15',2.4,'INK')+T('M0 19 L0 15',2.4,'INK'),
-  ember_trail:()=>RING(10,8,9,9,3,L.c.rainbow[4])+KC.flame(-4,2,.55)+KC.flame(-12,-6,.42)+KC.flame(-18,-14,.3),
-  rigor:()=>RING(0,4,19,9,2.6,L.c.rainbow[4])+KC.snail(0,0,1.05),
-  thunderclap:()=>RING(0,0,17,17,3.5,L.c.rainbow[4])+G(0,0,.8,0,()=>IC.bolt()),
+  close_quarters:()=>RING(0,0,13,13,3.5,L.c.halo)+P(starN(8,10,5),L.c.rainbow[0])+T('M-19 0 L-15 0',2.4,'INK')+T('M19 0 L15 0',2.4,'INK')+T('M0 -19 L0 -15',2.4,'INK')+T('M0 19 L0 15',2.4,'INK'),
+  ember_trail:()=>RING(10,8,9,9,3,L.c.halo)+KC.flame(-4,2,.55)+KC.flame(-12,-6,.42)+KC.flame(-18,-14,.3),
+  rigor:()=>RING(0,4,19,9,2.6,L.c.halo)+KC.snail(0,0,1.05),
+  thunderclap:()=>RING(0,0,17,17,3.5,L.c.halo)+G(0,0,.8,0,()=>IC.bolt()),
   // DECK
   dilated:()=>KC.card(-9,4,-14,L.c.rainbow[4])+KC.card(9,4,14,L.c.rainbow[3])+E(0,-4,14,8.5,U.white)+C(0,-4,5.5,L.c.rainbow[4])+C(0,-4,2.6,'INK',{noLine:true}),
   fixation:()=>KC.card(-6,2,-10,U.paper)+KC.card(6,0,8,U.paper)+KC.reroll(6,1,7),
@@ -59,8 +63,8 @@ const CARD={
   slow_burn:()=>KC.flame(-9,-2,.95)+KC.snail(5,8,.62),
 };
 const CARD_WHY={bloodlust:'the Pounce clock and a drop: kills take time off it',chain_pounce:'paw prints hopping from one enemy to the next',
-  feral_focus:'a burning crater',scorched_landing:'the paw landing in a burning crater',bounty:'a coin with a signature enemy on it',
-  compound_interest:'coins stacking up, rising',hoarder:'a chest of coins',scavenger:'a sack of Catnip picked up after the wanderers',
+  feral_focus:'a burning crater',scorched_landing:'the paw landing in a burning crater',bounty:'a signature enemy worth Catnip',
+  compound_interest:'Catnip leaves stacking up, rising',hoarder:'a chest of Catnip',scavenger:'a sack of Catnip picked up after the wanderers',
   catnip_bomb:'a bomb with a Catnip leaf',gold_rush:'a golden enemy, sparkling',notoriety:'an enemy with a star: signature enemies turn up more',
   stampede:'a bomb on the run',close_quarters:'the aura pulled in tight, bursting',ember_trail:'the aura with a burning trail',
   rigor:'a snail in the aura\'s ring: enemies crawl',thunderclap:'the aura with a bolt',dilated:'an eye over the cards: see more',

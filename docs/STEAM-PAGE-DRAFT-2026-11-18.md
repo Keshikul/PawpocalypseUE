@@ -28,10 +28,16 @@ Cookie Clicker, Gnorp Apologue, Vampire Survivors and more). What the warm pages
 Length: the short description 260 characters (version 3: 242; the translations need 280 or less); About 239 words (version
 3: 232).
 
-**Waits for the playtest's changes**: "summon 5 bosses" and "It leaves, and you can call it back later" are D-c (no Bait;
-E2 not built yet); "83 skills" is the tree after D-c / D-e remove Auto-Bait, Auto-Card, Audit and Deep Pockets (87
-today). Publish it with those changes, not before. **Translations**: per D28 the 20 store translations are not redone now;
-Steam keeps showing each language's version 3 text until the retranslation near release.
+**ON STEAMWORKS since 2026-11-27 (saved, not published; HANDOFF-LOG (161))**: English and the 20 translations, by the
+Localization tab's upload (`build/steam/localization/storepage_localization.json`, itemid 1472073). Before that Steam had
+**no** store text in any language (every About and short description empty: the note here that "Steam keeps showing each
+language's version 3 text" was wrong). **The boss lines are true of today's game**: since D33 E2 (2026-11-27) a boss is
+summoned free, leaves when the time runs out and can be called back at once, which is what the page says ("Not strong
+enough yet? It leaves, and you can call it back later"); the page never named Bait. Nothing on it speaks of waves (D34) or
+of a card's last level (D33 E4), so the uploaded text stands (checked 2026-11-27, HANDOFF-LOG (165)). **No skill count** (designer,
+2026-11-27: "Don't give skill numbers. We might add more before release and i don't want to update steam page every
+time"): it said "83 skills"; the sentence and the bullet now name the tree without a number, in every language.
+**Translations**: per D28 the store translations are not redone now (open item 1: a native speaker's read).
 
 ### Short description
 
@@ -67,15 +73,15 @@ Trade your Catnip and upgrades for Stardust, which increases damage and Catnip p
 
 `[clip: tree]`
 **Grow the skill tree.**
-83 skills that never reset, and 9 jobs to unlock. Take one job into each run: each changes how your cat fights.
+Skills that never reset, and 9 jobs to unlock. Take one job into each run: each changes how your cat fights.
 
 **Features**
 - 12 realms, from the Backyard to the Litterbox Dimension
 - 39 kinds of enemy and 5 bosses
 - 15 upgrades, 28 cards and 9 jobs
-- 83 skills in a tree that never resets
+- A skill tree that never resets
 - 7 stages for your cat, from Tiny Kitten to The Last Unicorn
-- 39 achievements
+- Steam achievements
 - Keyboard and mouse or a controller, every control remappable
 
 Also: one of the skills is called Rainbow Poop. It hurts.
@@ -203,27 +209,49 @@ search for that look.
 
 ## Languages
 
-The store must list only what ships ("the store and the build must agree", launch plan K). The port has all 20
-translations of Godot's lines, but **the 280 lines changed for the port are untranslated until phase 7**.
-- **Recommended:** list English only until phase 7.
-- Then list each language once it is reviewed (launch plan decision 6).
+The store must list only what ships ("the store and the build must agree", launch plan K). **On Steamworks since
+2026-11-27 (saved, not published):** Interface for the game's 23 languages (`PcLocales.cpp`, every one in the package
+since phase 7), no Full Audio or Subtitles (no spoken dialogue). Eight languages the game does not have (Arabic,
+Bulgarian, Finnish, Greek, Indonesian, Malay, Norwegian, Romanian) had been ticked there; they were unticked (HANDOFF-LOG
+(162)). The store text has all 23 (Dutch and Danish added 2026-11-27, HANDOFF-LOG (163)). Until the retranslation
+(D28), new or changed game lines show in English in every language (the designer's "Offer them, gaps in English").
+Before release: the phase-7 plan to list English only until review was overtaken by phase 7 itself (all 22 translations
+shipped); whether to keep all 23 listed while the AI translations have had no native read is launch plan decision 6.
 
-## Store localization (the page in 20 languages): drafted 2026-11-18
+## Store localization (the page in 22 languages): drafted 2026-11-18
 
 **Version 4, 2026-11-26** (the designer: "Good text. Create the translations and upload file for steam"; the store page is
 the exception to D28's freeze, which covers the game's own text). The 13 changed fields of each language were translated
 again (260 fields; the unchanged headings and features kept), by four parallel passes against
 `build/steam/localization/v4/BRIEF.md`; `v4_check.py --merge` merged and stamped them, and `make_store_localization.py`
-wrote the pack: **`build/steam/localization/storepage_localization.json`** (itemid 5720010, 21 languages) and
+wrote the pack: **`build/steam/localization/storepage_localization.json`** (itemid 1472073, the store item: 5720010
+until 2026-11-27, the App ID, which KB Steam/03 says is wrong; 23 languages since (163)) and
 `readable/<lang>.txt`. Every check passes (numbers, the game's terms, Catnip and Stardust, short descriptions 108 to 277
 characters) and its self-test catches each of 9 plants. The two puns per language: "a catch" as the local idiom where one
 exists (Haken, hic, háček, haczyk, hake, подвох, bökkenő, letra chiquita, 猫腻 / 暗藏陷阱, 裏/表 on a card), else plainly;
 "nine lives" as each culture says it (seven in German, Italian, Spanish and Portuguese; nine elsewhere), as a word. Rainbow
-Poop is each language's own name from ST_Tree. **Before upload**: the pack's About is text only. If the English About on
-Steam already holds the GIFs, upload by the safe route (KB Steam/05): download the Localization JSON from Steamworks, swap
-each text run, keep the image tags. And publish it with the bosses' Summon (E2) and the 83-skill tree, not before.
+Poop is each language's own name from ST_Tree. **Uploaded 2026-11-27** (saved in Steamworks, not published): the English
+About on Steam was empty, so the plain upload was safe. The pack's About is text only: once the GIFs go into the English
+About, any later upload takes the safe route (KB Steam/05): download the Localization JSON from Steamworks, swap each text
+run, keep the image tags.
 
-`build/steam/localization/` holds the short description and the About section in the game's 20 languages, in the shape
+**Dutch and Danish, 2026-11-27** (the designer: "Also add danish and dutch and reupload the json file with the new
+translations and tick them on the page"; HANDOFF-LOG (163)): written whole from version 4 (24 fields each), in the
+game's own Dutch and Danish words. Godot never had these two, so the glossary takes them from the game's translation
+files (`build/steam/research/glossary_nl_da.py`, which refuses a term the game does not use). The cat's stage names
+appear in no game line, so they were chosen there, in the game's sentence-case style: nl Piepklein katje, Gepantserde
+kater, Cyberkat, De laatste eenhoorn; da Bitte lille killing, Pansret hankat, Cyberkat, Den sidste enhjørning. The
+puns: "a catch" is nl "een addertje onder het gras", da "en hage"; "nine lives" is nine in both (negen, ni).
+"Bat them": nl "Mep ze", da "Dask til dem". Short descriptions 276 (nl) and 275 (da) characters. The pack
+(23 languages) passes every check; planted faults in nl and da (the Reawaken heading, a stage name, Stardust, a number,
+the length) are each caught. Uploaded the same day: all 46 fields read back from Steamworks equal the file (the
+English About had no image tags, so the plain upload was still safe).
+
+**No achievement count, 2026-11-27** (HANDOFF-LOG (164); the designer, asked after D32 made 39 achievements 35: "Drop
+the number"): the feature "39 achievements" is "Steam achievements" in all 23 languages (each language's own word for
+achievements, as its game tab says), stamped and re-uploaded; every field read back equal.
+
+`build/steam/localization/` holds the short description and the About section in the game's 22 languages, in the shape
 Steamworks' Localization tab uploads (`storepage_localization.json`, one entry per language API name), and one readable
 file per language for review.
 - **Each uses the game's own words** for its terms (Catnip, Stardust, Reawaken, the stages, the realms), taken from the
@@ -240,13 +268,25 @@ file per language for review.
   > AI tools helped make the look, its concept art and the translations.
   > The design and every final decision are the developer's.
 - **The store art and logo are AI-generated (2026-11-25, above)**: the disclosure the designer writes should say so (the draft above predates them).
+  **2026-11-27**: the set on Steam is the game-art one (`store_art_game.py`: the game's own drawings, no AI art), so the
+  AI key art is not on the page; the game's and the store page's translations are AI-made, so the survey's answer is Yes.
 - Open: the music (launch plan decision 4).
+- **The survey in Steamworks (2026-11-27, a draft, not published)**: Mature Content none; General Topics: Crude Humor,
+  "Adult humor - Comedic references to bodily functions, death, killing..." (Rainbow Poop; the cat's list of enemies);
+  Violence: Cartoon / Fantasy violence, Fights without gore or blood / display of weapons (the minigun, bombs), Killing;
+  Drugs none (Catnip is the cat herb, the currency); Nudity none. **Left for the designer**: the Generative AI section
+  (its text is the designer's to write) and Publish Ratings.
 
 ## System requirements (to measure, not to guess)
 
 Not written tonight: they come from the packaged build's frame gate (`tools/packaged_bench.py`) on the low-end machine,
 and packaging is the designer's call. Placeholders for the form: Windows 10 64-bit, DirectX 12, 4 GB RAM, 1 GB disk.
 Confirm each with a measured build before the page goes public.
+
+**Entered in Steamworks 2026-11-27 (minimum, Windows; saved, not published)**: OS "Windows 10 64-bit"; Memory 4 GB;
+Graphics "DirectX 12 graphics card with Shader Model 6" (a fact, not a guess: `Config/DefaultEngine.ini` targets D3D12
+with SM6 only, SM5 removed); DirectX 12; Disk 1 GB (the 0.1.3 package is 262.5 MB). **Processor left blank** (never
+measured). Memory and the processor still wait for a measured low-end run.
 
 ## Where each number comes from
 
@@ -263,7 +303,7 @@ Confirm each with a measured build before the page goes public.
 | geese, crocodiles, ghosts (v2) | `Data/EnemyData.csv`: `enemy_park_goose`, `enemy_sewer_crocodile`, `enemy_portal_ghost`; 36 more = the other 36 of the 39 drawings |
 | Stardust increases damage and Catnip (v3) | damage: `PcCombat.cpp` (`ReawakenMultiplier`, Godot's `combat_resolver.gd`); Catnip: D17 E3, `PcEconomy.cpp` `ReawakenCatnipMultiplier` (the damage multiplier to the 0.5, x1.37 a Reawaken) |
 | 9 jobs unlocked in the tree, one per run (v2) | `Data/SkillBranchData.csv`: 9 GRANTS_JOB nodes plus Unemployed; Godot `lock_run_job`, "offered once per run" |
-| 39 achievements | `Data/AchievementData.csv`, 39 rows |
+| Steam achievements (no count since 2026-11-27: the designer, "Drop the number", D32 made 39 into 35) | `Data/AchievementData.csv`, 35 rows |
 | remappable controls, a controller | doc 05; `Data/InputMap.csv` (every action has a keyboard/mouse and a pad binding) |
 
 ## Open, for the designer

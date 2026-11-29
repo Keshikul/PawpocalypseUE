@@ -4,11 +4,14 @@
 #include "PcCards.h"
 #include "PcCsv.h"
 #include "PcData.h"
+#include "PcValidate.h"
+#include "PcRecordedData.h"
 
 #include <algorithm>
 #include <cstdlib>
 #include <map>
 #include <sstream>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -90,7 +93,7 @@ namespace
 		CardsResult R;
 		std::string Text;
 		REQUIRE_MESSAGE(Pc::ReadTextFile(Path, Text), "missing " << Path);
-		const Pc::PcGameData& D = Game();
+		const Pc::PcGameData& D = PcTest::RecordedData(); // D33: the numbers the rows were recorded on (PcRecordedData.h)
 		std::istringstream In(Text);
 		std::string Line;
 		std::vector<std::string> Header;
@@ -231,6 +234,92 @@ TEST_CASE("Cards: each requirement is met by its own unlock and no other")
 			CHECK_MESSAGE(Pc::CardRequirementMet(D, P, R) == bExpected, "owning " << C.Owned << ": requirement " << I);
 		}
 	}
+}
+
+TEST_CASE("D33 E4: no last level: a take past the table adds its step again, held at the card's limit")
+{
+	// Playtest 2026-11-26, note 19 ("a player should be able to take as many cards of the same type as they want"); D-d.
+	const Pc::PcGameData& D = Game();
+	auto Card = [&D](const char* Id) -> const Pc::PcCard&
+	{
+		const auto It = std::find_if(D.Cards.begin(), D.Cards.end(), [Id](const Pc::PcCard& C) { return C.Id == Id; });
+		REQUIRE(It != D.Cards.end());
+		return *It;
+	};
+	for (const Pc::PcCard& C : D.Cards)
+	{
+		CAPTURE(C.Id);
+		CHECK(C.HasNoLastLevel());
+		CHECK(Pc::CardMaxLevel(C) == 0);
+	}
+	CHECK(Pc::CardValueAt(Card("hot_borders"), 4) == doctest::Approx(0.32));
+	CHECK(Pc::CardValueAt(Card("hot_borders"), 10) == doctest::Approx(0.24 + 7 * 0.08));
+	CHECK(Pc::CardValueAt(Card("catnip_bomb"), 5) == doctest::Approx(10.0));
+	CHECK(Pc::CardValueAt(Card("catnip_bomb"), 6) == doctest::Approx(5.0));
+	CHECK(Pc::CardValueAt(Card("catnip_bomb"), 9) == doctest::Approx(5.0)); // the floor
+	CHECK(Pc::CardValueAt(Card("compound_interest"), 9) == doctest::Approx(0.5)); // the ceiling: no runaway
+	CHECK(Pc::CardValueAt(Card("gilded_kitten"), 5) == doctest::Approx(48.0)); // additive past x32
+	CHECK(Pc::CardCostAt(Card("slow_burn"), 3) == doctest::Approx(0.5));
+	CHECK(Pc::CardCostAt(Card("slow_burn"), 8) == doctest::Approx(0.3)); // spawns never under x0.3
+	CHECK(Pc::CardCostAt(Card("stampede"), 9) == doctest::Approx(3.0));
+	// Every card, far past its table: never worse than the level before (the value and the cost both).
+	for (const Pc::PcCard& C : D.Cards)
+	{
+		CAPTURE(C.Id);
+		const bool bDown = C.LevelStep < 0.0;
+		for (int64_t L = static_cast<int64_t>(C.LevelValues.size()); L < 40; ++L)
+		{
+			const double A = Pc::CardValueAt(C, L), B = Pc::CardValueAt(C, L + 1);
+			CHECK((bDown ? B <= A : B >= A));
+		}
+	}
+	// Still dealt at level 50; Dilated, at its limit (5 cards a hand), is not.
+	Pc::PcProgress P;
+	P.BranchLevels["unlock_aura"] = 1;
+	P.CardLevels["hot_borders"] = 50;
+	CHECK(Pc::IsCardEligible(D, P, Card("hot_borders")));
+	P.CardLevels["dilated"] = 2;
+	CHECK(Pc::IsCardMaxed(Card("dilated"), 2));
+	CHECK_FALSE(Pc::IsCardEligible(D, P, Card("dilated")));
+	P.CardLevels["dilated"] = 1;
+	CHECK(Pc::IsCardEligible(D, P, Card("dilated")));
+	// The first try's rule (a card without level_step): the table's last level is the last.
+	Pc::PcCard Old = Card("hot_borders");
+	Old.LevelStep = std::numeric_limits<double>::quiet_NaN();
+	CHECK(Pc::CardMaxLevel(Old) == 3);
+	CHECK(Pc::CardValueAt(Old, 4) == 0.0);
+	CHECK(Pc::IsCardMaxed(Old, 3));
+	// The validator refuses a step that would make a take worse (card.monotone).
+	auto Fails = [](const Pc::PcGameData& Data)
+	{
+		for (const std::string& F : Pc::ValidateGameData(Data))
+		{
+			if (F.rfind("[card.monotone]", 0) == 0)
+			{
+				return true;
+			}
+		}
+		return false;
+	};
+	CHECK_FALSE(Fails(D));
+	Pc::PcGameData Bad = D;
+	for (Pc::PcCard& C : Bad.Cards)
+	{
+		if (C.Id == "hot_borders")
+		{
+			C.LevelStep = -0.08;
+		}
+	}
+	CHECK(Fails(Bad));
+	Pc::PcGameData BadLimit = D;
+	for (Pc::PcCard& C : BadLimit.Cards)
+	{
+		if (C.Id == "catnip_bomb")
+		{
+			C.LevelLimit = 20.0; // a floor above the last value (15)
+		}
+	}
+	CHECK(Fails(BadLimit));
 }
 
 TEST_CASE("Card rules from the Godot comments")

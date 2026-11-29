@@ -72,6 +72,9 @@ EXES = {"Development": "Pawpocalypse/Binaries/Win64/Pawpocalypse.exe",
 PDBS = {"Development": "Pawpocalypse.pdb", "Shipping": "Pawpocalypse-Win64-Shipping.pdb",
         "Steam": "PawpocalypseSteam-Win64-Shipping.pdb"}
 STEAM_TARGET = "PawpocalypseSteam"
+# Two Game targets: UAT refuses to pick one ("multiple Game targets ... but no DefaultGameTarget", 2026-11-27), so the
+# plain package names its own too.
+GAME_TARGET = "Pawpocalypse"
 STEAM_API = "Engine/Binaries/ThirdParty/Steamworks/*/Win64/steam_api64.dll"
 MAPS = {"Pawpocalypse/Content/Pawpocalypse/Maps/L_Title.umap", "Pawpocalypse/Content/Pawpocalypse/Maps/L_Realm.umap"}
 TABLES = ("ST_UI.csv", "ST_Data.csv", "ST_Tree.csv")
@@ -501,7 +504,7 @@ def package(config, gates, bump):
     stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     log = os.path.join(ROOT, "build", "package_%s_%s.log" % (config, stamp))
     uat_config = "Shipping" if config == "Steam" else config
-    target = (" -target=%s" % STEAM_TARGET) if config == "Steam" else ""
+    target = " -target=%s" % (STEAM_TARGET if config == "Steam" else GAME_TARGET)
     cmd = ('"%s" BuildCookRun -project="%s" -noP4 -platform=Win64 -clientconfig=%s%s -build -cook -stage -pak -archive '
            '-archivedirectory="%s" -nodebuginfo -utf8output -unattended' % (UAT, UPROJECT, uat_config, target, archive))
     start = time.time()

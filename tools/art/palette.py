@@ -455,6 +455,10 @@ UI = {
     "tab_awards":      header("coral"),
     "boss_banner":     STICKER["danger"],
     "boss_banner_text": STICKER["white"],
+    # D35 (C5, playtest note 33): the Summon button's own plates, so it is not one more menu row: a warm tan until the
+    # player is strong enough, then the concept's salmon (the label and the meter line in ink on it; muted on the tan).
+    "summon":          "#F7E5CA",
+    "summon_ready":    "#FFD5C8",
     "field_label":     STICKER["rim"],            # the fill of a label over the live field (its outline is INK)
     "danger":          STICKER["danger"],
     "good":            STICKER["good"],
@@ -503,9 +507,11 @@ SKY = {
     # D18 (S4, 2026-11-19): the UI concept's scrTree (approved with the rest of Sticker Box): its night blue (U.sky), its
     # pale yellow dots, the locked node's slate and edge (literals in its treeNode code). The clouds stay, a breath lighter
     # than the blue. The plum sky's recipe below is what the designer asked for on 2026-09-14/15, before D18.
-    "base":       STICKER_CREATURES["uiSky"],
-    "cloud":      mix(STICKER_CREATURES["uiSky"], STICKER["card"], 0.04),
-    "cloud_warm": mix(STICKER_CREATURES["uiSky"], STICKER["card"], 0.05),
+    # D36 (2026-11-27, playtest note 21: "also make it darker. the background"): the dark ink-plum board of the approved
+    # concept C1 v4 (its board's middle stop, #140F1A, between #1C1624 and #0B080F), the clouds a breath lighter.
+    "base":       "#140F1A",
+    "cloud":      mix("#140F1A", STICKER["card"], 0.04),
+    "cloud_warm": mix("#140F1A", STICKER["card"], 0.05),
     "star":       "#FFF3A0",
     "plate":      "#4A5478",
     "plate_edge": "#7C86AA",
@@ -751,6 +757,9 @@ UI_PAIRS = [
     ("text_disabled", "button_disabled", MIN_TEXT_CONTRAST, "a locked row: dimmer than a live one, still read"),
     ("good", "panel", MIN_LARGE_CONTRAST, "a good status line"),
     ("boss_banner_text", "boss_banner", MIN_TEXT_CONTRAST, "the boss banner"),
+    ("text", "summon", MIN_TEXT_CONTRAST, "the Summon button's label"),
+    ("text", "summon_ready", MIN_TEXT_CONTRAST, "the Summon button's label, strong enough"),
+    ("text_muted", "summon", MIN_TEXT_CONTRAST, "the strength meter, not yet"),
     ("card_ink", "card_plate", MIN_TEXT_CONTRAST, "a card's ink text on its body"),
     ("selected_text", "selected", MIN_TEXT_CONTRAST, "a label on the selected plate"),
     ("focus", "panel", MIN_LARGE_CONTRAST, "the focus ring on a panel"),

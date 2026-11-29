@@ -6,7 +6,10 @@
    seen before its name is read; the rim is the tier, by rank within the family in thirds (bronze, silver, gold; a family
    of one is gold). The shape is the kit's: a scalloped sticker rosette (scallop), a paper centre, the family's symbol.
      an upgrade's award (up_*)       that upgrade's own icon in the dock (the concept's shop, or the approved one)
-     a skill branch's award (br_*)   that skill's picture on a hexagon, the skill tree's node
+     a skill branch's award (br_*)   that skill's picture on its node's shape in the Compass tree (2026-11-28: a
+                                     rounded square for a skill with levels, a circle for a one-time skill; until
+                                     then the old tree's hexagon). Big Family (br_vitality) is not drafted: it shows
+                                     Extra Kittens' approved picture (C6, D35)
      the rest                        kills: a defeated enemy; Catnip: a pile of leaves; Reawaken: its icon;
                                      the cat's stage: the cat and the arrow up; a boss: the skull with its crown
    Colours only from the kit (L.c, U) or mix() of them. */
@@ -24,7 +27,6 @@ const BADGE_SYMBOL={
   boss:()=>SK.skull(0,5,.95)+KC.crown(0,-12,.85),
   br_instinct:()=>SKILL.instinct(),
   br_unicorn:()=>SKILL.unlock_unicorn(),
-  br_vitality:()=>SKILL.vitality(),
   up_paw_damage:()=>IC.paw(),
   up_aura_radius:()=>APPROVED_ICONS.aura_radius(),
   up_currency_find:()=>IC.leaf(),
@@ -37,13 +39,15 @@ const BADGE_SYMBOL={
   up_spawn_rate:()=>IC.mouse(),
 };
 const BADGE_WHY={kills:'a defeated enemy',catnip:'a pile of Catnip',reawaken:'the Reawaken icon',stage:'the cat, one stage up',
-  boss:'the skull with its crown: a boss',br_instinct:'the Instinct node',br_unicorn:'the Unicorn node',br_vitality:'the Vitality node',
+  boss:'the skull with its crown: a boss',br_instinct:'the Instinct node',br_unicorn:'the Unicorn node',
   up_paw_damage:'the Paw Damage upgrade',up_aura_radius:'the Aura Radius upgrade',up_currency_find:'the Currency Find upgrade',
   up_kitten_count:'the Kitten Count upgrade',up_kitten_power:'the Kitten Power upgrade',up_kitten_speed:'the Kitten Speed upgrade',
   up_overkill:'the Overkill upgrade',up_pounce_power:'the Pounce Power upgrade',up_shield_pierce:'the Shield Pierce upgrade',
   up_spawn_rate:'the Spawn Rate upgrade'};
-// The plate the symbol sits on: a skill branch's award on the skill tree's hexagon, the rest on a round paper centre.
-const badgePlate=family=>family.startsWith('br_')
-  ? P('M0 -16 L13.86 -8 L13.86 8 L0 16 L-13.86 8 L-13.86 -8 Z',U.paper2)
+// The plate the symbol sits on: a skill branch's award on its node's shape in the Compass tree (the game's
+// UPawHexPlate::ShapePath: a square 0.94 of the box with corners 0.17 of it, or a circle), the rest on a round paper centre.
+const BADGE_NODE_SHAPE={br_instinct:'square',br_unicorn:'circle'};
+const badgePlate=family=>BADGE_NODE_SHAPE[family]==='square' ? R(-13.2,-13.2,26.4,26.4,4.8,U.paper2)
+  : BADGE_NODE_SHAPE[family]==='circle' ? C(0,0,14.5,U.paper2)
   : C(0,0,15,U.paper);
 const badge=(family,tier)=>()=>P(scallop(0,0,18,18,3.4),BADGE_TIER[tier])+badgePlate(family)+G(0,0,.68,0,BADGE_SYMBOL[family]);

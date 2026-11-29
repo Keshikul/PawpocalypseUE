@@ -8,3 +8,25 @@ ST_UI,AWARD_how_reawaken,Reawaken {n} times.,tr_n plural; the first one is AWARD
 ST_UI,AWARD_how_reawaken_one,Reawaken once.,Nine Lives
 ST_UI,AWARD_how_stage,Reach evolution stage {stage}.,the cat's stage goes up with each boss defeated
 ST_UI,AWARD_how_upgrade,Buy {upgrade} to level {level}.,a shop goal (Heavy Paws: Paw Damage to 20)
+ST_UI,TUTORIAL_hover,Move over enemies to attack them.,"note 7 (P4.4): the tutorial's first step; the paw points at the nearest enemy. At most 7 words, no ""!"""
+ST_UI,TUTORIAL_buy,Buy this to deal more damage.,the first upgrade (Paw Damage)
+ST_UI,TUTORIAL_kitten,Buy a kitten. It attacks for you.,the first kitten
+ST_UI,TUTORIAL_card,Pick a card. It lasts this run.,the first card hand
+ST_UI,TUTORIAL_travel,A new biome is open.,on the Realms tab
+ST_UI,TUTORIAL_travel_go,Travel there. Enemies give more Catnip.,the new biome's row
+ST_UI,TUTORIAL_summon,Summon the boss when you are strong.,"the Summon button (E2), beside its strength meter"
+ST_UI,TUTORIAL_boss,Defeat it before the time runs out.,the boss fight's clock
+ST_UI,TUTORIAL_claim,Claim your Stardust.,an achievement's reward
+ST_UI,TUTORIAL_reawaken,Reawaken: trade this run for Stardust.,the Reawaken button
+ST_UI,TUTORIAL_tree,Spend Stardust. Skills are permanent.,the tree's spend step
+ST_UI,TUTORIAL_pounce,{pounce} to Pounce.,{pounce} is the key or pad button
+ST_Tree,TREE_compound_blurb,"Every 300 kills, gain interest on your Catnip. +0.2% to +2% over 10 levels.","note 8 (D-f): the wave bar is gone, so no skill says ""wave"". The three wave skills count their own kills (300, the Backyard's wave today)"
+ST_Tree,FX_CATNIP_INTEREST,+{v}% of your Catnip every 300 kills,Compound Interest's effect line
+ST_Tree,TREE_fence_blurb,"Each kill increases Catnip per kill, up to 100. Starts over every 300 kills. +0.2% to +2% per kill.",Fence
+ST_Tree,FX_CATNIP_KILL_STACK,"+{v}% Catnip per kill, up to 100, reset every 300 kills",Fence's effect line
+ST_Tree,TREE_reputation_blurb,+0.5% to +5% damage per 300 kills in this biome. Resets when you travel.,Reputation
+ST_Tree,FX_REPUTATION_PER_WAVE,+{v}% damage per 300 kills here,Reputation's effect line (the key keeps its name)
+ST_UI,BOSS_elsewhere,The next boss is in {biome}.,"D33 E2: the Summon button in a biome with no boss (was ""Bait — the next boss is in {biome}""); APPROVED 2026-11-28 by the designer (""Yes continue""), in ST_UI.csv"
+ST_UI,REALMS_hint_summon,5 biomes have a boss. Summon it when you are strong. If the time runs out, it leaves.,"D33 E2: the Realms page's hint (was ""Buy its Bait to summon it ... the Bait is spent""); APPROVED 2026-11-28 by the designer (""Yes continue""), in ST_UI.csv"
+ST_UI,TREE_legend,{press} Hold to buy   {buy_amount} Next affordable   {zoom_out} {zoom_in} Zoom   {back} Close,"D39 (hold to buy, 2026-11-27): the legend along the tree's bottom says how to buy; only the first three words are new (today: ""{buy_amount} Next affordable   {zoom_out} {zoom_in} Zoom   {back} Close""). APPROVED 2026-11-28 and in ST_UI.csv (Data/TextOverrides.csv)"
+ST_UI,TREE_legend_browse,{zoom_out} {zoom_in} Zoom   {back} Close,"(169), 2026-11-28: the tree opened mid-run only looks (nothing is bought there), yet its legend says ""Hold to buy"" and ""Next affordable"" (it said the second before D39 too). A look-only legend for that case, words already approved; NOT YET APPROVED"

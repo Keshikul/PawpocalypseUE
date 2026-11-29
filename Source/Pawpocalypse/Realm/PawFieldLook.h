@@ -62,7 +62,8 @@ namespace PawLook
 	// A boss's drawn size over its SVG's own (every boss is 256 px art). D25 (designer, 2026-11-25: "make the bosses larger.
 	// They should be bigger than we are"): x0.9 (Godot's boss.tscn, 230 px) left the Park Tyrant no bigger than the 175 px cat;
 	// x1.4 (358 px) draws the smallest boss twice the cat's width. tools/pack_atlas.py reads this line (the cells' resolution).
-	constexpr double BossScale = 1.4;
+	// D35 (C5, designer 2026-11-27; playtest note 42: "the boss should be large"): 1.4 -> 1.8 (460 px drawn).
+	constexpr double BossScale = 1.8;
 	constexpr double TwitchInterval = 0.09;
 	constexpr double TwitchIdlePx = 2.0;
 	constexpr double TwitchAngryPx = 11.0;

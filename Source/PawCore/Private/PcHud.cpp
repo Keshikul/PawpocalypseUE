@@ -338,10 +338,12 @@ namespace Pc
 		const PcTier& Tier = D.Tiers[static_cast<size_t>(Index)];
 		// PASSAGE, not just the permanent stage (F22, designer 2026-11-03): a biome behind a boss not beaten THIS run is
 		// locked, as auto-travel and the zone bar have it.
-		const bool bPassage = IsPassageOpen(D, P, Tier.RequiredEvolutionStage);
+		// D43 (CR-18): a biome reached this run is open whatever its gates say now.
+		const bool bReached = IsBiomeReached(D, P, Tier);
+		const bool bPassage = bReached || IsPassageOpen(D, P, Tier.RequiredEvolutionStage);
 		Row.bNew = IsRealmNew(D, P, Index);
 		// The gate names what is missing: the Catnip (here), or the boss (the stage line above the list).
-		const double Owed = CatnipUntilUnlocked(P, Tier);
+		const double Owed = bReached ? 0.0 : CatnipUntilUnlocked(P, Tier);
 		if (Owed > 0.0 && bPassage)
 		{
 			Row.Kind = PcRealmRowKind::NeedsCatnip;

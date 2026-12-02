@@ -24,6 +24,8 @@ namespace Pc
 			L("boss_realms", &C::BossRealms),
 			I("auto_pick_free", &C::AutoPickFree),
 			I("kitten_speed_capped", &C::KittenSpeedCapped),
+			I("capped_lines_held", &C::CappedLinesHeld),
+			I("d43_rules", &C::D43Rules),
 			I("boss_summon_free", &C::BossSummonFree),
 			D("boss_hit_radius_px", &C::BossHitRadiusPx),
 			L("retired_branches", &C::RetiredBranches),

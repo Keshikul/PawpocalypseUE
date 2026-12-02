@@ -409,6 +409,46 @@ bool FPawSaveCrashTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPawSaveDeleteActiveTest, "Pawpocalypse.Save.DeleteActive",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPawSaveDeleteActiveTest::RunTest(const FString& Parameters)
+{
+	// Review CR-20 (2026-12-02): deleting the slot whose game is in memory used to leave that game there, and the exit's
+	// autosave wrote it back. Load, delete, quit: the slot stays empty.
+	FSaveWorld W;
+	if (!W.Open(*this))
+	{
+		W.Close();
+		return false;
+	}
+	W.Play();
+	W.Save->SaveGame(1);
+	W.Save->Flush();
+	TestTrue(TEXT("loaded"), W.Save->LoadGame(1) == EPawLoadOutcome::Loaded);
+	TestTrue(TEXT("the game in memory is worth saving"), Pc::HasProgressToSave(W.P()));
+	// Another slot's delete leaves the game in memory alone.
+	W.Save->SaveGame(2);
+	W.Save->Flush();
+	W.Save->LoadGame(1);
+	W.Save->DeleteSlot(2);
+	TestTrue(TEXT("deleting another slot keeps the game in memory"), Pc::HasProgressToSave(W.P()));
+	TestEqual(TEXT("and the active slot"), W.Save->GetActiveSlot(), 1);
+	// The active slot's delete takes the game in memory with it.
+	W.Save->DeleteSlot(1);
+	TestFalse(TEXT("the slot is gone"), W.Save->HasSlot(1));
+	TestFalse(TEXT("nothing left in memory to save"), Pc::HasProgressToSave(W.P()));
+	TestEqual(TEXT("no achievements carried over"), static_cast<int32>(W.P().AchievementsEarned.size()), 0);
+	TestFalse(TEXT("the slot's automation is off again"), W.Game->Slot().bAutoTravel);
+	// What Exit and the close button do.
+	W.Save->Autosave();
+	W.Save->Tick(0.016f);
+	W.Save->Flush();
+	TestFalse(TEXT("the exit's autosave does not bring the deleted game back"), W.Save->HasSlot(1));
+	W.Close();
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPawSaveMomentsTest, "Pawpocalypse.Save.Moments",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 

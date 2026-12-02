@@ -24,7 +24,8 @@ field, and `CaptureSave` / `ApplySave` are `save_game()` / `load_game()`, proven
 | The run's cards (F24, 2026-11-03) | `run_cards_saved`, `cards_owned` {card: level}, `cards_banished`, `catches_level`, `catches_points`, `rerolls`, `extra_choices`, `banishes`, `fixation_hands`, `hand` [ids], `promised` [ids], `prototype_card`, `cards_taken_this_run`: replaced whole on load (unknown ids dropped; the Prototype mark only on a card in the hand); a save without `run_cards_saved` leaves memory's; a restored hand is up again at once (the HUD opens the pick on any pending hand; Godot: `reoffer_after_load`) |
 | Where the run stands (F26-F29, 2026-11-04) | `deepest_biome_index` (the per-floor caps; clamped to the biomes), `pending_second_helping` (Second Helping's deferred Stardust), `kills_this_cycle` (Body Count), `kills_since_tithe` (Levy), `reawaken_in_progress` (a save made between a Reawaken and the run's arrival in its starting biome resumes at the spend step: the HUD opens it once nothing else is up, then the job picker and the travel) |
 
-**NOT saved, exactly as in Godot**: the live biome (a load forgets it: the realm restores the counter on arrival), the wave
+**NOT saved** (the designer again, 2026-12-02, D43: "dont save biome"): the live biome (a load forgets it and starts in
+the Backyard; the realm restores the counter on arrival, and every biome reached this run is open to travel back to), the wave
 counters, Reputation (`waves_here`) and Infestation (run-scoped on purpose). A load leaves those as they were in
 memory; the title's New Game resets everything first. (Until 2026-11-03 the run's cards were not saved either; the designer
 decided they are, F24, fixed in Godot first. Until 2026-11-04 neither were the deepest biome, Second Helping's Stardust,
@@ -40,7 +41,8 @@ written (D33 E2 turned Bait off by a switch; old saves keep them).
 **The load, Godot's order** (it matters: the achievement re-scan runs before the jobs and per-biome maps are restored): the
 currencies and ledger and the KNOWN upgrade ids; kills and clocks; the tree (v6 shape migration, Unicorn split; every known
 branch takes the saved level or 0); the achievements (replaced, re-scanned); the toggles; the per-biome maps; the biome
-forgotten; the jobs (`current_job` through `take_job`, so one not held is refused; `run_job` seeded from it on an old save).
+forgotten; the jobs (`current_job` through `take_job`, so one not held is refused; `run_job` seeded from it on an old save: one with no `run_job_chosen` key. A file that has the key says what it means, so a
+save taken between a Reawaken and its job pick still asks for the job on load: F58, 2026-12-02).
 A save older than v7 takes Godot's reset path (Catnip and upgrade levels kept, everything else of the progression reset, a save
 written at once).
 
@@ -67,7 +69,8 @@ and the slot's toggles and tutorial.
   "Saved" only for a write that happened (review CR15, 2026-11-11: the quick bar's "Not saved." when nothing was queued or
   the writer refused; the pause menu waits for its slot save and says "Slot {n} was not saved."). **Startup recovery**: a slot
   that is missing or will not read is kept aside as `_corrupt`, then finished from the verified temp, else the backup; a good
-  slot is never replaced (a stray temp is deleted). **A load** of a slot that will not read falls back to its backup
+  slot is never replaced (a stray temp is deleted). **Deleting the active slot** also resets the game in memory (F60, 2026-12-02: it used to stay, and Exit or the
+  close button's autosave wrote the deleted game back). **A load** of a slot that will not read falls back to its backup
   (`LoadedFromBackup`, the broken file kept; also the outcome of the first load of a slot the startup recovery finished from
   its backup); both broken: nothing applied (`Corrupt`). Never crash on load `[KB U/10 §1]`.
 - **Every load outcome reaches the player** (review CR2 with F47, built 2026-11-11, the words approved that day): a load of

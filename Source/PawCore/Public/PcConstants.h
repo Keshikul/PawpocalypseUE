@@ -26,6 +26,15 @@ namespace Pc
 		// D33 E3 (P1.15): Kitten Speed is held to its cap like every capped line (1); 0 is the first try's uncapped total.
 		// The Godot replays set 0.
 		int64_t KittenSpeedCapped = 0;
+		// Review CR-2 / CR-8 (2026-12-02): Kitten Count and Aura Radius are held to their caps like every capped line (1);
+		// 0 is the first try's uncapped totals (Legacy's starting levels ran past both). The Godot replays set 0.
+		int64_t CappedLinesHeld = 0;
+		// D43 (designer, 2026-12-02, after the code review): five rules as the game describes them (1). An achievement's
+		// Stardust is not taken back out of the next Reawaken's grant (CR-1); a job's aura radius applies (CR-7); the Snare
+		// works without the Aura (CR-9); the Catnip bomb and the Prism are priced on the aura's damage whether or not the
+		// Aura is bought (CR-10); a biome at or below the deepest reached this run is open (CR-18). 0 is the first try's
+		// rules. The Godot replays set 0.
+		int64_t D43Rules = 0;
 		// D33 E2 (playtest 2026-11-26, notes 33 and 42): a boss is summoned free, any time, in its biome; strength is the
 		// gate (the fight's time limit), a beaten boss stays beaten and cannot be summoned again (1). 0 is the first try's
 		// Bait. The Godot replays set 0.

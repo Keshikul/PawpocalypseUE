@@ -11,6 +11,7 @@
 #include "Misc/DateTime.h"
 #include "Misc/Parse.h"
 #include "Misc/ScopeLock.h"
+#include "PcAchievements.h"
 #include "PcField.h"
 #include "PcSave.h"
 #include "PcTree.h"
@@ -418,6 +419,19 @@ void UPawSaveSubsystem::DeleteSlot(int32 Slot)
 	Storage->Delete(Name);
 	Storage->Delete(Name + TEXT("_bak"));
 	Storage->Delete(Name + TEXT("_tmp"));
+	// The slot in memory goes with its files (review CR-20, 2026-12-02): the game loaded from it stayed in memory as the
+	// active slot, and Exit or the close button (the autosave in Deinitialize) wrote the deleted game straight back.
+	if (FMath::Clamp(Slot, 0, SlotCount - 1) == ActiveSlot)
+	{
+		if (UPawGameSubsystem* G = Game(); G && G->IsDataReady())
+		{
+			G->NewGame();
+			Pc::ApplyAchievementSave(G->Data(), G->Progress(), {}, {});
+		}
+		bSaveRequested = false;
+		SeedDigest(); // a fresh game is not written
+		ClearTitleNotice();
+	}
 }
 
 void UPawSaveSubsystem::RecoverInterruptedSaves()

@@ -66,6 +66,8 @@ second_helping_biome_index,3,a literal in begin_biome(): Second Helping's deferr
 spawn_direction_spread,0.9,radians (~52°) either side of dead-center,scripts/systems/tier_controller.gd:SPAWN_DIRECTION_SPREAD
 spawn_edge_inset,24.0,keeps spawns clear of play_bounds' exclusive far edges,scripts/systems/tier_controller.gd:SPAWN_EDGE_INSET
 kitten_speed_capped,0,"The recorded fixtures were made before D33 E3: the uncapped total.",
+capped_lines_held,0,"The recorded fixtures were made before the review of 2026-12-02: Kitten Count and Aura Radius uncapped.",
+d43_rules,0,"The recorded fixtures were made before D43 (2026-12-02): the first try's rules.",
 boss_summon_free,0,"The recorded fixtures were made before D33 E2: Bait.",
 edge_burn_outward,0,"The recorded fixtures were made before D33 E5: every enemy in the band.",
 afterburn_sec,3.0,"D33 E5 (note 40): Slow Burn's afterburn: an enemy the aura touched burns this long after it leaves (its words say 3s).",

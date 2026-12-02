@@ -33,6 +33,9 @@ namespace
 		{
 			std::vector<std::string> Errors;
 			REQUIRE(Pc::LoadGameData(DataDir(), Data, Errors));
+			// The fixture was recorded before D43 (2026-12-02): the Prism at zero before the Aura. D43's rule has its own test
+			// (PcReviewTests "D43 CR-10").
+			Data.Code.D43Rules = 0;
 			bLoaded = true;
 		}
 		return Data;

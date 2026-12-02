@@ -56,6 +56,9 @@ namespace Pc
 		std::string CurrentJob;                                // current_job
 		std::string RunJob;                                    // run_job
 		bool bRunJobChosen = false;                            // run_job_chosen
+		// The file carries the run lock's keys (every save since the lock; set by CaptureSave and by the reader when
+		// run_job_chosen is in the file). False = a file from before the lock: the job worn mid-run stays on (CR-14).
+		bool bHasRunLock = false;
 		std::string RunJobSecond;                              // run_job_second (Union Rules; F23, 2026-11-03)
 		bool bUnicornSplit = false;                            // unicorn_split (every save the port writes: true)
 		std::set<std::string> TutorialDone;                    // tutorial_done {step: true}

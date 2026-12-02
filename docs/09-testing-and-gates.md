@@ -77,7 +77,7 @@
 ### 4.1 Recorded fixtures after a number change (2026-11-27, D33)
 The Godot fixtures replay on the numbers they were recorded on: `Tests/Data/recorded/*.csv` (Data/ just before D33),
 through `PcRecordedData.h` (`RecordedData`, `RecordedFirstTryData`). Each rule the playtest changed sits behind a
-CodeConstants switch whose 0 is the first try's rule (`kitten_speed_capped`, `boss_summon_free`, `edge_burn_outward`,
+CodeConstants switch whose 0 is the first try's rule (`kitten_speed_capped`, `capped_lines_held`, `d43_rules`, `boss_summon_free`, `edge_burn_outward`,
 `auto_pick_free`; `boss_hit_radius_px` 0; a card with no `level_step` keeps a last level), so the replays keep proving the
 code and new tests (D33 E1-E5, D35, P4.6, P4.1, P4.4) prove today's rules on today's data. A test of a first-try rule on
 today's data takes `PcTest::WithBait(Game())` or a copy with the switch at 0. In the engine, `Save.MidFight` runs F36
@@ -237,3 +237,13 @@ pawsim parity sweep; their tools were deleted 2026-11-24, HANDOFF-LOG (145).)
   (§6). The pseudo-locale and every language are gated as a layout test since 2026-11-20 ((131):
   `Pawpocalypse.UI.Layout.Languages`, `.PseudoLocale`, `.TextMisses`, in the everyday `Pawpocalypse.UI` gate); a language
   changed while a screen is up since 2026-11-23 ((135): `Pawpocalypse.UI.Language.Switch`).
+
+## What a fixture cannot prove (the code review of 2026-12-02)
+
+Most PawCore cases are "matches Godot on N random states" or "rules from the Godot comments": they prove the game equals
+the first try, and the sabotages prove each assertion can fail. Neither says the asserted rule is the one doc 02
+describes: of the review's 21 findings, at least five sat under a passing test or fixture that asserted the fault. A
+rule of doc 02 §14 gets a test that STATES THE RULE (`Source/PawCore/Tests/PcReviewTests.cpp`: every capped line at
+levels far past its cap, the spawn rate against every damage input, a claim against the next grant, each job column, a
+Territory start), with the first try's behaviour asserted beside it under its switch. Two still missing: each tree trunk
+bought alone does what its text says; every `JobData` column changes the thing it names.

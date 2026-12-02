@@ -44,6 +44,11 @@ namespace Pc
 		{
 			return 0.0;
 		}
+		return AuraDpsIfOwned(C, S);
+	}
+
+	double AuraDpsIfOwned(const PcCombatConstants& C, const PcCombatStats& S)
+	{
 		return C.BaseDamagePerSec * S.PawDamageMultiplier * S.AuraDamageMultiplier * DamageScale(S) * CritFactor(S);
 	}
 

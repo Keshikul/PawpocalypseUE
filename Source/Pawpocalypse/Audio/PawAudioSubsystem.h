@@ -145,6 +145,9 @@ private:
 
 	FString MusicTrack;
 	FString RealmTier;
+	// The last biome track asked for that exists: what plays again when a boss falls or leaves in a biome with no track of
+	// its own (9 to 12).
+	FString BiomeTrack;
 	int32 ActiveMusic = 0;
 	double FadeStart = -1.0;
 	double FadeInDb = SilentDb, FadeOutDb = SilentDb;

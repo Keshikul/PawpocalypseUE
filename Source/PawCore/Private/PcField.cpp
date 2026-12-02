@@ -1351,19 +1351,10 @@ namespace Pc
 			}
 		}
 
-		// _resolve_aura_contact() after the flee update: nothing (not even the slow) before the aura is bought.
-		void ResolveAuraContact(PcField& F, const PcGameData& D, PcProgress& P, const PcFieldInput& In, double Dt)
+		// The Snare is arena-wide, so it cannot ride the aura loop (which skips exactly the mice it exists to catch); Gridlock
+		// reads what it snared.
+		void ApplySnare(PcField& F, const PcGameData& D, const PcProgress& P, double Snare)
 		{
-			if (!F.Stats.bAuraOwned)
-			{
-				return;
-			}
-			const double Radius = AuraRadius(D, P);
-			double Dps = AuraDps(D.Combat, F.Stats);
-			// AURA_SLOW is a speed multiplier that DESCENDS with level: summing it would make a second card speed mice up.
-			const double Slow = CardEffectBestLow(D, P, CardEffect::AURA_SLOW);
-			// The Snare is arena-wide, so it cannot ride the aura loop (which skips exactly the mice it exists to catch).
-			const double Snare = SnareMultiplier(D, P);
 			if (Snare < 1.0)
 			{
 				for (const int32_t S : F.Live)
@@ -1375,6 +1366,31 @@ namespace Pc
 				}
 			}
 			ResolveGridlock(F, D, P, Snare);
+		}
+
+		// _resolve_aura_contact() after the flee update. Before the Aura is bought: the Snare only (D43; the first try: nothing).
+		void ResolveAuraContact(PcField& F, const PcGameData& D, PcProgress& P, const PcFieldInput& In, double Dt)
+		{
+			// D43 (CR-9): the Snare is its own trunk and works without the Aura ("Ground enemies move 40% slower everywhere").
+			// The first try applied it below the aura's early return, so it did nothing until the Aura was bought.
+			const bool bSnareAlone = D.Code.D43Rules != 0;
+			const double Snare = SnareMultiplier(D, P);
+			if (bSnareAlone)
+			{
+				ApplySnare(F, D, P, Snare);
+			}
+			if (!F.Stats.bAuraOwned)
+			{
+				return;
+			}
+			const double Radius = AuraRadius(D, P);
+			double Dps = AuraDps(D.Combat, F.Stats);
+			// AURA_SLOW is a speed multiplier that DESCENDS with level: summing it would make a second card speed mice up.
+			const double Slow = CardEffectBestLow(D, P, CardEffect::AURA_SLOW);
+			if (!bSnareAlone)
+			{
+				ApplySnare(F, D, P, Snare);
+			}
 			// CROWD WORK counts the aura's crowd in its own pass BEFORE any damage lands: scaling inside the loop would hit
 			// the first mouse reached for a crowd of one and the last for a crowd of all of them.
 			const double CrowdPer = AuraCrowdScaling(D, P);
@@ -1885,7 +1901,7 @@ namespace Pc
 		// the radius, with the cat's Shield Pierce. Split out so Overflow can drop one without touching the card's count.
 		void DetonateCatnipBomb(PcField& F, const PcGameData& D, PcProgress& P, const PcFieldInput& In, double AtX, double AtY)
 		{
-			const double Damage = AuraDps(D.Combat, F.Stats) * D.Code.CatnipBombDamageSeconds;
+			const double Damage = AuraPricedDps(D, F.Stats) * D.Code.CatnipBombDamageSeconds;
 			const size_t Count = F.Live.size();
 			for (size_t K = 0; K < Count; ++K)
 			{
@@ -2061,7 +2077,7 @@ namespace Pc
 				const double Payload = PrismShardPayload(D, P);
 				if (Payload > 0.0)
 				{
-					const double Damage = AuraDps(D.Combat, F.Stats) * Payload;
+					const double Damage = AuraPricedDps(D, F.Stats) * Payload;
 					Push(F, PcFieldEventKind::PrismBurst, -1, F.CatX, F.CatY, AuraRadius(D, P) * 1.6);
 					const size_t Count = F.Live.size();
 					for (size_t K = 0; K < Count; ++K)

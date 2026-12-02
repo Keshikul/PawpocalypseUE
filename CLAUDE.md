@@ -61,6 +61,9 @@ never project names or design decisions.
 - **`double` for every economy/damage value; no `float` in PawCore** (one exception, 2026-11-05: `PcBackdrop`, which
   reproduces Godot's float32 `Vector2` / RNG bit for bit; L0 `FLOAT_IS_THE_SPEC`). Lower-case string ids, never FName identity.
 - Enums stored by NAME; never rename a value.
+- Every capped shop line is read through `CappedEffect` (the cap is on the effect: Legacy writes levels past it), and a rule
+  of docs/02 §14 gets a test that states the rule itself, not only a fixture that matches the first try
+  (`Source/PawCore/Tests/PcReviewTests.cpp`; the review of 2026-12-02).
 - Two currencies (Catnip, Stardust), never a third. The tree never resets. The Reawaken multiplier keys off Stardust EVER granted.
 - Rewards = 0.0433 x HP; uncapped multiplicative lines `cost_growth > effect_per_level`; the spawn rate never reads the cat's damage.
 - Fixed-step simulation (60 Hz) in PawCore; presentation interpolates; nothing loads per frame or per kill; travel never loads a level.

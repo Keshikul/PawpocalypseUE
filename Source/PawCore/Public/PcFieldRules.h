@@ -173,6 +173,9 @@ namespace Pc
 	// get_aura_radius_multiplier(): (the shop's Aura Radius line + Carry) x Reach x the aura-radius card costs.
 	PAWCORE_API double AuraRadiusMultiplier(const PcGameData& D, const PcProgress& P);
 
+	// What an effect priced on the aura's damage multiplies (the Catnip bomb, Overflow, the Prism, Critical Mass): since D43
+	// the aura's DPS bought or not; under the first try's rule AuraDps, zero before the Aura node.
+	PAWCORE_API double AuraPricedDps(const PcGameData& D, const PcCombatStats& Stats);
 	// The aura's radius in px: base_aura_radius x AuraRadiusMultiplier.
 	PAWCORE_API double AuraRadius(const PcGameData& D, const PcProgress& P);
 

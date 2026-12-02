@@ -68,6 +68,10 @@ namespace Pc
 	// The aura's contact DPS: exactly ZERO until bought ("you do not have this yet" must not read as "this is weak").
 	PAWCORE_API double AuraDps(const PcCombatConstants& C, const PcCombatStats& S);
 
+	// The aura's contact DPS as the formula gives it, bought or not: what an effect priced "on the aura" reads (D43, CR-10:
+	// the Catnip bomb and the Prism were worth exactly nothing before the Aura node).
+	PAWCORE_API double AuraDpsIfOwned(const PcCombatConstants& C, const PcCombatStats& S);
+
 	// Everything the player personally puts out. Pounce, ground zones and edge burn are priced against THIS, never the
 	// aura alone (a fraction of a term worth zero until the Aura is bought is worth nothing).
 	PAWCORE_API double PlayerDps(const PcCombatConstants& C, const PcCombatStats& S);

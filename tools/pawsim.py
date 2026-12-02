@@ -1908,7 +1908,9 @@ class State:
         """Mirrors GameState.get_pending_stardust() — review fix 1."""
         total = math.floor(self.g.reawaken["reawaken_stardust_coefficient"]
                            * math.sqrt(self.lifetime_catnip_ever))
-        return max(0.0, total - self._stardust_granted_ever)
+        # D43 (2026-12-02, review CR-1; PcEconomy ReawakenStardustGranted): only what Reawakens granted is subtracted.
+        # Achievement Stardust used to come back out of the next grant.
+        return max(0.0, total - max(self._stardust_granted_ever - self._achievement_stardust_paid, 0.0))
 
     def reawaken_requirement(self) -> float:
         """Mirrors GameState.get_reawaken_requirement().

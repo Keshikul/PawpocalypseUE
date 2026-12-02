@@ -53,7 +53,7 @@ makes the Enhanced Input assets from it, `tools/gen_input_defaults.py` the remap
   `spawn_weights x s ^ growth` once the Spawn Rate upgrade's multiplier `s` reaches `from`. Empty = the old fixed weight.
 - **CardData** `level_step`, `level_limit`, `cost_step`, `cost_limit` (D33 E4): a take past the table; a card with no
   `level_step` keeps a last level.
-- **CodeConstants**, each a switch whose 0 is the first try's rule (the recorded replays run it): `kitten_speed_capped`,
+- **CodeConstants**, each a switch whose 0 is the first try's rule (the recorded replays run it): `kitten_speed_capped`, `capped_lines_held`, `d43_rules`,
   `boss_summon_free`, `edge_burn_outward`; and `afterburn_sec`, `boss_hit_radius_px`; `retired_branches` adds audit,
   deep_pockets, auto_bait.
 - **The recorded data** (`Source/PawCore/Tests/Data/recorded/*.csv`, read through `Tests/PcRecordedData.h`): Data/ as it

@@ -225,8 +225,30 @@ namespace Pc
 		return IsTierUnlocked(D, P, RequiredStage) && BossesClearedForStage(D, P, RequiredStage);
 	}
 
+	bool IsBiomeReached(const PcGameData& D, const PcProgress& P, const PcTier& Tier)
+	{
+		if (D.Code.D43Rules == 0)
+		{
+			return false;
+		}
+		for (size_t I = 0; I < D.Tiers.size(); ++I)
+		{
+			if (D.Tiers[I].Id == Tier.Id)
+			{
+				return static_cast<int64_t>(I) <= P.DeepestBiomeIndex;
+			}
+		}
+		return false;
+	}
+
 	bool IsBiomeUnlocked(const PcGameData& D, const PcProgress& P, const PcTier& Tier)
 	{
+		// D43 (CR-18): travelling backwards is never gated (docs/02 §4). A Territory start arrives with no Catnip earned this
+		// run, and every biome behind it, and the one it stands in, used to read "earn more Catnip".
+		if (IsBiomeReached(D, P, Tier))
+		{
+			return true;
+		}
 		if (!IsPassageOpen(D, P, Tier.RequiredEvolutionStage))
 		{
 			return false;
@@ -248,12 +270,30 @@ namespace Pc
 		return std::max(D.Reawaken.ReawakenMinStardust, P.StardustGrantedEver * D.Reawaken.ReawakenMinGainFraction);
 	}
 
+	double ReawakenStardustGranted(const PcGameData& D, const PcProgress& P)
+	{
+		if (D.Code.D43Rules == 0)
+		{
+			return P.StardustGrantedEver;
+		}
+		double Claimed = 0.0;
+		for (const PcAchievement& A : D.Achievements)
+		{
+			if (P.AchievementsClaimed.count(A.Id) && A.StardustReward > 0.0)
+			{
+				Claimed += A.StardustReward;
+			}
+		}
+		// Never below 0: a save whose rewards were re-priced since its claims must not turn into free Stardust.
+		return std::max(P.StardustGrantedEver - Claimed, 0.0);
+	}
+
 	double PendingStardust(const PcGameData& D, const PcProgress& P)
 	{
 		// Against LIFETIME Catnip less what was already paid: sqrt is concave, so a grant on a resettable bank paid
 		// ~7,000 Stardust across 200 small cycles for what one cycle paid 500.
 		const double Total = std::floor(D.Reawaken.ReawakenStardustCoefficient * std::sqrt(P.LifetimeCatnipEver));
-		return std::max(0.0, Total - P.StardustGrantedEver);
+		return std::max(0.0, Total - ReawakenStardustGranted(D, P));
 	}
 
 	bool CanReawaken(const PcGameData& D, const PcProgress& P)
@@ -281,7 +321,7 @@ namespace Pc
 		{
 			return 0.0;
 		}
-		const double Needed = std::ceil(P.StardustGrantedEver + ReawakenRequirement(D, P));
+		const double Needed = std::ceil(ReawakenStardustGranted(D, P) + ReawakenRequirement(D, P));
 		return std::pow(Needed / Coef, 2.0);
 	}
 

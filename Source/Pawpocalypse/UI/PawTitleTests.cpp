@@ -225,13 +225,15 @@ bool FPawTitleGodotTest::RunTest(const FString& Parameters)
 			V.Add(Header[I], Cells[I]);
 		}
 		++Rows;
+		// The slots emptied FIRST: deleting the active slot resets the game in memory (review CR-20), and this row's game
+		// in memory is set after it.
+		W.Wipe();
 		Pc::PcProgress& P = W.P();
 		P.LifetimeCatnipEver = Hex(V[TEXT("catnip_ever")]);
 		P.ReawakenCount = FCString::Atoi64(*V[TEXT("reawakens")]);
 		P.LifetimeKills = FCString::Atoi64(*V[TEXT("kills")]);
 		P.FinalBossSeconds = Hex(V[TEXT("final_seconds")]);
 		P.bFinalBossDefeated = V[TEXT("final_defeated")] == TEXT("1");
-		W.Wipe();
 		const FString Present = V[TEXT("has_slots")];
 		const int32 Unreadable = FCString::Atoi(*V[TEXT("unreadable")]);
 		for (int32 Si = 0; Si < UPawMainMenu::SlotCount; ++Si)

@@ -13,14 +13,14 @@ came from it (`Data/`, the recorded fixtures `Source/PawCore/Tests/Data/*_godot.
 
 Pawpocalypse is a 2D idle/incremental cat-sim (doc 02): PC (Windows/Steam, the Steam Deck among PCs; Q1), keyboard/mouse
 and pad, single player, 23 languages. The look is **Sticker Box** (D18), the text plain English (D15). Steam Next Fest
-(February 2027) ships the newest build (Q4). Version 0.MINOR.PATCH, now 0.1.0 (D21).
+(February 2027) ships the newest build (Q4). Version 0.MINOR.PATCH, now 0.1.9 (D21; 0.1.8 is the build live on Steam).
 
 ## Reading order
 
 | # | Doc | Read it when |
 |---|---|---|
 | 00 | this page | first |
-| 01 | [01-port-brief-and-decisions.md](01-port-brief-and-decisions.md) | the decisions taken (D1-D36), the designer's answers (Q1-Q13), the first try's faults fixed here (F1-F56) |
+| 01 | [01-port-brief-and-decisions.md](01-port-brief-and-decisions.md) | the decisions taken (D1-D43), the designer's answers (Q1-Q13), the first try's faults fixed here (F1-F60) |
 | 02 | [02-game-design-handoff.md](02-game-design-handoff.md) | before any gameplay change: the whole game, every rule, every invariant |
 | 03 | [03-technical-architecture.md](03-technical-architecture.md) | before any C++: modules, classes, the sim/presentation split, ticking |
 | 04 | [04-2d-rendering-in-unreal.md](04-2d-rendering-in-unreal.md) | before drawing anything: 2D in Unreal, the renderer, the draw-call budget |
@@ -34,11 +34,11 @@ and pad, single player, 23 languages. The look is **Sticker Box** (D18), the tex
 | 12 | [12-pitfalls.md](12-pitfalls.md) | when something breaks, and before every phase |
 | 13 | [13-research-sources.md](13-research-sources.md) | to check where a claim came from |
 | | [HANDOFF-LOG.md](HANDOFF-LOG.md) | **every session's entry, newest first: where the project is and the exact next step**; (1)-(127) in [HANDOFF-LOG-ARCHIVE.md](HANDOFF-LOG-ARCHIVE.md) |
+| | [CODE-REVIEW-2026-12-02.md](CODE-REVIEW-2026-12-02.md) | **the code review of 2026-12-02 (HANDOFF-LOG (181)-(184))**: 21 findings (CR-1 to CR-21), each with file, line and fix; **14 closed** (F57-F60 and D43), **7 plain bugs open** (CR-3, 5, 6, 11, 15, 17, 21); what was not read; the tests that were missing |
 | | [ECONOMY-REVIEW-2026-11-12.md](ECONOMY-REVIEW-2026-11-12.md) | the economy's goals and the measurements behind D17, D19 and D24 (the pace, §10) |
 | | [ECONOMY-REVIEW-2026-11-27.md](ECONOMY-REVIEW-2026-11-27.md) | **the playtest's economy pass (E1-E6), measured together**: r7, built 2026-11-27 with waves removed and two numbers moved to keep its pace (§8); the open questions (§5) |
 | | [STEAM-PAGE-DRAFT-2026-11-18.md](STEAM-PAGE-DRAFT-2026-11-18.md) | the Steam page's words, signed off 2026-11-18 (every number from `Data/`) |
 | | [WORKLIST-PLAYTEST-2026-11-26.md](WORKLIST-PLAYTEST-2026-11-26.md) | the designer's Steam playtest (44 notes), **every note built** (§11 says where); its plan and decisions |
-| | [OVERNIGHT-PLAN-2026-11-26.md](OVERNIGHT-PLAN-2026-11-26.md) | history: the night of 2026-11-26 (its report is HANDOFF-LOG (159)) |
 | | [WORKLIST-STICKER-2026-11-17.md](WORKLIST-STICKER-2026-11-17.md) | **the look (D18, Sticker Box)**: the approved concepts' links, the look spec, S0-S7, what is left |
 | | [WORKLIST-SLICE6-2026-11-07.md](WORKLIST-SLICE6-2026-11-07.md) | the Reawaken banner (6b), **not built yet**, surveyed from the first try; Boba (6c) and the tutorial (6d) built 2026-11-27 as the playtest's P4.3 and P4.4 |
 | | [WORKLIST-LOC-2026-11-18.md](WORKLIST-LOC-2026-11-18.md) | localisation's decisions: the 23 languages, the variants, the translation files |
@@ -48,7 +48,7 @@ Project rules for agents: [../CLAUDE.md](../CLAUDE.md) (also the list of every t
 `C:\Games\Knowledge\INDEX.md` (read it, then only what it points to; for this game always `2D/01`, `2D/02` and
 `Unreal/24-gotchas-master-list.md`).
 
-## Where the project is (2026-11-27)
+## Where the project is (2026-12-02)
 
 | Phase | State |
 |---|---|
@@ -78,17 +78,27 @@ icon); the shared tooltip on the Upgrades rows, the skill tree and the achieveme
 (P4.4)**; the Catches page of this run's cards with their totals (P4.6); the quit / leave questions (P4.7). pawsim: the
 first kitten at 15 min, biome 2 at 13, the first boss at 94, the game ~3 h (177 min), waits over 3 min 20 %.
 
+**The code review (2026-12-02, HANDOFF-LOG (181)-(184); [CODE-REVIEW](CODE-REVIEW-2026-12-02.md))**: the rules, the field,
+the saves, Steam, the realm, audio and the UI's logic read against doc 02. Fixed: Kitten Count and Aura Radius held to
+their caps, the job picker after a mid-Reawaken quit, the boss's music, a deleted slot coming back (F57-F60); and five
+rules changed on the designer's answers (**D43**: achievement Stardust no longer taken out of the Reawaken's grant, a
+job's aura radius applies, the Snare works without the Aura, the Catnip bomb and the Prism work without the Aura, a
+biome reached this run stays open). pawsim after: 186.6 min, 14 Reawakens. **Committed and pushed (HANDOFF-LOG (185)); packaged as 0.1.9, Development, on
+Drive**. 0.1.8 on Steam does not have any of it: no Steam build was made.
+
 **Git**: `https://github.com/Keshikul/PawpocalypseUE`, LFS for binaries; the work is on the branch
 `phase8-pace-media-bosses` (pushed through HANDOFF-LOG (173)); `master` holds the earlier phases. The newest entry says
 what is uncommitted. Commits and pushes only at the designer's word.
 
-**Gates**: `powershell -ExecutionPolicy Bypass -File tools\check_all.ps1`: the everyday set, 42 gates, ~8-10 min (done is
-exit 0; the last 2026-12-02, HANDOFF-LOG (178)); `-Full`: 49 gates, ~11 h (the sabotages, the long suite, the pad tour).
-The last `-Full` was 2026-12-01/02 (HANDOFF-LOG (177)): every gate but the two sabotage gates passed, and each of their
-25 misses was fixed and proven since (none a code bug). The packaged gates (`packaged_languages`, `packaged_bench`, `packaged_pso`,
-`packaged_soak`) run on a package, which is the designer's word (doc 09 §7, doc 10).
+**Gates**: `powershell -ExecutionPolicy Bypass -File tools\check_all.ps1`: the everyday set, ~10 min (done is exit 0; the last 2026-12-02, HANDOFF-LOG (183): `build/check_all_20261202_d43.log`); `-Full`: + the sabotages, the long suite, the pad tour (~11 h; the last 2026-12-01/02, HANDOFF-LOG (177)). The sabotages added on 2026-12-02 (21 new, 7 retargeted) were each run by name and CAUGHT; no `-Full` has run since. The packaged gates (`packaged_languages`, `packaged_bench`, `packaged_pso`, `packaged_soak`) run on a package, which is the designer's word (doc 09 §7, doc 10).
 
 ### Waiting on the designer
+
+- **The code review (HANDOFF-LOG (184))**: (a) D43's fourth answer was read as "priced on the aura's damage whether or
+  not the Aura is bought" (nothing moves for a player who owns it): say if the cat's whole damage was meant. (b) Seven
+  plain bugs wait for a go (CR-3, 5, 6, 11, 15, 17, 21). (c) Two jobs changed strength (the Blacksmith, the Town Crier):
+  no simulator number exists, a soak wearing each would measure it. (d) A Steam build of 0.1.9 (`package.py --config
+  Shipping --steam`, then the upload), when wanted; the 5x soak was not run on 0.1.9.
 
 - **D42 (HANDOFF-LOG (174), 2026-12-01)**: the aura on the ground and stronger, the attack arc a crescent round the cat,
   the cat's strike paw and lean, the dead turning over with X eyes: a look in play; committed in (178). Steam approved
@@ -97,8 +107,8 @@ The last `-Full` was 2026-12-01/02 (HANDOFF-LOG (177)): every gate but the two s
   19 GIFs (1170 px strips, the dancing title, headings, the enemy parade), the trailer on the beat (35 s, the end card,
   (176)-(178)); the store text is the designer's final English and its 23 translations (the designer's languages),
   SAVED, not published (HANDOFF-LOG (179)): the designer publishes. Build 0.1.7 on Drive. The game's languages are the
-  store's since (180) (Norwegian, Romanian, Finnish in; Vietnamese, Traditional Chinese out); **0.1.8 is on Steam as
-  BuildID 27086890, live nowhere**: the designer sets it live (and, if wanted, the achievements' nb/ro/fi upload).
+  store's since (180) (Norwegian, Romanian, Finnish in; Vietnamese, Traditional Chinese out); **0.1.8 is live on Steam
+  (BuildID 27086890, 2026-12-02)**; the achievements in the same 24 languages, published.
 
 - **Hold to buy** (HANDOFF-LOG (168), D39): skill tree nodes are held a second to buy (shake, zoom, rainbow outline, gold
   burst); a feel check in play; the legend says "{press} Hold to buy" (approved 2026-11-28, (169)).

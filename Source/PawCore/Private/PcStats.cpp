@@ -214,7 +214,11 @@ namespace Pc
 	int64_t KittenCount(const PcGameData& D, const PcProgress& P)
 	{
 		const int64_t Vitality = static_cast<int64_t>(BranchEffect(D, P, "vitality"));
-		const int64_t Total = static_cast<int64_t>(EffectTotal(Upgrade(D, "kitten_count"), UpgradeLevel(P, "kitten_count"))) + Vitality;
+		// Held to the line's cap (review CR-2, 2026-12-02): a purchase is refused at the cap, but Legacy writes starting levels
+		// with no clamp, and this was the one capped line read without it (Legacy 10 started a run with 26 kittens against 10).
+		const PcUpgrade& Line = Upgrade(D, "kitten_count");
+		const int64_t Level = UpgradeLevel(P, "kitten_count");
+		const int64_t Total = static_cast<int64_t>(D.Code.CappedLinesHeld != 0 ? CappedEffect(Line, Level, P) : EffectTotal(Line, Level)) + Vitality;
 		// Kittens lost to a card are whole units, so they SUBTRACT. Floored at zero: a negative count would silently invert
 		// the kitten loop rather than empty it.
 		return std::max<int64_t>(0, Total - static_cast<int64_t>(CardCostTotal(D, P, CardCost::KITTEN_COUNT)));

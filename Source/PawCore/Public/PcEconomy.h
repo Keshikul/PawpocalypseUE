@@ -60,7 +60,9 @@ namespace Pc
 	// is_passage_open(): the boss half of is_biome_unlocked, without the Catnip (the stage AND this cycle's bosses). The
 	// Realms rows ask it (F22, designer 2026-11-03).
 	PAWCORE_API bool IsPassageOpen(const PcGameData& D, const PcProgress& P, int64_t RequiredStage);
-	// is_biome_unlocked(): stage, this cycle's bosses, and this cycle's lifetime Catnip.
+	// D43 (CR-18): the biome is at or below the deepest one reached this run (false under the first try's rule).
+	PAWCORE_API bool IsBiomeReached(const PcGameData& D, const PcProgress& P, const PcTier& Tier);
+	// is_biome_unlocked(): stage, this cycle's bosses, and this cycle's lifetime Catnip; or already reached this run (D43).
 	PAWCORE_API bool IsBiomeUnlocked(const PcGameData& D, const PcProgress& P, const PcTier& Tier);
 	// catnip_until_unlocked().
 	PAWCORE_API double CatnipUntilUnlocked(const PcProgress& P, const PcTier& Tier);
@@ -69,7 +71,11 @@ namespace Pc
 
 	// get_reawaken_requirement(): Stardust the next Reawaken must be worth: max(floor, granted x fraction).
 	PAWCORE_API double ReawakenRequirement(const PcGameData& D, const PcProgress& P);
-	// get_pending_stardust(): floor(coef x sqrt(lifetime Catnip EVER)) - granted. Split-invariant: reset-spam earns nothing.
+	// D43 (CR-1): the Stardust that Reawakens themselves have granted: Stardust ever granted less what claimed achievements
+	// paid (the sum of the claimed rows' rewards: no state of its own). Under the first try's rule, all of it.
+	PAWCORE_API double ReawakenStardustGranted(const PcGameData& D, const PcProgress& P);
+	// get_pending_stardust(): floor(coef x sqrt(lifetime Catnip EVER)) - what Reawakens granted. Split-invariant: reset-spam
+	// earns nothing. (The first try subtracted achievement Stardust too, so a claim came back out of the next grant.)
 	PAWCORE_API double PendingStardust(const PcGameData& D, const PcProgress& P);
 	// can_reawaken(): the first Reawaken is gated by the requirement; after that any whole Stardust (designer, 2026-08-20).
 	PAWCORE_API bool CanReawaken(const PcGameData& D, const PcProgress& P);

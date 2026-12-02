@@ -399,8 +399,19 @@ namespace Pc
 	double AuraRadiusMultiplier(const PcGameData& D, const PcProgress& P)
 	{
 		const PcUpgrade* U = D.FindUpgrade("aura_radius");
-		const double Line = U ? EffectTotal(*U, UpgradeLevel(P, "aura_radius")) : 0.0;
-		return (Line + CarryRadiusBonus(D, P)) * AuraReachMultiplier(D, P) * CardCostMultiplier(D, P, CardCost::AURA_RADIUS);
+		// Held to the line's cap (review CR-8, 2026-12-02): the last buy overshot it (x3.24 against 3.0) and Legacy's starting
+		// levels ignored it altogether (Legacy 4: a 640 px aura). pawsim always clamped this line.
+		const int64_t Level = UpgradeLevel(P, "aura_radius");
+		const double Line = !U ? 0.0 : D.Code.CappedLinesHeld != 0 ? CappedEffect(*U, Level, P) : EffectTotal(*U, Level);
+		// D43 (CR-7): the job's aura radius (the Blacksmith's x0.5, the Town Crier's x1.6). RebuildStats folded it into a
+		// field nothing read, so the first try never applied it.
+		const double Job = D.Code.D43Rules != 0 ? JobTerm(D, P, &PcJob::AuraRadiusMultiplier) : 1.0;
+		return (Line + CarryRadiusBonus(D, P)) * AuraReachMultiplier(D, P) * CardCostMultiplier(D, P, CardCost::AURA_RADIUS) * Job;
+	}
+
+	double AuraPricedDps(const PcGameData& D, const PcCombatStats& Stats)
+	{
+		return D.Code.D43Rules != 0 ? AuraDpsIfOwned(D.Combat, Stats) : AuraDps(D.Combat, Stats);
 	}
 
 	double AuraRadius(const PcGameData& D, const PcProgress& P)
@@ -587,7 +598,7 @@ namespace Pc
 		{
 			return 0.0;
 		}
-		return AuraDps(D.Combat, Stats) * BranchEffect(D, P, "unlock_prism");
+		return AuraPricedDps(D, Stats) * BranchEffect(D, P, "unlock_prism");
 	}
 
 	bool PrismSweeps(const PcProgress& P)

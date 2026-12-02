@@ -53,6 +53,8 @@ namespace PcTest
 			Data = RecordedData();
 			Data.Code.AutoPickFree = 0;
 			Data.Code.KittenSpeedCapped = 0;
+			Data.Code.CappedLinesHeld = 0;
+			Data.Code.D43Rules = 0;
 			Data.Code.BossSummonFree = 0;
 			Data.Code.RetiredBranches.clear();
 			bLoaded = true;

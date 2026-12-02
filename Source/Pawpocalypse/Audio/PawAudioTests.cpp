@@ -372,9 +372,23 @@ bool FPawAudioWhenTest::RunTest(const FString& Parameters)
 		Ev(Pc::PcFieldEventKind::BossTimeout) }, TEXT("tier_1"));
 	TestEqual(TEXT("a phase"), W.Count(TEXT("boss_phase")), 1);
 	TestEqual(TEXT("defeated: once (F40)"), W.Count(TEXT("boss_defeated")), 1);
-	TestEqual(TEXT("a timeout leaves the boss's music on (as Godot)"), A->CurrentTrack(), FString(TEXT("boss")));
+	// Review CR-19 (2026-12-02): the boss's track ends with the fight (the first try left it on until a Reawaken).
+	TestEqual(TEXT("the fight over: the biome's music again"), A->CurrentTrack(), FString(TEXT("tier_1")));
+	A->OnFieldEvents({ Ev(Pc::PcFieldEventKind::BossSummoned) }, TEXT("tier_1"));
+	A->OnFieldEvents({ Ev(Pc::PcFieldEventKind::BossTimeout) }, TEXT("tier_1"));
+	TestEqual(TEXT("a boss that leaves takes its music with it"), A->CurrentTrack(), FString(TEXT("tier_1")));
+	A->OnFieldEvents({ Ev(Pc::PcFieldEventKind::BossSummoned) }, TEXT("tier_1"));
 	A->OnBossDismissed(TEXT("tier_1"));
 	TestEqual(TEXT("a Reawaken's dismissal brings the biome's back"), A->CurrentTrack(), FString(TEXT("tier_1")));
+	// A biome with no track of its own (9 to 12): the track that was carrying on comes back, not the boss's for good.
+	TestFalse(TEXT("biome 11 has no track"), A->HasMusic(TEXT("tier_11")));
+	A->SetRealmTier(TEXT("tier_8"));
+	A->SetRealmTier(TEXT("tier_11"));
+	TestEqual(TEXT("the music carries on into a biome without a track"), A->CurrentTrack(), FString(TEXT("tier_8")));
+	A->OnFieldEvents({ Ev(Pc::PcFieldEventKind::BossSummoned) }, TEXT("tier_11"));
+	TestEqual(TEXT("its boss's music"), A->CurrentTrack(), FString(TEXT("boss")));
+	A->OnFieldEvents({ Ev(Pc::PcFieldEventKind::BossDefeated) }, TEXT("tier_11"));
+	TestEqual(TEXT("beaten: the carried track again"), A->CurrentTrack(), FString(TEXT("tier_8")));
 	A->SetRealmTier(TEXT("tier_2"));
 	TestEqual(TEXT("travel: the next biome's"), A->CurrentTrack(), FString(TEXT("tier_2")));
 	W.Close();

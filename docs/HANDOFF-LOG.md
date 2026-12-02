@@ -8,6 +8,203 @@ in whichever file holds it.
 
 ---
 
+## 2026-12-02 (185) - (181)-(184) committed and pushed; 0.1.9 packaged (Development) and on Drive
+
+**Where the project is.** Everything of (180)-(184) is committed on `phase8-pace-media-bosses` and pushed, with this
+entry. Version **0.1.9** (Development package in `build/package`); 0.1.8 is still the build live on Steam.
+
+**What the designer said.** "Commit and push. Also put latest build In drive".
+
+**What happened.**
+- `py tools/package.py --bump` -> **0.1.9**, Development: UAT 133 s, audit PASS (404.4 MB), **languages PASS, bench PASS
+  (game thread p99 2.788 ms), PSO PASS (0 misses)**. Log `build/package_run_20261202_019.log`; symbols
+  `build/symbols/20261202_193723-Development`. The version was raised because 0.1.8 on Steam is different code.
+- **Drive**: `Builds/Pawpocalypse-0.1.9-dev-2026-12-02-playtest.zip` (218.2 MB, 24 files, the package without its Saved
+  folder, runs without Steam; the archive tested, the copy's SHA-256 equal to the local zip's, b78533a3...). The 0.1.7
+  zip is still there (not asked to remove it).
+- The commit holds the review, F57-F60, D43, the docs and the version line (`Config/DefaultGame.ini`).
+
+**Not done.** No Steam build and no upload (not asked). The 5x soak was not run on 0.1.9. No `-Full` since (177).
+
+### Open (the designer's)
+As (184) items 1, 2, 3, 5, 6; and a Steam build of 0.1.9 when wanted.
+
+### Next step
+On a go: the seven plain bugs ((184) item 2), then `check_all`.
+
+## 2026-12-02 (184) - Handoff after the code review: where everything stands, the docs brought up to date, three finished docs removed
+
+**Where the project is.** Version 0.1.8 is live on Steam (BuildID 27086890, HANDOFF-LOG (180)) and has none of today's
+code changes. The working tree holds the review and its fixes ((181)-(183)), **not committed, not packaged**. Branch
+`phase8-pace-media-bosses`. check_all: exit 0 on this tree (`build/check_all_20261202_d43.log`, after (183); only docs
+changed since).
+
+**What the designer said.** "Create handoff. Make sure docs are up to date. Remove unnecessary docs".
+
+**The session in one place** (the detail: (181) the review, (182) the plain bugs, (183) D43).
+- **Reviewed**: PawCore's rules and field, the save file and subsystem, Steam, the realm's step and frame, audio, the
+  input device subsystem, the logic of the HUD, the skill tree, the card pick, the pause menu and the title, the
+  settings subsystem. Not read: the widgets' construction, the UI pieces, the key tables, five PawCore presentation
+  files, `Dev`, the editor module, `tools`. 21 findings: `docs/CODE-REVIEW-2026-12-02.md` (its Status table is current).
+- **Fixed** (F57-F60): Kitten Count and Aura Radius held to their caps (`capped_lines_held`); the job picker after a
+  quit in the Reawaken's spend step; the boss's music ends with the fight; deleting the active slot resets the game in
+  memory.
+- **Changed on the designer's answers** (D43, `d43_rules`): achievement Stardust is not taken out of the next grant; a
+  job's aura radius applies; the Snare works without the Aura; the Catnip bomb, Overflow, the Prism and Critical Mass
+  are priced on the aura's damage whether or not it is bought; a biome at or below the deepest reached this run is
+  open. The biome the player stands in is still not saved.
+- **Tests**: `Source/PawCore/Tests/PcReviewTests.cpp` (8 cases), `Pawpocalypse.Save.DeleteActive`,
+  `Pawpocalypse.Audio.When` extended, `PcFieldAuraTests.cpp` and `PawTitleTests.cpp` edited. PawCore 252 cases PASS.
+  Sabotages: 16 new in `sabotage_pawcore.py`, 5 in `sabotage_realm.py`, 7 older ones retargeted: each run by name, CAUGHT.
+- **pawsim** (`build/econ/d43.json`): 186.6 min, 14 Reawakens, the first at 23.6 min, waits over 3 min 25 %. The night of
+  (177) measured 192-194 min on plain pawsim; docs 00 and 02 still quote r7's 177 (2026-11-27): the documented length is
+  out of date by about ten minutes, from before this session.
+
+**Docs.** Up to date with the code: 00 (the status, the gates line, what waits, D1-D43 / F1-F60, version 0.1.8), 01 (F57-F60,
+D43), 02 (the grant, backwards travel, the aura-priced effects, the Snare, the job fix), 06 and 09 (the two new switches;
+09: what a fixture cannot prove), 08 (the run-lock key, the active slot's delete, the biome not saved), 12 (six
+pitfalls), `CLAUDE.md` (one hard rule: capped lines through `CappedEffect`, a rule gets a test that states it).
+**Removed** (in git history): `OVERNIGHT-PLAN-2026-11-26.md` and `OVERNIGHT-PLAN-2026-12-01.md` (both nights reported in
+(159) and (177)), `TEXT-DRAFT-2026-11-26.csv` (41 of its 42 lines are in the tables as proposed; the last was changed by
+a later approval). **Kept on purpose**: `TEXT-DRAFT-2026-11-27.csv` (`tools/text_audit.py` reads the newest draft) and
+`STEAM-ACHIEVEMENTS-DRAFT-2026-11-26.csv` (`tools/steam_files.py` reads it: a gate).
+Knowledge base: `C:\Games\Knowledge\Unreal\23-ai-agent-workflow.md` §6 (reviewing a port whose tests pass), indexed.
+
+**Uncommitted** (`git status`): `CLAUDE.md`; `Data/CodeConstants.csv`, `Content/Pawpocalypse/Data/DT_CodeConstants.uasset`;
+PawCore `PcCombat`, `PcConstants`, `PcEconomy`, `PcField`, `PcFieldRules`, `PcHud`, `PcSave`, `PcStats` and their headers;
+PawCore tests `PcReviewTests.cpp` (new), `PcFieldAuraTests.cpp`, `PcExtrasTests.cpp`, `PcRecordedData.h`,
+`Data/recorded/CodeConstants.csv`; the game module `Audio/PawAudioSubsystem.*`, `Audio/PawAudioTests.cpp`,
+`Save/PawSaveSubsystem.cpp`, `Save/PawSaveTests.cpp`, `UI/PawTitleTests.cpp`; `tools/pawsim.py`,
+`tools/sabotage_pawcore.py`, `tools/sabotage_realm.py`; docs 00, 01, 02, 06, 08, 09, 10, 12, this log,
+`CODE-REVIEW-2026-12-02.md` (new), the three removed docs. (Docs 00, 10 and this log also carry (180)'s uncommitted
+edits.)
+
+### Open (the designer's)
+1. **D43's fourth answer**, read as "priced on the aura's damage whether or not the Aura is bought" (nothing moves for a
+   player who owns it). If the cat's whole damage was meant: `AuraPricedDps` is the one place.
+2. **Seven plain bugs** wait for a go: CR-3 (a promised card dealt past its limit), CR-5 (a clamp on the wrong array),
+   CR-6 (a second job with no first), CR-11 (Sleight of Hand's 999x overkill), CR-15 (`NewGame` before a load), CR-17
+   (the ending as state, not one frame's event), CR-21 (the status plate calls "Summon" whatever the strength).
+3. **The Blacksmith and the Town Crier changed strength** (CR-7): pawsim has no jobs; a soak wearing each measures it.
+4. **A commit and push**, and **a package with its gates** (bench, PSO, languages, soak): the designer's word. Old saves
+   load unchanged (no format bump); a save with a deep Legacy starts its next run with fewer kittens and a smaller aura.
+5. The game's documented length (177 min) against pawsim today (186.6).
+6. From before: everything under "Waiting on the designer" in doc 00.
+
+### Next step
+On a go: item 2, each with a test seen to fail and a sabotage, then `check_all`; then, on the designer's word, the
+commit and a Development package for the packaged gates.
+
+## 2026-12-02 (183) - D43: five of the first try's rules changed after the review (the grant, a job's aura radius, the Snare alone, the bomb and the Prism without the Aura, backwards travel)
+
+**Where the project is.** As (182), plus this. Not committed (the designer did not ask). No package made.
+
+**What the designer said.** To six questions: "1 yes. 2 yes. 3 on its own. 4 on its own. 5 dont save biome. 6 at. Are
+there any review steps left? How is the code looking? Should any systems be rewritten?"
+
+**What changed** (doc 01 D43; `docs/CODE-REVIEW-2026-12-02.md` "Decided and built" has the table).
+- One switch, CodeConstants `d43_rules` 1 (0 = the first try's rules, for the recorded replays). `DT_*` re-imported.
+- **CR-1**: the Reawaken's grant subtracts only what Reawakens granted (`ReawakenStardustGranted`). pawsim taught.
+- **CR-7**: a job's aura radius applies (Blacksmith x0.5, Town Crier x1.6).
+- **CR-9**: the Snare (and Gridlock) work without the Aura.
+- **CR-10**: the Catnip bomb, Overflow, the Prism and Critical Mass are priced on the aura's damage whether or not the
+  Aura is bought (`AuraPricedDps`). **My reading of "on its own"**, chosen so that nothing moves for a player who owns
+  the Aura; say so if the whole player's damage was meant.
+- **CR-16**: no change (the biome is not saved).
+- **CR-18**: a biome at or below the deepest reached this run is open (`IsBiomeReached`).
+- Tests: `PcReviewTests.cpp` (four D43 cases), `PcFieldAuraTests.cpp` (the Snare line flipped), `PcExtrasTests.cpp` (the
+  fixture runs the old rule). 10 new sabotages CAUGHT; four older ones retargeted, CAUGHT.
+
+**Proof.** PawCore 252 cases PASS. check_all **exit 0, every gate passed** (`build/check_all_20261202_d43.log`). pawsim (`build/econ/d43.json`): 186.6 min, 14 Reawakens, the
+first at 23.6 min, waits over 3 min 25 % (23 % before).
+
+### Open (the designer's)
+1. CR-10's reading (above).
+2. The plain bugs left: CR-3, CR-5, CR-6, CR-11, CR-15, CR-17, CR-21 (on a go).
+3. `econ_review` says 186.6 min where docs 00 and 02 quote 177 (from before this session).
+4. Two jobs changed strength (CR-7): no simulator number exists; a soak wearing each would measure it.
+
+### Next step
+On a go: item 2, each with a test and a sabotage.
+
+## 2026-12-02 (182) - The review's plain bugs fixed: capped lines under Legacy, the job picker after a mid-Reawaken quit, the boss's music, a deleted slot coming back
+
+**Where the project is.** As (181), plus this. Not committed (the designer did not ask). No package made.
+
+**What the designer said.** "Go" (to: the tests first, then CR-8, CR-2, CR-20, CR-14 and CR-19, and pawsim numbers for
+CR-1, CR-7 and CR-18).
+
+**What changed** (each test seen to fail first; `docs/CODE-REVIEW-2026-12-02.md` "Fixed" has the table; F57-F60 in doc 01).
+- **CR-2, CR-8 (F57)**: Kitten Count and Aura Radius are held to their caps (`PcStats.cpp` `KittenCount`,
+  `PcFieldRules.cpp` `AuraRadiusMultiplier`). A new switch, CodeConstants `capped_lines_held` 1 (0 for the recorded
+  replays: `Tests/Data/recorded/CodeConstants.csv`, `PcRecordedData.h`), because the Aura and Kittens fixture tests
+  asserted the uncapped numbers. `DT_*` re-imported (`import_data.py`: PASS).
+- **CR-14 (F58)**: `PcSaveState::bHasRunLock`; a save between a Reawaken and its job pick asks for the job on load.
+- **CR-19 (F59)**: the boss's track ends with the fight (`PawAudioSubsystem` `OnFieldEvents`, `OnBossDismissed`,
+  `BiomeTrack` for biomes 9-12).
+- **CR-20 (F60)**: deleting the active slot resets the game in memory (`UPawSaveSubsystem::DeleteSlot`).
+- **Tests**: `Source/PawCore/Tests/PcReviewTests.cpp` (4 cases, one of them docs/02 §14 rule 8, which had no test of its
+  own), `Pawpocalypse.Save.DeleteActive`, `Pawpocalypse.Audio.When` extended. Sabotages: 6 in `sabotage_pawcore.py`, 5 in
+  `sabotage_realm.py`, all CAUGHT; two older targets my edits moved (`load_run_job_not_seeded`, `delete_keeps_temp`)
+  retargeted and CAUGHT.
+
+**Proof.** PawCore 248 cases PASS. check_all: the first run FAILED 2 gates (the stale `delete_keeps_temp` target;
+`UI.Title.MatchesGodot`, which emptied the slots after setting up its game and so met CR-20's reset: reordered); the
+rerun **exit 0, every gate passed** (`build/check_all_20261202_review2.log`).
+
+**pawsim** (the review file has the detail): CR-1's fix leaves the pace where it is (186.6 -> 186.6 min, or 187.5 ->
+188.3 with the real roster's thresholds); pawsim has no jobs (no number for CR-7) and its player never travels
+backwards (CR-18 does not move it). `econ_review` on today's data says 186.6 min where docs 00 and 02 quote 177: not
+from this session, not looked into.
+
+### Open (the designer's)
+1. The six findings that change a rule: CR-1 (achievement Stardust taken back out of the Reawaken's grant), CR-7 (a
+   job's aura radius never applies), CR-9 (the Snare needs the Aura), CR-10 (the Catnip bomb and the Prism are nothing
+   without the Aura), CR-16 (every load starts in the Backyard), CR-18 (a Territory start locks the biomes behind it).
+2. The plain bugs left: CR-3, CR-5, CR-6, CR-11, CR-15, CR-17, CR-21 (on a go).
+3. 186.6 against the documented 177 minutes.
+
+### Next step
+The designer's answers on item 1; on a go, item 2 with a test and a sabotage each.
+
+## 2026-12-02 (181) - A code review in stages: the rules, the field, the saves, Steam, the realm, audio and the UI's logic read; 21 findings; nothing changed
+
+**Where the project is.** As (180). No code, data or test was changed. New: `docs/CODE-REVIEW-2026-12-02.md` (the
+review's own memory: a stage table, the findings CR-1 to CR-18 with file and line, a ranked summary). Not committed.
+
+**What the designer said.** "I want you to do a code review. Read the gdd ... do the review in either stages or parts so
+the progress isn't erased".
+
+**What was read.** All of PawCore's rules and `PcField` (stages 1-2), `PcSave` and the save subsystem, Steam (3, 5), the
+realm's step and frame (6), the first 640 lines of `PcHud` (4). **Not read**: most of the UI, `Input`, `Audio`, `Dev`,
+the editor module, the tests and tools (stages 7-11): only searched for KB U/02's hazards (timers, raw lambdas, static
+object pointers, unmanaged `UObject*` members), which came back clean.
+
+**What it found** (the file has each with its proposed fix): CR-8 Aura Radius is read without its cap (Legacy 4 starts
+a run with a 640 px aura; pawsim clamps it); CR-7 a job's aura radius multiplier is never applied (Blacksmith,
+Town Crier); CR-1 achievement Stardust is subtracted from the next Reawaken's grant, so claiming delays the first
+Reawaken; CR-18 a Territory start locks the biomes behind it; CR-14 a quit during the Reawaken's spend step skips the job
+picker; CR-16 every load starts in the Backyard; CR-17 the ending depends on one frame's event; CR-9 the Snare needs the
+Aura; CR-10 the Catnip bomb and the Prism are priced on the aura alone; CR-2 Kitten Count over its cap; CR-6 a second
+job with no first; CR-3 a promised card past its limit; and six small ones. Most were the first try's own rules, carried
+over with their tests and fixtures.
+
+**Proof.** A read, not a run: each finding names how sure it is (`confirmed` by reading both ends or by arithmetic on
+`Data/`, `likely` with its one assumption). No gate was run (nothing changed).
+
+**Second session, the same day** ("Continue review"): audio, the input device subsystem and the logic of the HUD, the skill tree, the card pick, the pause menu and the title read. Three more: CR-19 the boss track never ends by itself and plays through biomes 9-12 (they have no track); CR-20 deleting the slot that is in memory does not stick (Exit and the close button save it back); CR-21 the status plate calls "Summon" whatever the strength meter says. 21 findings in all. Still unread: the widgets' construction, the settings dialog, the controls panel, the UI pieces, `Dev`, the editor module, the tests and tools (about 16,000 lines). Nothing changed in the code.
+
+**Third session** ("Continue review"): the settings subsystem, the debug HUD's guard, and a map of what the tests cover against doc 02 §14. No new finding. The map names eight rules with no test that states the rule (the spawn rate against damage, caps under Legacy, a Territory start, a claim against the next grant, each job column, each trunk alone, damage with no Aura): the review's findings as gates, each failing today. Left unread: the widgets' construction, the UI pieces, the key tables, `PcTreeLayout` / `PcTreeText` / `PcBackdrop` / `PcBoba` / `PcBindings`, `Dev`, the editor module, `tools`.
+
+### Open (the designer's)
+1. Which findings to fix. CR-1, CR-7, CR-9, CR-10, CR-16, CR-18 change balance or a rule the player sees: pawsim
+   numbers first. CR-2, CR-3, CR-5, CR-6, CR-8, CR-11, CR-14, CR-15, CR-17, CR-19, CR-20, CR-21 are bugs against the rules as written.
+2. Whether to go on with what is left (stage 9's rest, 10, 11: about 16,000 lines and the tests).
+
+### Next step
+On a go: the fixes in the summary's order, each with a test and a sabotage, `check_all` after; or stage 7 of the
+review (the file's "How to resume").
+
 ## 2026-12-02 (180) - The game's languages are the store's: Norwegian, Romanian, Finnish in, Vietnamese and Traditional Chinese out; 0.1.8 uploaded to Steam
 
 **Where the project is.** As (179), plus this. Version **0.1.8**, on Steam as BuildID **27086890**, live nowhere. Not
@@ -53,17 +250,30 @@ offered: en ... da, nb, ro, fi; nb/ro/fi complete, no missing glyph), bench PASS
 misses). `steam_upload.py` -> **BuildID 27086890**, live nowhere. `build/package` now holds the 0.1.8 Development build
 (Drive still has 0.1.7).
 
+**Afterwards, the same day** (the designer: "Build is live. Set the achievements. Also remove unused languages"):
+27086890 is live on the default branch (the designer). Achievements > Configure Languages: Traditional Chinese and
+Vietnamese unticked (24 languages, exactly the store's and the game's); App Data Admin > Publish: the diff held only
+"common" (the achievements' language list: the 24) and "stats" (the texts); "Publish to steam OK, Publishing successful",
+no unpublished changes left. Items 1 and 2 below are done.
+
 ### Open (the designer's)
-1. **Set BuildID 27086890 live** (Steamworks > SteamPipe > Builds > default > Preview Change > Set Build Live Now; the SMS
+1. (done) **Set BuildID 27086890 live** (Steamworks > SteamPipe > Builds > default > Preview Change > Set Build Live Now; the SMS
    code).
-2. **Achievements in the three new languages on Steam**: `build/steam/steamworks/achievements_localization.csv` now has
-   nb/ro/fi names and descriptions (and no vi/zh-Hant); Steamworks still holds the 11-27 upload. Uploading it and
-   publishing the app data is a Steamworks change: on the designer's word.
+2. (done, published) **Achievements in the three new languages on Steam: UPLOADED and SAVED 2026-12-02** (the designer: "Upload new
+   achievement texts too"), **not published**. Stats & Achievements > Achievements > Configure Languages: Finnish,
+   Norwegian, Romanian ticked (26 languages). Bulk Import of `achievements_localization.csv` (24 languages): the import
+   BLANKED Traditional Chinese and Vietnamese (0 / 70: a language configured but not in the file is cleared). Unticking
+   them was refused by the session's safety check, so their texts were put back instead: one file with all 26
+   (`build/steam/steamworks/achievements_localization_all26.csv`: the generated 24 plus tchinese/vietnamese, names from the
+   game's translations at 0cc1fae, descriptions from the L10N file), imported and saved: **every language 70 / 70**
+   (Finnish read back). The publish (App Data Admin > Publish) holds only this: "common" (the three languages added to the
+   achievements' list) and "stats" (the texts). Publishing is the designer's word. Whether to drop Traditional Chinese and
+   Vietnamese from the achievements' languages is the designer's too (harmless kept).
 3. A native read of nb/ro/fi (AI translations, as all the others).
 4. Drive has 0.1.7: the 0.1.8 Development zip on the designer's word.
 
 ### Next step
-The designer sets 27086890 live; then, if asked, the achievements' localization upload.
+None on Steam. A native read of nb/ro/fi; the 0.1.8 Development zip to Drive on the designer's word.
 
 ## 2026-12-02 (179) - The store text, the designer's final English, in the designer's 23 languages (saved on Steam)
 

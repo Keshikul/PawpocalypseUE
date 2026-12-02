@@ -481,13 +481,24 @@ void UPawAudioSubsystem::SetRealmTier(const FString& TierId)
 	RealmTier = TierId;
 	if (!TierId.IsEmpty())
 	{
+		if (HasMusic(TierId))
+		{
+			BiomeTrack = TierId;
+		}
 		PlayMusic(TierId); // TierController._ready: the biome's own track (none for 9-12: the music carries on)
 	}
 }
 
 void UPawAudioSubsystem::OnBossDismissed(const FString& TierId)
 {
-	PlayMusic(TierId);
+	// The biome's own track, or for a biome without one (9 to 12) the track that was carrying on before the fight. The boss's
+	// track ends with the fight: won, out of time, or a Reawaken (review CR-19, 2026-12-02: only a Reawaken ended it, so a
+	// failed fight left it on over ordinary play, and after the Void God it played through the last four biomes).
+	const FString Track = HasMusic(TierId) ? TierId : BiomeTrack;
+	if (!Track.IsEmpty())
+	{
+		PlayMusic(Track);
+	}
 }
 
 void UPawAudioSubsystem::OnFieldEvents(const std::vector<Pc::PcFieldEvent>& Events, const FString& TierId)
@@ -513,9 +524,11 @@ void UPawAudioSubsystem::OnFieldEvents(const std::vector<Pc::PcFieldEvent>& Even
 			break;
 		case K::BossDefeated:
 			Play(TEXT("boss_defeated")); // once (F40: GameState.boss_defeated's hookup and _on_boss_defeated both played it)
+			OnBossDismissed(TierId); // CR-19: the fight is over, so is its music
 			break;
-		// BossTimeout: _check_boss_time_limit() withdraws the boss but leaves its music playing (only _dismiss_boss, on a
-		// Reawaken, plays the biome's again): kept.
+		case K::BossTimeout:
+			OnBossDismissed(TierId); // CR-19 (the first try left the boss's track on until a Reawaken)
+			break;
 		default:
 			break;
 		}

@@ -109,14 +109,24 @@ TEST_CASE("Aura: contact damage inside the radius only, and nothing at all befor
 	CHECK(Before - A.Hp(In) == doctest::Approx(Pc::AuraDps(D.Combat, A.F.Stats) * Step).epsilon(1e-5)); // off 1e9 HP: the difference keeps ~7 digits
 	CHECK(A.Hp(Out) == 1e9);
 
-	// Unowned: no damage, and not even the Snare's slow.
+	// Unowned: no damage. The Snare is its own trunk and slows all the same (D43, review CR-9).
 	Aura N(D, false);
 	N.P.BranchLevels["unlock_snare"] = 1;
 	N.Refresh();
 	const int32_t M = N.Mouse("alley_mouse", 810.0, 450.0);
 	N.Steps(1);
 	CHECK(N.Hp(M) == 1e9);
-	CHECK(N.F.SlowMult[static_cast<size_t>(M)] == 1.0);
+	CHECK(N.F.SlowMult[static_cast<size_t>(M)] == Pc::SnareMultiplier(D, N.P));
+	CHECK(Pc::SnareMultiplier(D, N.P) < 1.0);
+	// The first try's rule (the replays): not even the Snare's slow before the Aura.
+	Pc::PcGameData Old = D;
+	Old.Code.D43Rules = 0;
+	Aura O(Old, false);
+	O.P.BranchLevels["unlock_snare"] = 1;
+	O.Refresh();
+	const int32_t Mo = O.Mouse("alley_mouse", 810.0, 450.0);
+	O.Steps(1);
+	CHECK(O.F.SlowMult[static_cast<size_t>(Mo)] == 1.0);
 }
 
 TEST_CASE("Aura: Crowd Work counts the crowd before any damage lands")

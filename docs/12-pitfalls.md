@@ -162,3 +162,16 @@
 | A new CodeConstants row breaks every data load (2026-11-27) | The loader requires every constant it knows | Add the row to `Data/CodeConstants.csv` AND to `Tests/Data/recorded/CodeConstants.csv` (with the first try's value) in the same change |
 | A planted sabotage does not compile (2026-11-27) | It leaves a variable unused (/W4 /WX) | Keep every name used in the sabotaged text (`x ? 1.0 : 1.0`, `0.0 * f(P)`) |
 | A PawCore sabotage run and an editor build at once | The sabotage rewrites a PawCore source for a minute; UBT compiles it into the editor | Never build the editor while `sabotage_pawcore.py` runs |
+
+## From the code review of 2026-12-02
+
+- **A cap in `Data/` is only a cap where the reader applies it.** A purchase stops at the cap; Legacy's starting levels do
+  not. Read every capped shop line through `CappedEffect` (P1.15, then F57: three lines, found one at a time).
+- **A value computed and never read passes every fixture** (a job's aura radius: the first try never applied it either).
+  Search for struct fields written and never read outside tests.
+- **One counter, two meanings**: "Stardust ever granted" fed the multiplier and the next grant's subtraction; achievements
+  then came back out of the grant. When a counter gains a writer, list every reader.
+- **"Empty means an old file"** is wrong once empty is a legal value in a new file (F58): decide by the key's presence.
+- **Deleting a save does not delete the game in memory** (F60): the exit's autosave writes it back.
+- **Every event that starts a music track needs the event that ends it** (F59), and a biome with no track of its own
+  inherits whatever was playing.

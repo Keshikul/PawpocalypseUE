@@ -63,6 +63,7 @@ namespace Pc
 		S.CurrentJob = P.CurrentJob;
 		S.RunJob = P.RunJob;
 		S.bRunJobChosen = P.bRunJobChosen;
+		S.bHasRunLock = true;
 		S.RunJobSecond = P.RunJobSecond;
 		S.TutorialDone = X.TutorialDone;
 		// The run's cards and XP (F24), a hand on screen with its contents.
@@ -402,8 +403,10 @@ namespace Pc
 		// Through take_job(): a job not held is refused, and the preference stays "".
 		P.CurrentJob.clear();
 		TakeJob(P, S.CurrentJob);
-		// A save from before the run lock: the job worn mid-run stays on rather than reopening the picker.
-		P.RunJob = !S.RunJob.empty() ? S.RunJob : S.CurrentJob;
+		// A save from before the run lock: the job worn mid-run stays on rather than reopening the picker. Only such a file:
+		// one that carries the lock says what it means, and "no job chosen yet" (a save between a Reawaken and its job pick)
+		// used to come back with last run's job locked and the picker never asked (review CR-14, 2026-12-02).
+		P.RunJob = !S.RunJob.empty() || S.bHasRunLock ? S.RunJob : S.CurrentJob;
 		P.bRunJobChosen = S.bRunJobChosen || !P.RunJob.empty();
 		// Union Rules' second job (F23), stored as it was: it pays nothing once the node is not owned.
 		P.RunJobSecond = S.RunJobSecond;
@@ -839,6 +842,7 @@ namespace Pc
 		Rd.String("current_job", S.CurrentJob);
 		Rd.String("run_job", S.RunJob);
 		Rd.Bool("run_job_chosen", S.bRunJobChosen);
+		S.bHasRunLock = Root.Find("run_job_chosen") != nullptr;
 		Rd.String("run_job_second", S.RunJobSecond);
 		Rd.Bool("unicorn_split", S.bUnicornSplit);
 		Rd.HeldSet("tutorial_done", S.TutorialDone);

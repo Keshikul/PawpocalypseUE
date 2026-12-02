@@ -74,7 +74,9 @@ said "with evolution": the game never has, and pawsim's `kitten_dps_each` explai
 | **Execute** | Capped additive shop line: kills below a HP fraction outright |
 
 **Anything priced off the player's damage reads `player_dps()` (paw + aura together)**, never `aura_dps()` alone,
-or it is worth nothing before the Aura node.
+or it is worth nothing before the Aura node. The four effects priced "on the aura" (the Catnip bomb, Overflow, the Prism,
+Critical Mass) read the aura's damage whether or not the Aura is bought (D43, 2026-12-02: `AuraPricedDps`); the aura itself
+is still exactly 0 until bought.
 
 **Brackets stay separate.** "+X% damage" effects SUM into one additive bracket; "xN damage" effects MULTIPLY on top.
 Collapsing them is the single easiest way to break the economy. Same split for kitten and poop damage.
@@ -144,7 +146,8 @@ sparkle, size.
 - **Two independent gates open a biome**: `required_evolution_stage` in BLOCKS (1-3 stage 1, 4-6 stage 2, 7-8
   stage 3, 9-11 stage 4, 12 stage 5: a boss kill opens a whole block, an event) and `catnip_to_unlock` measured
   against **`lifetime_catnip_this_cycle`** (monotonic, so "bought once" needs no ledger; resets on Reawaken).
-  Travelling backwards is never gated. Passage past a boss's biome asks whether that boss was beaten: **a beaten boss
+  Travelling backwards is never gated (since D43, 2026-12-02, in the code too: a biome at or below the deepest reached this
+  run is open, `IsBiomeReached`, so a Territory start stands in an open biome and the ones behind it are open). Passage past a boss's biome asks whether that boss was beaten: **a beaten boss
   stays beaten** (D17 E1, 2026-11-12; Godot re-locked passage every cycle, so each run re-fought every beaten boss for
   40 Bait, 52 % of the game). A flat Catnip gate paces only the first run or two (income grows
   5-10x a run); biomes 10-12 are priced at ~3 minutes of income at the first Void God kill.
@@ -285,6 +288,9 @@ Fifteen lines, **not uniform** (`UPGRADE_PATHS`):
 
 - **Two currencies, one job each. Never a third.** **Catnip** (kills; the shop; resets on Reawaken less Legacy
   carry-over). **Stardust** (Reawakening and achievements only; buys the tree; never resets).
+- **Since D43 (2026-12-02) the grant subtracts only what Reawakens themselves granted**: an achievement's Stardust is not
+  taken back out of the next grant (`ReawakenStardustGranted`; the first try subtracted it, so a claim before the first
+  Reawaken pushed that Reawaken away). The multiplier still reads all Stardust ever granted.
 - **Reawaken resets** Catnip, shop levels, cards, XP, the skills' 300-kill ticks and the job pick; **keeps** the tree,
   the boss ledger, the evolution stage and, since D17, the passage past beaten bosses. Grants
   `floor(0.125 x sqrt(lifetime_catnip_ever)) - stardust_granted_ever`.
@@ -318,7 +324,7 @@ Fifteen lines, **not uniform** (`UPGRADE_PATHS`):
   E2), **Unicorn** (the mount 2,500 Stardust with a ceremony and a
   rainbow pulse and, since D17 EU, x1.5 paw and aura damage in the multiplicative bracket; Rainbow Poop 600; Rainbow
   Gut; the Prism chain), **Snare** (slows: Deadweight, Funnel, Play With
-  Food, Swarm).
+  Food, Swarm; it works without the Aura since D43, 2026-12-02).
 - **Nothing but a new game resets the tree.** **A node the layout does not seat cannot be bought**: a test asserts
   every data node is drawn and nothing is drawn without data (the v6 tree shipped Legacy unbuyable while every gate
   passed). Layout: even spacing by construction, no link crossing a node or another link (both measured).
@@ -340,7 +346,8 @@ Ten jobs, each a tree node with a gold ring that hands over a JOB: a trade worn 
 paw/aura/kitten/pounce/all damage, Catnip, crit, attack speed, enemy health, spawn rate, extra cards, pounce lock),
 picked once at the start of a run. Beating a boss opens the gate on its job's node (`dropped_by_biome` /
 `gated_by_boss`); Stardust buys it. Each job has a ladder, a verb and a rule-changer under it. **Jobs have never been
-judged as a system by the designer**: port them exactly, do not "fix" them.
+judged as a system by the designer**: port them exactly, do not "fix" them. (One fix, D43, 2026-12-02: a job's
+`aura_radius_multiplier` reaches the aura; the first try computed it and never read it.)
 
 Rules (ported in `PcJobs`, 2026-10-29): the job IN EFFECT is the run lock (`run_job`), never the standing preference
 (`current_job`, what the picker offers back as "last run"); locking sets both, `take_job` the preference only. A Reawaken

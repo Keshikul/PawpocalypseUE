@@ -182,16 +182,17 @@ bool FPawVfxMappingTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("effects off: none counted"), static_cast<int64>(V.Spawned()), static_cast<int64>(0));
 	}
 	{
-		// Lifetimes: a burst is gone after its duration, a swipe after 0.24 s.
+		// Lifetimes: a burst is gone after its duration, a swipe after PawFxLook::StrikeSec (0.30 s since 2026-12-01; 0.24 before).
 		FPawVfx V;
 		const FPawVfx::FContext C = W.Context();
 		V.Burst(C, FVector2D(100.0, 100.0), FLinearColor::White, 50.0, 0.35);
 		V.Swipe(C, FVector2D(0.0, 0.0), FVector2D(10.0, 0.0), 62.0, false, false);
-		V.Tick(W.Context(1.0, 0.2));
-		TestEqual(TEXT("both alive at 0.2 s"), V.Live(), 2);
+		V.Tick(W.Context(1.0, 0.27));
+		TestEqual(TEXT("both alive at 0.27 s"), V.Live(), 2);
+		V.Tick(W.Context(1.0, 0.04));
+		TestEqual(TEXT("the swipe gone at 0.31 s"), V.LiveOf(EKind::Swipe), 0);
+		TestEqual(TEXT("the burst still there"), V.LiveOf(EKind::Burst), 1);
 		V.Tick(W.Context(1.0, 0.05));
-		TestEqual(TEXT("the swipe gone at 0.25 s"), V.LiveOf(EKind::Swipe), 0);
-		V.Tick(W.Context(1.0, 0.11));
 		TestEqual(TEXT("the burst gone at 0.36 s"), V.Live(), 0);
 		// A held field freezes them (a paused tree runs no tween).
 		V.Burst(C, FVector2D(100.0, 100.0), FLinearColor::White, 50.0, 0.35);
@@ -269,21 +270,50 @@ bool FPawVfxLookTest::RunTest(const FString& Parameters)
 		FPawFxCanvas G, U, O;
 		V.Draw(W.Context(), G, U, O);
 		W.Game->Progress().BranchLevels["unlock_aura"] = 0;
-		bool bRing = false, bLift = false, bFeather = false;
-		for (const FColor& C : O.Colors)
+		bool bRing = false, bFeather = false;
+		uint8 Strongest = 0;
+		for (const FColor& C : U.Colors)
 		{
 			const bool bHalo = C.R == Halo.R && C.G == Halo.G && C.B == Halo.B;
-			bRing |= bHalo && C.A == 217;
-			bLift |= bHalo && C.A == 46;
+			bRing |= bHalo && C.A >= 200;
 			bFeather |= bHalo && C.A == 0;
+			Strongest = bHalo ? FMath::Max(Strongest, C.A) : Strongest;
 		}
-		const TArray<FVector2D> Ring = VertsOf(O, Halo);
+		const TArray<FVector2D> Ring = VertsOf(U, Halo);
+		// 2026-12-01 ("make the aura effect much more visible"): on the ground, under the creatures, nothing of it over them.
+		TestEqual(TEXT("the aura on the ground: none of it over the creatures"), VertsOf(O, Halo).Num(), 0);
+		TestTrue(TEXT("the aura on the ground"), Ring.Num() > 0);
 		// Playtest 2026-11-26 (note 31): "the aura shouldn't have a huge round outline. just feather is good".
-		TestFalse(TEXT("no ring round the aura"), bRing);
-		TestEqual(TEXT("no ink edge (the Sticker ring has none)"), VertsOf(O, Ink).Num(), 0);
-		TestTrue(TEXT("the inside an 18 % fill of the concept's yellow"), bLift);
+		TestFalse(TEXT("no hard ring round the aura"), bRing);
+		TestEqual(TEXT("no ink edge (the Sticker ring has none)"), VertsOf(U, Ink).Num(), 0);
+		// Its fill (0.34) under a rim glow toward the edge: well past the first try's 18 % (alpha 46).
+		TestTrue(FString::Printf(TEXT("the yellow at least 30 %% somewhere (strongest %d)"), Strongest), Strongest >= 77);
+		{
+			// Effects off (no wave, no breathing): the fill and its rim glow alone still reach 30 %.
+			FPawFxCanvas G0, U0, O0;
+			V.Draw(W.Context(0.0), G0, U0, O0);
+			uint8 Still = 0, Inside = 0, Outside = 0;
+			double Near = 1e9, Farthest = 0.0;
+			const FVector2D Cat = W.Context().Cat;
+			for (int32 I = 0; I < U0.Colors.Num(); ++I)
+			{
+				const FColor& C = U0.Colors[I];
+				if (C.R != Halo.R || C.G != Halo.G || C.B != Halo.B)
+				{
+					continue;
+				}
+				Still = FMath::Max(Still, C.A);
+				const double D = (FVector2D(U0.Verts[I].X, U0.Verts[I].Y) - Cat).Size();
+				if (D < Near - 1e-6) { Near = D; Inside = C.A; }
+				if (D > Farthest + 1e-6) { Farthest = D; Outside = C.A; }
+				else if (D > Farthest - 0.5) { Outside = FMath::Max(Outside, C.A); }
+			}
+			TestTrue(FString::Printf(TEXT("effects off: the fill and rim alone at least 30 %% (strongest %d)"), Still), Still >= 77);
+			TestTrue(FString::Printf(TEXT("the inside filled, at least 30 %% at the cat (%d)"), Inside), Inside >= 77);
+			TestEqual(TEXT("its outermost edge clear (feathered, no hard edge)"), static_cast<int32>(Outside), 0);
+		}
 		TestTrue(TEXT("its edge fades to clear"), bFeather);
-		TestEqual(TEXT("no gold (Godot's ring)"), VertsOf(O, GodotGold).Num(), 0);
+		TestEqual(TEXT("no gold (Godot's ring)"), VertsOf(U, GodotGold).Num(), 0);
 		const FVector2D Cat = W.Context().Cat;
 		double Far = 0.0;
 		for (const FVector2D& P : Ring)
@@ -348,6 +378,28 @@ bool FPawVfxLookTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("the arc white (the concept's)"), VertsOf(O, White).Num() > 0);
 		TestEqual(TEXT("not Godot's Bone-white"), VertsOf(O, SwipeBone).Num(), 0);
 		TestEqual(TEXT("no Butter on a plain strike"), VertsOf(O, Butter).Num(), 0);
+		// 2026-12-01 ("make the basic attack arc much more visible"): the arc sweeps round the cat where it is, out past its
+		// body (Godot's ran at 55 px, inside the 175 px cat), on its ink edge, thicker than Godot's 9 px.
+		double Far = 0.0;
+		for (const FVector2D& P : VertsOf(O, White))
+		{
+			Far = FMath::Max(Far, (P - C.Cat).Size());
+		}
+		TestTrue(FString::Printf(TEXT("the arc reaches past the cat's body (%.0f px from its centre)"), Far), Far > PawLook::CatPx * 0.5);
+		TestTrue(TEXT("the arc thicker than the first try's 9 px"), PawFxLook::StrikeArcWidth >= 14.0);
+		{
+			FPawVfx Late;
+			Late.Swipe(C, At, To, 62.0, false, false);
+			Late.Tick(W.Context(1.0, PawFxLook::StrikeSec * 0.4));
+			FPawFxCanvas G3, U3, O3;
+			Late.Draw(W.Context(), G3, U3, O3);
+			bool bSolid = false;
+			for (const FColor& Col : O3.Colors)
+			{
+				bSolid |= Col == White;
+			}
+			TestTrue(TEXT("still solid white at 40 % of its life (the first try's had faded to 60 % by then)"), bSolid);
+		}
 		// Later in the sweep the slashes are in: every line drawn is the arc (white), its edge, or a slash, and the slashes
 		// add ink and no white: count the white and the ink before and after.
 		const int32 WhiteEarly = VertsOf(O, White).Num(), InkEarly = VertsOf(O, Ink).Num();

@@ -758,7 +758,6 @@ TEST_CASE("P4.6: the Catches page lists this run's cards only, each with its lev
 	CHECK(Page.Rows.empty());
 	CHECK(Page.Taken == 0);
 	CHECK_FALSE(Page.bPickingAuto);
-	CHECK_FALSE(Page.bAutoPickShown);
 	P.BranchLevels["unlock_aura"] = 1;
 	P.CardLevels["bounty"] = 2;
 	P.CardLevels["close_quarters"] = 1;   // AURA_PULSE 5 s, shrinks the aura to x0.7
@@ -773,7 +772,6 @@ TEST_CASE("P4.6: the Catches page lists this run's cards only, each with its lev
 	for (const Pc::PcCatchesRow& R : Page.Rows)
 	{
 		CAPTURE(R.CardId);
-		CHECK(R.bHeld);
 		CHECK(R.Level == P.CardLevels.at(R.CardId));
 		CHECK(R.MaxLevel == 0); // no last level
 		// The deck's order.
@@ -798,10 +796,6 @@ TEST_CASE("P4.6: the Catches page lists this run's cards only, each with its lev
 	CHECK(RowFor(Page, "close_quarters").Value == Pc::CardEffectValue(D, P, Pc::CardEffect::AURA_PULSE));
 	CHECK(RowFor(Page, "stampede").Value == Pc::CardEffectBestLow(D, P, Pc::CardEffect::CATNIP_BOMB_EVERY));
 	CHECK(RowFor(Page, "stampede").Cost == Pc::CardCostMultiplier(D, P, Pc::CardCost::MOUSE_SPEED));
-	// What stands in a card's way is still told (the card pick, the hints): its rule is unchanged.
-	Pc::PcProgress Q = Fresh(D);
-	CHECK(Pc::CardUnlockHint(D, Q, *std::find_if(D.Cards.begin(), D.Cards.end(), [](const Pc::PcCard& C) { return C.Id == "bloodlust"; })).Requirement
-		== Pc::PcCardRequirement::Pounce);
 }
 
 TEST_CASE("HUD: the Achievements page: claimed, earned, secret or progress; the summary counts what waits")

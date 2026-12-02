@@ -83,11 +83,20 @@ first kitten at 15 min, biome 2 at 13, the first boss at 94, the game ~3 h (177 
 what is uncommitted. Commits and pushes only at the designer's word.
 
 **Gates**: `powershell -ExecutionPolicy Bypass -File tools\check_all.ps1`: the everyday set, 42 gates, ~8-10 min (done is
-exit 0; the last 2026-11-27, HANDOFF-LOG (165)); `-Full`: 49 gates, ~10 h (the sabotages, the long suite, the pad tour). The last complete `-Full` was 2026-11-11/12
-(HANDOFF-LOG (99)): one is owed. The packaged gates (`packaged_languages`, `packaged_bench`, `packaged_pso`,
+exit 0; the last 2026-12-02, HANDOFF-LOG (178)); `-Full`: 49 gates, ~11 h (the sabotages, the long suite, the pad tour).
+The last `-Full` was 2026-12-01/02 (HANDOFF-LOG (177)): every gate but the two sabotage gates passed, and each of their
+25 misses was fixed and proven since (none a code bug). The packaged gates (`packaged_languages`, `packaged_bench`, `packaged_pso`,
 `packaged_soak`) run on a package, which is the designer's word (doc 09 §7, doc 10).
 
 ### Waiting on the designer
+
+- **D42 (HANDOFF-LOG (174), 2026-12-01)**: the aura on the ground and stronger, the attack arc a crescent round the cat,
+  the cat's strike paw and lean, the dead turning over with X eyes: a look in play; committed in (178). Steam approved
+  the store page; it goes live once the designer has made it prettier.
+- **The Steam media redone (HANDOFF-LOG (175), 2026-12-01)**: the capsules (the rider larger, no weapon), 13 screenshots,
+  19 GIFs (1170 px strips, the dancing title, headings, the enemy parade), the trailer on the beat (35 s, the end card,
+  (176)-(178)); store text version 5 is on Steam in English with its GIFs, SAVED, not published (HANDOFF-LOG (178)):
+  the designer publishes. Build 0.1.7 on Drive.
 
 - **Hold to buy** (HANDOFF-LOG (168), D39): skill tree nodes are held a second to buy (shake, zoom, rainbow outline, gold
   burst); a feel check in play; the legend says "{press} Hold to buy" (approved 2026-11-28, (169)).

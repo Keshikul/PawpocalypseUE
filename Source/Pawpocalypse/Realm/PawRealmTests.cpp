@@ -492,6 +492,9 @@ bool FPawRealmViewTest::RunTest(const FString& Parameters)
 		double TotalMs = 0.0, WorstMs = 0.0;
 		const int32 Frames = 300;
 		int32 Kills = 0, Strikes = 0, Events = 0;
+		int32 MostCorpses = 0, PawFrames = 0, LeanFrames = 0, XEyeFrames = 0, OneFootFrames = 0, FeetWrong = 0;
+		int32 StrikeFrames = 0, SwipeMissing = 0;
+		const int32 PawCell = Atlas->Find(TEXT("player_paw"));
 		const int64 SpawnedBefore = View->EffectsSpawned();
 		for (int32 Frame = 0; Frame < Frames; ++Frame)
 		{
@@ -519,7 +522,46 @@ bool FPawRealmViewTest::RunTest(const FString& Parameters)
 				Kills += E.Kind == Pc::PcFieldEventKind::Killed ? 1 : 0;
 				Strikes += E.Kind == Pc::PcFieldEventKind::Strike ? 1 : 0;
 			}
+			// A strike's own effect: its swipe, live after the frame that struck (FPawVfx::OnFrameEvents).
+			bool bStruck = false;
+			for (const Pc::PcFieldEvent& E : Realm->GetSim().FrameEvents)
+			{
+				bStruck |= E.Kind == Pc::PcFieldEventKind::Strike;
+			}
+			if (bStruck)
+			{
+				++StrikeFrames;
+				SwipeMissing += View->GetVfx().LiveOf(FPawVfx::EKind::Swipe) > 0 ? 0 : 1;
+			}
+			// 2026-12-01: the dead turn over (corpses), the cat swats with its paw and leans into it.
+			MostCorpses = FMath::Max(MostCorpses, View->LiveCorpses());
+			bool bPawNow = false, bOneFoot = false;
+			for (const FPawSprite& S : View->GetRenderer()->LastSprites(EPawLayer::Overlays))
+			{
+				bPawNow |= S.Cell == PawCell && PawCell != INDEX_NONE;
+			}
+			for (const FPawSprite& S : View->GetRenderer()->LastSprites(EPawLayer::Bodies))
+			{
+				bOneFoot |= Atlas->Cells.IsValidIndex(S.Cell) && Atlas->Cell(S.Cell).Id.StartsWith(TEXT("player_cat_stage_"))
+					&& Atlas->Cell(S.Cell).Id.EndsWith(TEXT("_strike"));
+			}
+			PawFrames += bPawNow ? 1 : 0;
+			OneFootFrames += bPawNow && bOneFoot ? 1 : 0;
+			FeetWrong += bPawNow != bOneFoot ? 1 : 0;
+			for (const FPawSprite& S : View->GetRenderer()->LastSprites(EPawLayer::Bodies))
+			{
+				const FString Id = Atlas->Cells.IsValidIndex(S.Cell) ? Atlas->Cell(S.Cell).Id : FString();
+				LeanFrames += Id.StartsWith(TEXT("player_cat_stage_")) && FMath::Abs(S.Angle) > 1e-3 ? 1 : 0;
+				XEyeFrames += Id.StartsWith(TEXT("enemy_")) && FMath::Abs(FMath::Abs(S.Angle) - UE_DOUBLE_PI) < 0.5 ? 1 : 0;
+			}
 		}
+		TestTrue(FString::Printf(TEXT("the dead turn over before they go (at most %d at once)"), MostCorpses), MostCorpses > 0);
+		TestTrue(TEXT("a dead enemy drawn on its back"), XEyeFrames > 0);
+		TestTrue(FString::Printf(TEXT("the strike paw swats (%d frames)"), PawFrames), PawFrames > 0);
+		TestTrue(TEXT("the cat leans into its strikes"), LeanFrames > 0);
+		// Designer, 2026-12-01: "the cat still has 2 front paws. One of the paws should be missing".
+		TestEqual(TEXT("while the paw swats the cat stands on one front foot (and only then)"), FeetWrong, 0);
+		TestEqual(TEXT("every paw frame drew the one-footed cat"), OneFootFrames, PawFrames);
 		const int64 Spawned = View->EffectsSpawned() - SpawnedBefore;
 		UE_LOG(LogPaw, Display, TEXT("PAW_EVENTS %d events over %d frames: %d kills, %d strikes, %lld effects"), Events, Frames, Kills,
 			Strikes, Spawned);
@@ -531,7 +573,8 @@ bool FPawRealmViewTest::RunTest(const FString& Parameters)
 		// What is drawn is what is live: every mouse, kitten, add, the boss and the cat; a shadow under each that stands (the
 		// boss and its adds have none: boss.tscn, boss_add.gd).
 		UPawSpriteRenderer* R = View->GetRenderer();
-		const int32 Bodies = static_cast<int32>(F.LiveCount() + F.AwakeKittens() + static_cast<int64_t>(F.Adds.size())) + (F.bBossUp ? 1 : 0) + 1;
+		const int32 Bodies = static_cast<int32>(F.LiveCount() + F.AwakeKittens() + static_cast<int64_t>(F.Adds.size())) + (F.bBossUp ? 1 : 0) + 1
+			+ View->LiveCorpses(); // the dead still turning over (2026-12-01)
 		// A rigged mouse (R5) is drawn as its layers: its body layer is its one body, its wings and legs are drawn beside it.
 		int32 Limbs = 0, LimbsWanted = 0;
 		for (const FPawSprite& S : R->LastSprites(EPawLayer::Bodies))
@@ -592,6 +635,10 @@ bool FPawRealmViewTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("the pool holds at least what is drawn"), R->PoolSize(EPawLayer::Bodies) >= Bodies);
 		TestTrue(TEXT("the paw struck and killed"), Strikes > 0 && Kills > 0);
 		TestTrue(TEXT("every strike and kill made its effect"), Spawned >= Strikes + Kills);
+		// That count holds with the events' effects gone (the rush's ring and the job's are the frame's own): the swipe is
+		// the strike's (view_no_effects MISSED, check_all -Full 2026-12-02).
+		TestTrue(FString::Printf(TEXT("every frame that struck shows a swipe (%d of %d without)"), SwipeMissing, StrikeFrames),
+			StrikeFrames > 0 && SwipeMissing == 0);
 
 		// Review CR5 (2026-11-10): an empty effects band is cleared once, when it empties, not every frame: each clear (and each
 		// create) rebuilds the mesh's collision body and its scene proxy, and three bands did it every frame, empty or not.
@@ -682,6 +729,7 @@ bool FPawRealmViewTest::RunTest(const FString& Parameters)
 			Settings->SetEffectsEnabled(false);
 			const int64 OffBefore = View->EffectsSpawned();
 			int32 OffKills = 0;
+			const int64 CorpsesBefore = View->CorpsesMade();
 			for (int32 Frame = 0; Frame < 120; ++Frame)
 			{
 				double TX = F.CatX, TY = F.CatY, Best = 1e30;
@@ -704,6 +752,7 @@ bool FPawRealmViewTest::RunTest(const FString& Parameters)
 			}
 			TestTrue(TEXT("effects off: the hunt still kills"), OffKills > 0);
 			TestEqual(TEXT("effects off: no burst"), View->EffectsSpawned(), OffBefore);
+			TestEqual(TEXT("effects off: no dead enemy turns over"), View->CorpsesMade(), CorpsesBefore);
 			Settings->SetEffectsEnabled(true);
 		}
 		else

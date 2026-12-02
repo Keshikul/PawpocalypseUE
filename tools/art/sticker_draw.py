@@ -293,6 +293,7 @@ DROP = "M0 -9 C 3 -4, 6 -1, 6 2.5 C 6 6, 3 8, 0 8 C -3 8, -6 6, -6 2.5 C -6 -1, 
 def eye(x, y, r, px=0.0, py=0.0):
     """A panicked eye: a white with the eye's ink, the pupil pushed off-centre (the two eyes look different ways)."""
     C(x, y, r, EYE, {"lw": EYE_LW})
+    _parts[-1]["eye"] = True   # the eye's white: where a dead enemy's X goes (tools/gen_enemy_eyes.py); the SVG ignores it
     C(r2(x + px * r * 0.42), r2(y + py * r * 0.42), r2(r * 0.34), "INK")
 
 

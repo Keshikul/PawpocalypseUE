@@ -793,6 +793,25 @@ bool FPawTreeTextTest::RunTest(const FString& Parameters)
 			TestFalse(TEXT("no Next before it is owned"), Card->IsNextShown());
 			TestTrue(TEXT("its price on the chip"), Card->IsCostShown());
 			TestTrue(TEXT("too poor (browsing): why, on the red chip"), Card->IsBlockShown());
+			// Owned, not maxed: Now -> Next, the effect at this level and at the next (tree_tip_no_next MISSED, -Full
+			// 2026-12-02: only the not-bought tip was read).
+			const int64 Max = Pc::BranchMaxLevel(*Claws);
+			if (TestTrue(TEXT("claws has a next level"), Max > 1))
+			{
+				const int64 Was = W.P().BranchLevels["claws"];
+				W.P().BranchLevels["claws"] = 1;
+				Tree->ShowTip(TEXT("claws"), true);
+				TestEqual(TEXT("owned: what it does now"), S(Card->GetNow()), S(PawText::TreeEffect(Pc::TreeEffectPhrases(W.D(), "claws", 1))));
+				TestTrue(TEXT("and Next shown"), Card->IsNextShown());
+				TestEqual(TEXT("what the next level does"), S(Card->GetNext()), S(PawText::TreeEffect(Pc::TreeEffectPhrases(W.D(), "claws", 2))));
+				// Maxed: Now alone, no price.
+				W.P().BranchLevels["claws"] = Max;
+				Tree->ShowTip(TEXT("claws"), true);
+				TestEqual(TEXT("maxed: what it does"), S(Card->GetNow()), S(PawText::TreeEffect(Pc::TreeEffectPhrases(W.D(), "claws", Max))));
+				TestFalse(TEXT("maxed: no Next"), Card->IsNextShown());
+				TestFalse(TEXT("maxed: no price"), Card->IsCostShown());
+				W.P().BranchLevels["claws"] = Was;
+			}
 		}
 		// An unlock's title has no count.
 		Tree->ShowTip(TEXT("unlock_aura"), true);

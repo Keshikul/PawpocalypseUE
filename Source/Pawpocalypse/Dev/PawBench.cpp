@@ -189,7 +189,8 @@ namespace
 
 			// What is drawn is what is live (the view drew this frame's field before this ticker ran).
 			const UPawSpriteRenderer* R = View->GetRenderer();
-			const int32 Bodies = static_cast<int32>(F.LiveCount() + F.AwakeKittens() + static_cast<int64>(F.Adds.size())) + (F.bBossUp ? 1 : 0) + 1;
+			const int32 Bodies = static_cast<int32>(F.LiveCount() + F.AwakeKittens() + static_cast<int64>(F.Adds.size())) + (F.bBossUp ? 1 : 0) + 1
+				+ View->LiveCorpses(); // the dead still turning over (D42, 2026-12-01)
 			// A rigged mouse (R5) is drawn as its layers: its body layer is its one body, its wings and legs are beside it.
 			int32 Limbs = 0;
 			const UPawSpriteAtlas* At = R ? R->GetAtlas() : nullptr;

@@ -8,6 +8,291 @@ in whichever file holds it.
 
 ---
 
+## 2026-12-02 (178) - The dead Catches code deleted; the trailer's Reawaken holds into the end card; store text v5 on Steam (saved); build 0.1.7; committed and pushed
+
+**Where the project is.** As (177), plus this entry; (174)-(178) committed and pushed on `phase8-pace-media-bosses`
+(see the commit). The designer: "Delete the dead code. Also. The video after the awakening screen you can still see a bit
+of gameplay and a bit of the skill tree before the screen starts fading to black. The awakening screen should be slightly
+longer so it's the one that fades. After the awakening fade the end screen. The end screen is good. Did you change the
+text for description? If not do so please. Also upload latest build to drive. Commit and push."
+
+**What happened.**
+- **The dead code** ((177)'s list), deleted:
+  - PawCore: `CardUnlockHint` with `PcCardHintKind` / `PcCardHint` (PcCards), `PcCatchesRow::Hint` and `bHeld` (always
+    true), `PcCatchesPage::bAutoPickShown` (Auto-Card is retired). `PcCardRequirement` stays: the card draw uses it.
+  - The HUD: the Catches page's rank sort, locks, hint switch and `CardRequirementKey`, and its Auto-pick box
+    (`AutoPickButton`, `ToggleAutoPick`, `GetAutoPickButton`); `RefreshCatches` now lays out the run's cards in deck
+    order (what it did before: every row ranked the same). The asset's orphan button removed too
+    (`bake_widgets.py --run --graft "PawHudScreen=remove:AutoPickButton"`: "removed (1 widgets)").
+  - The words: 12 ST_UI rows (`CATCHES_auto_pick`, `CATCHES_not_taken`, ten `CATCHES_hint_*`), their 9 TextOverrides
+    rows, and in the 22 translation files the same 12 rows each, dropped by `port_po.py` (264 rows, nothing else
+    changed; `--check` clean).
+  - Tests: the hint test added overnight and the P4.6 test's checks of the removed fields went; "no auto-pick box"
+    went from UI.Hud.Catches (no box left). Sabotages: 6 PawCore and `hud_catches_box_always` retired with a dated note,
+    `hud_catches_rows_all_shown` retargeted (`I < Taken`).
+  - Proof: PawCore 243 tests pass; **every sabotage on PcCards.cpp and PcHud.cpp (109) CAUGHT** and the 4 on the HUD's
+    Catches code CAUGHT, each with its clean build passing.
+- **The trailer**: the Reawaken take's ceremony is on screen 0.6-2.4 s; the shot (0.4 s, 8 beats) ran on into gameplay and
+  the tree before its fade. The ceremony's hold is one still frame in the game (measured: no pixel moves 1.2-2.3 s), so
+  `store_clips.py` now holds it (`HOLD_FROM = {"reawaken_ui": 2.25}`: trim, then tpad clone): the ceremony stays up and
+  is what crossfades into the end card. Still 35.1 s; `--trailer` cuts the trailer alone. On Drive.
+- **Store text v5 on Steam** (English; Store Page Admin > Description; SAVED, not published): the short description and
+  the About in Steam's [h2]/[p] BBCode, with the GIFs the designer had uploaded there by name: title_dance, hunt,
+  kittens, cards, biomes + boss + enemy_parade, tree_zoom, rider. It replaced the designer's own unpublished edit of v4
+  (with aura, pounce and rider), kept word for word in `docs/STEAM-PAGE-DRAFT-2026-11-18.md`. Read back after a reload;
+  the other 22 languages untouched (still v4).
+- **check_all (everyday)**: the first run FAILED one gate: UI.Text.PortWords' floor of 270 port-English lines (the
+  deletion took 9 TextOverrides rows); the floor is 261 now, dated. Then **exit 0, every gate passed (45)**.
+- **Build 0.1.7** (`package.py --bump`, Development; the designer: "upload latest build to drive"): audit PASS 404.3 MB,
+  languages PASS, bench PASS (game thread p99 3.8 ms, 44 draws), PSO PASS (0 misses). No soak on it (0.1.6's 5x soak
+  passed the night before; 0.1.7 differs by the deleted code only).
+- **Drive**: the trailer; `Builds/Pawpocalypse-0.1.7-dev-2026-12-02-playtest.zip` (218.2 MB, tested, byte-identical;
+  0.1.6's zip removed), `Logs/Pawpocalypse-logs-20261202.zip` (15.6 MB; 20261201's removed); the Promotional and
+  Steam READMEs.
+- **KB**: Steam/03 (the Description editor: [p] BBCode, custom images by name, scripting its textarea, read what is saved
+  first); U/18 §8 (how mutants drift over weeks, from (177)).
+
+### Open (the designer's)
+- **Publish the store page** (Store Page Admin > Publish) when happy with v5 and its GIFs; then the 22 translations of
+  v5 when wanted (the store page is translated on the designer's word).
+- The demo's decisions (DEMO-PLAN), a Steam build when wanted (Steam still 0.1.4).
+
+### Next step
+The designer's call on the open items above.
+
+---
+
+## 2026-12-02 (177) - The night: soak PASS, -Full's stale sabotages; the demo proposal (Next Fest February 2027 cancelled); the trailer shortened to an end card
+
+**Where the project is.** As (176), plus this entry, uncommitted. `check_all -Full` (00:01-11:05) failed its two sabotage
+gates on drift since the last complete -Full (2026-11-11); every miss is now fixed and proven (below), and the everyday
+check_all passes (exit 0).
+
+**The night** (docs/OVERNIGHT-PLAN-2026-12-01.md, its Progress section):
+- check_all everyday: one gate FAILED, "sabotage targets current" (three realm sabotage targets repeated by (176)'s
+  capture code). Fixed: the targets carry a neighbouring line (`tools/sabotage_realm.py`).
+- **The 5x soak on 0.1.6: PASS** (won; 157 cards, 13 Reawakens; frame p99 20.3 ms, one 223 ms frame at game minute 4.1;
+  memory 970 -> 1024 MB; 0 refused presses).
+- pawsim: unchanged by D42 (won at 192-194 min).
+- **-Full: every other gate PASS** (L1 long suite, mirror 200k, fuzz 30k, L4 pad-only, DataTable parity, the L3 suites).
+- **"PawCore sabotage" FAILED, 11 MISSED; all 11 now CAUGHT** (`sabotage_pawcore.py --only`, the clean build passing):
+  - 9 `catches_*`: their filter "HUD: the Catches page*" named a test P4.6 replaced. Four aimed at the page now aim at
+    "P4.6: the Catches page*" (it asserts each); five aimed at `CardUnlockHint` (the hints of cards not taken; **no game
+    code calls it since P4.6**, PcHud.h's `Row.Hint` is "unused") aim at a new test "Cards: what stands in a card's way"
+    (`PcHudTests.cpp`: the old page's hint checks, on the rule itself).
+  - `pounce_not_engaging`: since D35 (boss_hit_radius_px 130) the test's cat 120 px from the boss engaged it by contact;
+    the cat now stands between the contact reach and the Pounce's (from data), and the test first asserts no engagement
+    (`PcFieldBossTests.cpp`).
+  - `sky_clouds_warm_first`: the sky test's "between the two colours" was too loose for clouds 3/255 apart; it now
+    asserts the exact breath lerp (`PcRainbowTests.cpp`).
+- **"Realm sabotage" FAILED, 14 MISSED** (of 769; the three targets fixed in the evening CAUGHT):
+  - **3 real gaps, a test each (CAUGHT):** `view_no_effects` (Realm.View counted every effect spawned, and the frame's
+    own, the rush's ring round the cat, kept the count up with the strike and kill effects gone: now every frame that
+    struck shows a swipe); `tree_tip_no_next` (Tree.Text read only a skill not bought: now Now -> Next owned, and maxed);
+    `icons_bait_wrong_unit` (UI.Icons: the first try's Bait icon under boss_summon_free 0, the switch put back).
+  - **2 retargeted (CAUGHT):** `prompt_text_fixed_family` -> Input.Prompts (Tree.Text no longer reads a prompt line);
+    `tree_hub_fixed_width` did not build (HubPlateW/H went with the dark plate): a fixed 120x30 now.
+  - **9 retired, their code cannot run** (`tools/sabotage_realm.py`, a dated note naming each): the Catches page's
+    Auto-pick box (only for a save owning the retired, refunded Auto-Card), its hints, ranks and locks (since P4.6 every
+    row is a held card); the card pick's level dots (no card has a last level, D33 E4); MakeThemeBar's fill (its one
+    caller, the rainbow, replaces it); the title's unfinished-language filter (during the translation freeze all 23 are
+    offered: back at the retranslation).
+- **For the designer: dead code** (deleted in (178), on the designer's word) to delete or keep: `Pc::CardUnlockHint` / `PcCatchesRow::Hint`, and in
+  `PawHudScreen.cpp` the Catches page's hint switch, ranks, locks and Auto-pick box with the `CATCHES_hint_*`,
+  `CATCHES_not_taken` and `CATCHES_auto_pick` lines (string-table rows, so not done overnight).
+
+**The designer's notes on (176)'s media, done:**
+- `boss` GIF: froze ~1 s at the end: the Litter King is the last boss, his kill wins the game and the field stops; it now
+  ends on the kill frame (5.6 s).
+- `cards` GIF: the LEVEL title and the auto-pick button cropped away (five cards alone, 1170x356).
+- **Trailer, 46 -> 35 s:** the score fades in over the first bar; tree_three, unicorn_ui and rider cut (the designer:
+  after 0:30 it repeats); from beat 66 (0:30.5) the Reawaken shot crossfades into an **end card**: store_art_game's
+  scene at 1920x1080 (the rider a little smaller, the horn clear), pushing in slowly, and from the bar line at 0:31.4
+  store_title_gif's dance (one loop a bar) dropping in with an overshoot; the score fades out (quarter-sine) to the end.
+  `store_clips.py`: `end_card()`, END_FADE_BEATS, MUSIC_IN_BEATS, END_HERO; ffmpeg xfade between the cut body and the card.
+- Drive: boss.gif, cards.gif and the trailer replaced; the README's lines updated.
+
+**The demo** (`docs/DEMO-PLAN-2026-12-02.md`, for the designer): **Valve cancelled Next Fest February 2027**
+(2026-11-30; next June 14-21, 2027, the game unreleased until then); CLAUDE.md's Q4 noted. Recommended cut: realms 1-3,
+ending at the second Reawaken (pawsim 43-55 min), no carry-over, a separate demo page, no achievements.
+
+**check_all (everyday) after the fixes: exit 0, every gate passed (45)** (2026-12-02 afternoon).
+
+**Next step.** The designer: the demo's decisions (which fest, where to cut: DEMO-PLAN), the dead-code cleanup above,
+store text v5 and which GIF goes where, then a commit of (174)-(177) and a Steam build when asked (Steam still 0.1.4).
+
+---
+
+## 2026-12-01 (176) - The GIFs after the designer's notes: a larger aura, two bosses, five cards on a clear background, a busier hunt, the tree zooming onto a skill, a purple frame, every GIF under 22 MB
+
+**Where the project is.** As (175), plus this entry's work, uncommitted. The designer's notes on (175)'s GIFs: the aura
+larger; biomes "unsupported file type"; the boss GIF to cut to another boss as the first dies and end as that one dies;
+the cards GIF flashing white, wanted on a clear background with more cards "like balatro"; the enemy parade "amazing";
+the hunt idle too often; the tree zoom to land on a skill, not the middle, faster, the unlock after it; a purple vignette
+or border on every GIF with a background; then Drive, the old ones removed; and an overnight plan.
+
+**What happened.**
+- **Capture tools** (`Dev/PawShot.cpp`, `UI/PawSkillTreeScreen`, `Realm/PawRealmView.cpp`): `paw.ZoomTo` (the tree zoomed
+  about a node and panned toward it: `UPawSkillTreeScreen::ZoomToward`), `paw.Extra n` (a hand of 3 + n cards),
+  `paw.HudOpacity` (the HUD faded; the card hand is on the menu stack and stays), `paw.Solid <hex>` (a cvar: the field
+  drawn as one flat colour in the backdrop effects band; a floor quad read its colour as UVs and came out green),
+  PAW_BOSS up/down lines and the frame on PAW_FIELD lines; the cat fights 150 px beside a boss (95 hid the 1.8x bosses).
+- **Takes and cuts** (`tools/store_clips.py`): the GIFs are now parts joined by gifsicle, timed from the logs (the
+  bosses' deaths; the hunt's busiest five seconds); `boss` = the Park Tyrant to its death, then the Litter King
+  (`boss2`, `paw.Ever 8e15`: a 2.9 s fight) to its collapse; `aura` with Aura Reach 6 and two Aura Radius levels (about
+  190 px against 90); `hunt` with a fuller field; `tree_zoom` eases onto Instinct in 0.7 s, then the hold, ending 0.6 s
+  after the purchase (a tooltip opens after); `cards` (`cards_clear`): five cards over magenta with the HUD faded,
+  keyed per pixel to a clear background (the white flash was the field's frame before the hand: gone), cut from the
+  hand's first frame to the frame it closes (it loops). **The frame**: a 30 % vignette in the capsule's sky purple and a
+  4 px rounded #4E3670 rim, corners clear, on every strip with a background (compared with a vignette alone and a border
+  alone on the Backyard and the Mythic Realm: both together read best, neither muddies the colours).
+- **Sizes**: Google Drive previews a GIF up to about 25 MB (the 52 MB biomes was the "unsupported file type"). 128
+  colours and a bayer-5 dither (21 MB for 5 s, the same to the eye as 255/bayer-4's 27 MB); biomes 20 fps, a palette
+  per realm. Every GIF 3.8-21.8 MB.
+- **Drive**: `Promotional/Steam/gifs` (19 GIFs) and `trailer/` replaced, the README's GIF section rewritten.
+- **KB**: Steam/05 (Drive's preview limit, palette sizes, keyed clear-background captures, the poster frame, the frame
+  look), U/24 (ffmpeg's palettegen with a looped image input, a floor quad's colour read as UVs, tour step costs).
+- Not re-run: check_all (the capture tools and one public method on the tree screen changed; they build: the editor
+  build after each change). It runs tonight (docs/OVERNIGHT-PLAN-2026-12-01.md).
+
+---
+
+## 2026-12-01 (175) - The Steam media redone: capsules, 13 screenshots, 19 GIFs, the trailer on the beat, text v5; build 0.1.6
+
+**Where the project is.** As (174), plus this entry's work, uncommitted (the commit waits for the designer's word).
+The designer: "now that all is done we should start work on the steam game": new screenshots (the new tree, the
+realms); the capsule's cat-unicorn "much larger", no weapon, every Steam image redone; GIFs like Scritchy Scratchy's,
+Bills Must Be Paid's and Balatro's (thinner, higher quality, animated title text with no background, the logo's letters
+dancing, the enemies in a line, the tree zoomed out then a skill held, three unlocks back to back, the cat on one spot
+while the biomes change, a card pick, every old one redone); the trailer again, the cursor "moving fluidly", the shots
+changing on the music's beats; the text "lighter in the jokes and more descriptive"; then the new build and every new
+asset to Drive, the old ones removed.
+
+**What happened.**
+- **Research** (a subagent, measured; KB Steam/05): the three pages' About media are VP9/MP4 strips: Bills 1170x380 at
+  60 fps, Scritchy 780x380 and 780x100 transparent titles, Balatro 780x190-316 transparent at 25 fps; the column is 780
+  px. Ours were 780 px, 15 fps, `gifsicle --lossy` 40-140 (the cause of "low resolution").
+- **Store images** (`tools/store_art_game.py`): the rider 1.5x larger in every capsule (hero_h 0.74 -> 1.12 and the
+  like), no lance (`posed_rider_svg(lance=False)`), lowered in the header so the horn clears the logo. 13 PNG + PSD.
+- **Screenshots** (`tools/store_shots.py`, 13): the Backyard, the Park Tyrant, the Litter King (new, before UnlockStages
+  marks every boss beaten), City Rooftops, a card pick, the Kitchen's kitten army, the Realms tab, the Reawaken, the
+  Compass tree whole and zoomed, the Unicorn, the Mythic Realm and the Factory on the unicorn. The leave question's Enter
+  left the keys on an Upgrades row whose tooltip covered the field: those two shots open the Reawaken and Jobs pages.
+- **GIFs** (`tools/store_clips.py`, `GIF_W` 1170): 11 gameplay strips (1170x380; the tree 1170x426, the cards 1170x652)
+  at 30 fps, a palette per frame, ordered dither, no lossy step (13-52 MB each, under Steam's 100 MB): hunt, aura,
+  pounce, boss, biomes (new: the cat still, all twelve realms, a change every other beat), realms, rider, kittens (new: a
+  dozen kittens in the Backyard), tree_zoom and tree_three (new), cards (new: the keys move over the hand). New tools:
+  `tools/store_title_gif.py` (the logo's letters hop and rock, the paws wave; with `--text` the six About headings in
+  the logo's lettering, 780x100, clear background; the letters drawn one by one by Drive's `Logo/recreated/source`
+  recreate.py) and `tools/store_parade_gif.py` (every enemy drawing marching left, the cat bounding after them, a seamless
+  12 s loop, 1170x240, clear background).
+- **The capture tools** (`Dev/PawShot.cpp`): `paw.Steer glide` (a hand: crowd to crowd, the aim low-pass filtered, a soft
+  spring at ~400 px/s, kept in the field's middle band), the punch-in camera tighter (6/s, was 2.5), `paw.Release` (let
+  go of a held node), `paw.Zoom` without its 30-frame pause (an eased zoom a step a frame).
+- **The trailer** (46 s): the score's beat grid MEASURED from the audio (130.000 bpm, the downbeat 0.891 s, was 0.924: 33
+  ms late; the breakdown 44.3-46.1 s, the drop 48.891 s); cuts in beats (`TRAILER` (take, start, beats)), a take's moment
+  placed on a beat from its log (`step_time`, PAW_STEP frames): the tree's purchase one beat before the drop, the three
+  unlocks three beats apart, the realms changing every other beat; the recreated logo at the end.
+- **Text, version 5** (`docs/STEAM-PAGE-DRAFT-2026-11-18.md`, a DRAFT): short description 240 characters, About 313 words,
+  six headings, three dad puns, counts re-read from Data/, no skill count, VOCAB/BANNED clean. English only; not on
+  Steam (version 4 is, saved, not published).
+- **Gates**: check_all (everyday) exit 0 (`build/check_all_174b.log`), after the capture tools changed.
+- **Build 0.1.6** (`package.py --bump`, Development; the designer: "move new build ... to drive"): the first package
+  FAILED its bench and PSO gates on "drawn != live" bodies: the bench counted one body per live thing and D42's corpses
+  are bodies too (the Realm.View test had been fixed, `Dev/PawBench.cpp` had not). Fixed (`+ View->LiveCorpses()`) and
+  packaged again (no second bump: the first never left the PC): audit PASS 404.3 MB, bench PASS (game thread p99 2.97
+  ms, 43.8 draws), PSO PASS (0 misses), languages PASS (`build/package_174b.log`). No soak run on it.
+- **Drive** (old ones removed, as asked): `Builds/Pawpocalypse-0.1.6-dev-2026-12-01-playtest.zip` (218.2 MB, tested;
+  the 0.1.4 Steam zip, the 0.1.4 and 0.1.5 playtest zips removed), `Logs/Pawpocalypse-logs-20261201.zip` (the older
+  three removed); `Promotional/Steam`: the game-art set (PNG, PSD, checks), 13 screenshots (`localized/` removed: it
+  showed the Bait button), 19 GIFs (the old 6 removed), the trailer, `text/description-v5-draft.md`, the README; the
+  Promotional README's map. Not on Drive (the formats rule): the webm/mp4 clips.
+- **Memory**: the store page's model pages and style (store-page-style).
+- **KB**: Steam/05 (GIF strips that survive Steam's re-encode), U/18 §4 (cutting to a measured beat grid, tour step
+  costs, a cursor that reads as a hand).
+
+### Open (the designer's)
+- Approve or change text version 5; then its 22 translations and the Steamworks upload (publishing is the designer's).
+- Which screenshots and GIFs go where (the page draft suggests a place for each); uploading them and the new capsules to
+  Steamworks.
+- GIF or video: Steam keeps 60 fps only from an MP4/WebM upload (the reference pages' clips are 60 fps); Drive keeps GIF
+  only (the designer's rule). The webm/mp4 of each strip can be made from the same takes on a word.
+- Play 0.1.6 (D42 in play); a Steam upload of it is the designer's word.
+- Everything open in (174).
+
+### Next step
+The designer's read of text version 5 and the media; then the translations of version 5 and the Steamworks uploads.
+
+---
+
+## 2026-12-01 (174) - D42: the aura and the arc more visible, the cat's strike swing, the dead turn over with X eyes
+
+**Where the project is.** As (173), plus this entry's work, uncommitted (the commit waits for the designer's word). Steam
+approved the store page (the designer, 2026-12-01; it is not live yet: the designer wants the page prettier first, and some
+game fixes before). The designer: "make the aura effect much more visible. Also make the basic attack arc much more visible.
+Also could you add some animations to the main character? So on basic attack the paw swipes together with the arc (but
+close to body, not too much movement) also the head maybe can bob a bot? Or the eyes can slightly shrink, or the tongue
+extent. Also maybe we can try creating enemy death animations? ... flips on it's back and the eyes become X X and it
+vanishes quickly after that? Also would you recommend any other improvements?"
+
+**What happened** (doc 01 D42 has every number).
+- **Found**: the base aura (77 px) is smaller than half the 175 px cat, and the first try's arc ran at 55 px round the
+  cat's centre: the cat hid most of both.
+- **The aura** (`tools/art/fx_look.py` AURA_*, `gen_fx_look.py` -> `PawFxLook.h`; `FPawVfx::DrawAura`): on the ground
+  (UNDER band), fill 0.18 -> 0.34, a soft rim glow toward its edge (feathered both ways, no line: note 31), breathing, a
+  soft wave rolling out every 1.4 s. The Unicorn's rainbow ring kept, on the ground too.
+- **The arc** (STRIKE_*): a crescent (16 px at its thickest, pointed ends) on its ink edge at 96 px round the cat's
+  CURRENT position, sweeping 2.4 rad in 0.30 s, solid for 45 % of its life, over a soft swoosh; the claw slashes bigger,
+  still on the victim.
+- **The cat** (`PawFieldLook.h` StrikePose, `APawRealmView::DrawCreatures`): a new sprite `player_paw` (drawn in
+  `sticker_art.py strike_paw`: the forearm, a stripe, the paw, toe lines, three claws; NOT from a concept: the designer's
+  look to approve) pops out of the chest raised, swats down and pulls back with each strike; the cat leans 6 degrees into
+  the blow (the head dips forward: the "head bob") and squashes 5 %. Its place is worked out from the drawings like the hat
+  (`sticker_art.py --overlays`; the art build stops when `PawFieldLook.h` differs). The eyes shrinking and the tongue were
+  not built: they need the head drawn as its own layer (the atlas is 79 % full; a head cell per stage is ~7 %).
+- **One front foot while it swats** (the designer, after the first GIFs: "When the hit attack plays the cat still has 2
+  front paws. One of the paws should be missing"): `sticker_art.strike_cat_svgs` writes each stage less its front-most
+  foot (`player_cat_stage_<n>_strike`, the same frame, so it swaps in exactly), drawn while the strike paw is out. Seven
+  more cells overflowed the one-page atlas (shelf packing: a second page at 87 % of a page's texels): `pack_atlas.py` now
+  packs on a skyline (bottom-left, tallest first) and the strike cells are 1.8x (`STRIKE_CELL_SHARE` 0.9; 2x still takes a
+  second page): one page, 85 % full (every cell moved: re-imported). Test: while the paw swats the cat stands on one front
+  foot, and only then; sabotage `strike_keeps_both_feet` CAUGHT (`look_cat_wears_the_kitten` and `no_strike_paw`
+  retargeted, CAUGHT: `build/sabotage_realm_174b.log`).
+- **The dead** (CorpsePose, `FCorpse`): a killed enemy hops 12 px and turns over in 0.10 s, lies on its back with X eyes
+  0.14 s, then pops away (swells a touch, shrinks to nothing) in 0.16 s. Opaque throughout (shrinks, never fades). The X
+  eyes come from the recorded drawings themselves: `sticker_draw.eye()` tags the eye's white, `tools/gen_enemy_eyes.py`
+  writes `Realm/PawEnemyEyes.h` (39 drawings; the mythic crow has three eyes). Effects off: no corpses, no lean.
+- **Seen in the game** (takes recorded into the session's scratchpad, not `build/steam/clips`): the crescent, the swat and
+  the lean read at 1080p; the dead mouse turns legs-up with X eyes; the aura reads as a gold glow past the cat's body.
+- **Tests**: Look.Rules (the swing and the death poses, TurnAbout), Look.Atlas (the paw in the atlas, every enemy's eyes
+  known), Vfx.Look (the aura on the ground, at least 30 % inside, its outermost edge clear, no hard ring; the arc past the
+  cat's body, still solid at 40 % of its life, the 0.30 s life), Realm.View (corpses made and drawn on their backs during
+  the hunt, the paw swats, the cat leans; none with effects off; corpses counted among the bodies). **18 sabotages, each
+  CAUGHT** (`build/sabotage_realm_174.log`; `corpses_with_effects_off` was MISSED first: the test read the corpses at the
+  last frame only; it now counts every corpse made), 3 of them the old aura sabotages retargeted.
+- **Gates**: `check_all` gains 'effects look agrees' (`gen_fx_look.py --check`) and 'enemy eyes agree'
+  (`gen_enemy_eyes.py --check`). **check_all (everyday): exit 0, every gate** (`build/check_all_174.log`).
+- **Review GIFs** (the editor build, recorded like `store_clips.py`'s takes into the scratchpad): `build/review/d42/`
+  (`hunt_slowmo.gif` 4x slow, `hunt.gif`, `aura.gif`, `rider.gif`, `paw_preview.png`: the paw drawn on stages 1 and 4).
+- **Seen, not changed**: a victim under the cat gets its claw slashes drawn over the cat's own body (the slashes stay on
+  the victim, which the paw's reach puts under the cat).
+- **KB**: 2D/02 §4.4 (the flip onto the back with no extra art; vanish by shrinking; feature points from the generator;
+  an effect hidden under a bigger sprite).
+
+### Open (the designer's)
+- A look in play: the aura's strength, the crescent, the paw drawing and its swing, the lean, the death's speed. The
+  numbers to tune are in `tools/art/fx_look.py` (AURA_*, STRIKE_*) and `Source/Pawpocalypse/Realm/PawFieldLook.h` (the
+  swing, the corpse).
+- The eyes shrinking or the tongue (a head layer per stage, on a go).
+- The store page "prettier": the screenshots, GIFs and trailer predate D33-D35 and now D42; retaking them
+  (`store_shots.py`, `store_clips.py`) is the designer's word.
+- Everything open in (173).
+
+### Next step
+The designer plays a build with D42 (packaging is the designer's word), then the store media retaken.
+
+---
+
 ## 2026-11-29 (173) - (161)-(172) committed and pushed
 
 **Where the project is.** Everything through (172) and this entry is committed and pushed (branch

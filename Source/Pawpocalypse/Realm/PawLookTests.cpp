@@ -12,6 +12,8 @@
 #include "PcBackdrop.h"
 #include "PcData.h"
 #include "Realm/PawFieldLook.h"
+#include "Realm/PawEnemyEyes.h"
+#include "Realm/PawFxLook.h"
 #include "Render/PawSpriteAtlas.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPawLookRulesTest, "Pawpocalypse.Realm.Look.Rules",
@@ -137,6 +139,42 @@ bool FPawLookRulesTest::RunTest(const FString& Parameters)
 	const FRigPose Flipped = RigPose(500.0, 300.0, 100.0, 100.0, true, 0.3, 0.8, 30.0);
 	TestEqual(TEXT("mirrored, the turn reverses"), Flipped.Angle, -FMath::DegreesToRadians(30.0), 1e-12);
 	TestTrue(TEXT("mirrored, the mirrored pivot stays put"), PivotOf(Flipped, 100.0, 100.0, 0.7, 0.8).Equals(FVector2D(520.0, 330.0), 1e-9));
+
+	// The strike swing (designer, 2026-12-01): at rest no paw and no lean; it pops out raised, swats down through the blow
+	// while the cat leans forward, and is gone with the cat upright again by the end.
+	const FStrikePose Still = StrikePose(-1.0), Done = StrikePose(StrikeAnimSec);
+	TestTrue(TEXT("at rest: no paw, no lean, no squash"), Still.PawScale == 0.0 && Still.LeanDeg == 0.0 && Still.ScaleY == 1.0);
+	TestTrue(TEXT("after the swing: the same"), Done.PawScale == 0.0 && Done.LeanDeg == 0.0 && Done.ScaleX == 1.0);
+	const FStrikePose Out = StrikePose(StrikeAnimSec * 0.05);
+	TestTrue(TEXT("the paw pops out raised"), Out.PawScale > 0.5 && Out.PawScale < 1.0 && Out.PawDeg == PawRaisedDeg);
+	TestTrue(TEXT("the wind-up leans back"), Out.LeanDeg < 0.0);
+	const FStrikePose Mid = StrikePose(StrikeAnimSec * LeanPeakShare);
+	TestEqual(TEXT("leaning forward fully at the blow"), Mid.LeanDeg, LeanForwardDeg, 1e-9);
+	TestTrue(TEXT("the paw full size, swatting down past level"), Mid.PawScale == 1.0 && Mid.PawDeg < 0.0 && Mid.PawDeg > PawThroughDeg);
+	TestTrue(TEXT("squashed at the blow"), Mid.ScaleY < 1.0 && Mid.ScaleX > 1.0);
+	TestEqual(TEXT("swung through by the swing's end"), StrikePose(StrikeAnimSec * PawSwingEnd).PawDeg, PawThroughDeg, 1e-9);
+	const FStrikePose Back = StrikePose(StrikeAnimSec * 0.95);
+	TestTrue(TEXT("pulling back into the chest"), Back.PawScale > 0.0 && Back.PawScale < 0.25 && FMath::Abs(Back.LeanDeg) < 0.1);
+	TestTrue(TEXT("close to the body: the swing spans under 60 degrees"), PawRaisedDeg - PawThroughDeg < 60.0 && LeanForwardDeg <= 8.0);
+	TestTrue(TEXT("the swing lasts as long as the swipe"), FMath::IsNearlyEqual(StrikeAnimSec, PawFxLook::StrikeSec));
+
+	// An enemy's death (designer, 2026-12-01): it turns over fast, lies on its back with X eyes, then pops away.
+	const FCorpsePose Dying = CorpsePose(0.0);
+	TestTrue(TEXT("dying: upright, eyes still its own"), Dying.Flip == 1.0 && !Dying.bEyesX && Dying.Scale == 1.0 && !Dying.bGone);
+	const FCorpsePose Turning = CorpsePose(CorpseFlipSec * 0.5);
+	TestTrue(TEXT("half way over: edge-on, lifted, tilted"), FMath::Abs(Turning.Flip) < 1e-9 && Turning.Lift > 0.0 && Turning.TiltDeg > 0.0);
+	const FCorpsePose OnBack = CorpsePose(CorpseFlipSec);
+	TestTrue(TEXT("over by CorpseFlipSec: on its back with X eyes"), OnBack.Flip == -1.0 && OnBack.bEyesX && FMath::Abs(OnBack.TiltDeg) < 1e-9);
+	TestTrue(TEXT("it turns over quickly"), CorpseFlipSec <= 0.12);
+	TestTrue(TEXT("the X eyes show once it is mostly over"), !CorpsePose(CorpseFlipSec * 0.4).bEyesX && CorpsePose(CorpseFlipSec * 0.6).bEyesX);
+	const double Pop = CorpseFlipSec + CorpseHoldSec;
+	TestEqual(TEXT("lies still, full size, through the hold"), CorpsePose(Pop - 0.001).Scale, 1.0, 1e-9);
+	TestTrue(TEXT("swells a touch as it pops"), CorpsePose(Pop + CorpseVanishSec * 0.3).Scale > 1.0);
+	TestTrue(TEXT("then shrinks to nothing"), CorpsePose(Pop + CorpseVanishSec * 0.95).Scale < 0.3);
+	TestTrue(TEXT("gone quickly after"), CorpsePose(Pop + CorpseVanishSec).bGone && Pop + CorpseVanishSec <= 0.5);
+	// TurnAbout: a quarter turn clockwise on screen (y down) carries a point right of the pivot to below it.
+	TestTrue(TEXT("TurnAbout turns clockwise on screen"), TurnAbout(FVector2D(110.0, 50.0), FVector2D(100.0, 50.0), UE_DOUBLE_HALF_PI)
+		.Equals(FVector2D(100.0, 60.0), 1e-9));
 	return true;
 }
 
@@ -207,6 +245,28 @@ bool FPawLookAtlasTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("an unknown id"), Atlas->Find(TEXT("enemy_no_such_thing")), INDEX_NONE);
 	const int32 Boss = Atlas->Find(TEXT("boss_generic"));
 	TestTrue(TEXT("a boss is its SVG's 256 px"), Boss != INDEX_NONE && Atlas->Cell(Boss).NativeWidth == 256.0f);
+	// 2026-12-01: the strike paw is in the atlas, and every enemy drawing knows where its eyes are (the death's X eyes), each
+	// inside its box.
+	TestTrue(TEXT("the strike paw (player_paw)"), Atlas->Find(TEXT("player_paw")) != INDEX_NONE);
+	for (int32 Stage = 1; Stage <= 7; ++Stage)
+	{
+		TestTrue(FString::Printf(TEXT("stage %d less its front foot (player_cat_stage_%d_strike)"), Stage, Stage),
+			Atlas->Find(FString::Printf(TEXT("player_cat_stage_%d_strike"), Stage)) != INDEX_NONE);
+	}
+	for (const FPawAtlasCell& C : Atlas->Cells)
+	{
+		if (!C.Id.StartsWith(TEXT("enemy_")) || !C.RigOf.IsEmpty())
+		{
+			continue;
+		}
+		const TConstArrayView<PawEnemyEyes::FEye> Eyes = PawEnemyEyes::Of(C.Id);
+		bool bInside = Eyes.Num() > 0;
+		for (const PawEnemyEyes::FEye& E : Eyes)
+		{
+			bInside &= E.U > 0.0 && E.U < 1.0 && E.V > 0.0 && E.V < 1.0 && E.R > 0.01 && E.R < 0.2;
+		}
+		TestTrue(FString::Printf(TEXT("%s: its eyes are known (py tools/gen_enemy_eyes.py)"), *C.Id), bInside);
+	}
 
 	// The imported asset is the packer's latest manifest (a repack without the import would leave stale UVs): every row of
 	// SourceArt/png/atlas/field.csv, when the pipeline has run on this machine, is a cell with the same page and UVs.

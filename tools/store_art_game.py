@@ -9,7 +9,8 @@ the middle on a rainbow with a glow round it, a hooded crowd on the left, an arm
 sky over a sage-green field. HERE every creature is the game's own drawing (SourceArt/svg, the Sticker Box cast, each
 with its white die-cut rim as the game draws it):
   - the hero: the stage-4 rider (the cat on the unicorn), POSED: its legs turned about their hips into a leap, the
-    mount tilted nose-up and flipped to face right, the game's lance (the stage-4 weapon) over the cat's shoulder;
+    mount tilted nose-up and flipped to face right; no weapon and half again as big (designer, 2026-12-01: "The
+    catunicorn is too small. It should be much larger. Also remove the weapon from the cat. Just cat and unicorn");
   - the left crowd: the game's enemies, flipped to face the hero, back rows smaller and higher;
   - the right crowd: kittens (the game's kitten, some golden as Golden Kittens are) with the cat's swords and lances and
     the jobs' hats;
@@ -106,7 +107,7 @@ def sprite(stem, width, flip=False, rim=True):
     return img.transpose(Image.FLIP_LEFT_RIGHT) if flip else img
 
 
-def posed_rider_svg(front=(50.0, 75.0), back=(-32.0, -20.0), tilt=12.0, tail=-14.0, lance=True):
+def posed_rider_svg(front=(50.0, 75.0), back=(-32.0, -20.0), tilt=12.0, tail=-14.0, lance=False):
     """The stage-4 rider leaping: legs turned about their hips, the mount tilted nose-up, flipped to face right, the
     stage-4 lance over the cat's shoulder (PawFieldLook.h WeaponOffsetMounted*). The parts are found by their place in
     the drawing and asserted, so a redrawn rider stops this tool instead of being bent wrong."""
@@ -415,22 +416,22 @@ def build(logo, only=None):
     def want(n):
         return not only or n in only
     if want("main_capsule"):
-        out["main_capsule"] = scene(1232, 706, logo, hero_h=0.74, hero_cy=0.62, logo_w=0.66)
+        out["main_capsule"] = scene(1232, 706, logo, hero_h=1.12, hero_cy=0.6, logo_w=0.66)
     if want("event_cover"):
-        out["event_cover"] = scene(800, 450, logo, hero_h=0.62, hero_cy=0.6, logo_w=0.66)
+        out["event_cover"] = scene(800, 450, logo, hero_h=1.08, hero_cy=0.6, logo_w=0.66)
     for n in ("header_capsule", "library_header"):
         if want(n):
-            out[n] = scene(920, 430, logo, hero_h=0.74, hero_cy=0.62, logo_w=0.62, crowd_in=0.3, crowd_count=64)
+            out[n] = scene(920, 430, logo, hero_h=1.08, hero_cy=0.655, logo_w=0.62, crowd_in=0.3, crowd_count=64)
     if want("event_header"):
-        out["event_header"] = scene(1920, 622, logo, hero_h=0.72, hero_cy=0.62, logo_w=0.5, crowd_in=0.34, crowd_count=96)
+        out["event_header"] = scene(1920, 622, logo, hero_h=1.06, hero_cy=0.64, logo_w=0.5, crowd_in=0.34, crowd_count=96)
     if want("vertical_capsule"):
-        out["vertical_capsule"] = scene(748, 896, logo, hero_h=0.5, hero_cy=0.48, logo_w=0.9, logo_top=0.035,
+        out["vertical_capsule"] = scene(748, 896, logo, hero_h=0.8, hero_cy=0.56, logo_w=0.9, logo_top=0.035,
                                         horizon=0.3, crowd_size=0.13, crowd_in=0.42, crowd_count=70)
     if want("library_capsule"):
-        out["library_capsule"] = scene(600, 900, logo, hero_h=0.42, hero_cy=0.45, logo_w=0.92, logo_top=0.035,
+        out["library_capsule"] = scene(600, 900, logo, hero_h=0.7, hero_cy=0.55, logo_w=0.92, logo_top=0.035,
                                        horizon=0.28, crowd_size=0.11, crowd_in=0.44, crowd_count=80)
     if want("library_hero"):
-        out["library_hero"] = scene(3840, 1240, None, hero_h=0.75, hero_cy=0.52, horizon=0.3, crowd_size=0.17,
+        out["library_hero"] = scene(3840, 1240, None, hero_h=1.15, hero_cy=0.53, horizon=0.3, crowd_size=0.17,
                                     crowd_in=0.33, crowd_count=110)
     if want("small_capsule"):
         s = scene(462, 174, None, hero_h=0.0001, hero_cy=0.5, horizon=0.35, crowd_size=0.3, crowd_in=0.2,

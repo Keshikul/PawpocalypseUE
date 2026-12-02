@@ -19,6 +19,10 @@ namespace
 		TEXT("1: each realm's moving parts (Realm/PawAmbient: its concept's animation), 0: its still picture alone (an A/B for the bench)."));
 	TAutoConsoleVariable<int32> CVarPawRig(TEXT("paw.Rig"), 1,
 		TEXT("1: rigged enemies are drawn as their moving layers (wings, legs); 0: as one still sprite."));
+	// The store's capture tool (2026-12-01): the field drawn as one flat colour and nothing else, so the widgets over it can
+	// be keyed out onto a clear background (the card hand GIF). Empty: the field as it is.
+	TAutoConsoleVariable<FString> CVarPawSolid(TEXT("paw.Solid"), TEXT(""),
+		TEXT("A hex colour (FF00FF): the field drawn as that flat colour alone (a key for clear-background captures); empty: off."));
 }
 #include "PcFieldRules.h"
 #include "Realm/PawRealmSubsystem.h"
@@ -33,6 +37,7 @@ namespace
 #include "PcJobs.h"
 #include "PcProgress.h"
 #include "Realm/PawFieldLook.h"
+#include "Realm/PawEnemyEyes.h"
 #include "Render/PawSpriteAtlas.h"
 #include "PcBackdropTones.h"
 #include "Engine/Texture2D.h"
@@ -371,8 +376,107 @@ void APawRealmView::SpawnEffects(const Pc::PcFieldEvent& E)
 	case K::BossHealed:
 		Anger = 1.0; // Boss.heal(): visibly furious
 		break;
+	case K::Strike:
+		// The cat's swing (2026-12-01): a strike starts it, or starts it again once most of the last one has passed (a fast
+		// paw swats on and on rather than twitching back to the start every frame).
+		if (StrikeAge < 0.0 || StrikeAge >= PawLook::StrikeAnimSec * PawLook::PawRetrigger)
+		{
+			StrikeAge = 0.0;
+		}
+		break;
+	case K::Killed:
+		AddCorpse(E);
+		break;
 	default:
 		break;
+	}
+}
+
+void APawRealmView::AddCorpse(const Pc::PcFieldEvent& E)
+{
+	// Designer, 2026-12-01: "when an enemy dies it very quickly flips on it's back and the eyes become X X and it vanishes
+	// quickly after that". An effect: the effects setting off shows none, and it scales how many may lie at once.
+	const UPawRealmSubsystem* R = Realm();
+	const UPawGameSubsystem* Game = R ? R->GetGame() : nullptr;
+	const UGameInstance* GI = GetGameInstance();
+	const UPawSettingsSubsystem* Settings = GI ? GI->GetSubsystem<UPawSettingsSubsystem>() : nullptr;
+	const double Budget = Settings ? Settings->EffectBudget() : 1.0;
+	if (!Game || E.Slot < 0 || Budget <= 0.0 || Corpses.Num() >= FMath::Max(1, FMath::RoundToInt(PawLook::MaxCorpses * Budget)))
+	{
+		return;
+	}
+	const Pc::PcField& F = R->GetSim().Field;
+	const Pc::PcGameData& D = Game->Data();
+	// The enemy as it was last drawn (by the frame's end its slot may hold a new one); one killed before it was ever drawn
+	// takes what the slot holds.
+	int32 Kind = INDEX_NONE;
+	bool bFlip = false;
+	if (Mice.IsValidIndex(E.Slot) && Mice[E.Slot].bSeen && Mice[E.Slot].Kind != INDEX_NONE && FMath::Abs(Mice[E.Slot].LastX - E.X) < 80.0)
+	{
+		Kind = Mice[E.Slot].Kind;
+		bFlip = Mice[E.Slot].bFlip;
+	}
+	else if (static_cast<size_t>(E.Slot) < F.Kind.size())
+	{
+		Kind = F.Kind[static_cast<size_t>(E.Slot)];
+	}
+	if (Kind < 0 || static_cast<size_t>(Kind) >= D.Enemies.size() || !EnemyCells.IsValidIndex(Kind) || EnemyCells[Kind] == INDEX_NONE)
+	{
+		return;
+	}
+	const Pc::PcEnemy& Enemy = D.Enemies[static_cast<size_t>(Kind)];
+	FCorpse& C = Corpses.AddDefaulted_GetRef();
+	++CorpseCount;
+	C.Cell = EnemyCells[Kind];
+	C.Kind = Kind;
+	C.X = E.X;
+	C.Y = E.Y;
+	C.Size = Enemy.SpriteTargetPx;
+	C.bFlip = bFlip;
+	C.Mod = TintOf(Enemy.Tint);
+}
+
+double APawRealmView::CorpseOrder(int32 Index)
+{
+	// Under every living mouse (their places start at 1), each in its own place.
+	return PawLook::Order(PawLook::ZMice, 0.05 + 0.9 * FMath::Clamp(Index, 0, PawLook::MaxCorpses) / PawLook::MaxCorpses);
+}
+
+void APawRealmView::DrawCorpseEyes(FPawFxCanvas& Out) const
+{
+	// Each eye of a corpse on its back: its white over the pupil, an ink X on it, where the eye lies on the turned drawing.
+	const UPawSpriteAtlas* Atlas = Renderer ? Renderer->GetAtlas() : nullptr;
+	if (!Atlas)
+	{
+		return;
+	}
+	const FLinearColor Ink(Pc::Ink.R / 255.0f, Pc::Ink.G / 255.0f, Pc::Ink.B / 255.0f, 1.0f);
+	for (int32 I = 0; I < Corpses.Num(); ++I)
+	{
+		const FCorpse& C = Corpses[I];
+		const PawLook::FCorpsePose Pose = PawLook::CorpsePose(C.Age);
+		if (!Pose.bEyesX || Pose.bGone || Pose.Scale <= 0.0 || !Atlas->Cells.IsValidIndex(C.Cell))
+		{
+			continue;
+		}
+		const TConstArrayView<PawEnemyEyes::FEye> Eyes = PawEnemyEyes::Of(Atlas->Cell(C.Cell).Id);
+		const double Side = C.Size * Pose.Scale;
+		const double Mirror = C.bFlip ? -1.0 : 1.0;
+		const double Tilt = FMath::DegreesToRadians(Pose.TiltDeg) * Mirror;
+		const FVector2D Centre(C.X, C.Y - Pose.Lift);
+		const FLinearColor White(FMath::Min(1.0f, C.Mod.R), FMath::Min(1.0f, C.Mod.G), FMath::Min(1.0f, C.Mod.B), 1.0f);
+		Out.SetZ(UPawSpriteRenderer::BodyZ(CorpseOrder(I) + 0.3 * 0.9 / PawLook::MaxCorpses));
+		for (const PawEnemyEyes::FEye& Eye : Eyes)
+		{
+			const FVector2D Local((Eye.U - 0.5) * Side * Mirror, (Eye.V - 0.5) * Side * Pose.Flip);
+			const FVector2D At = PawLook::TurnAbout(Centre + Local, Centre, Tilt);
+			const double R = Eye.R * Side;
+			const double K = R * 0.78;
+			const double W = FMath::Max(1.8, R * 0.48);
+			Out.Circle(At, R * 0.86, White);
+			Out.Line(At + FVector2D(-K, -K), At + FVector2D(K, K), Ink, W);
+			Out.Line(At + FVector2D(-K, K), At + FVector2D(K, -K), Ink, W);
+		}
 	}
 }
 
@@ -392,6 +496,26 @@ void APawRealmView::Draw()
 	UPawSpriteRenderer& Out = *Renderer;
 	Out.BeginFrame(LogicalWidth, LogicalHeight);
 
+	if (const FString Solid = CVarPawSolid.GetValueOnGameThread(); !Solid.IsEmpty())
+	{
+		// In the backdrop's effects band, whose colours are exact (a floor quad's colour is read as the picture's UVs
+		// once a picture is set: it came out the grass's green).
+		const FColor Key = FColor::FromHex(Solid);
+		FxBackdrop.Reset();
+		FxBackdrop.SetZ(UPawSpriteRenderer::BackdropFxZ);
+		const FVector2D Corners[4] = { FVector2D(0.0, 0.0), FVector2D(LogicalWidth, 0.0), FVector2D(LogicalWidth, LogicalHeight),
+			FVector2D(0.0, LogicalHeight) };
+		FxBackdrop.Polygon(Corners, FLinearColor(Key.R / 255.0f, Key.G / 255.0f, Key.B / 255.0f, 1.0f));
+		Out.SetFx(EPawFxBand::Backdrop, FxBackdrop, BackdropFillMaterial);
+		const FPawFxCanvas Empty{};
+		for (const EPawFxBand B : { EPawFxBand::Ground, EPawFxBand::Under, EPawFxBand::Over })
+		{
+			Out.SetFx(B, Empty, BackdropFillMaterial);
+		}
+		Out.EndFrame();
+		return;
+	}
+
 	DrawBackdrop();
 
 	DrawCreatures();
@@ -400,6 +524,7 @@ void APawRealmView::Draw()
 	if (FPawVfx::FContext C; MakeVfxContext(C, 0.0))
 	{
 		Vfx.Draw(C, FxGround, FxUnder, FxOver);
+		DrawCorpseEyes(FxOver); // the dead enemies' X eyes, each just over its corpse (2026-12-01)
 	}
 	else
 	{
@@ -509,6 +634,20 @@ void APawRealmView::TickLook(double RealDelta, bool bPaused)
 		return;
 	}
 	LookClock += RealDelta;
+	// The cat's strike swing and the dead enemies (2026-12-01) age with the play.
+	if (StrikeAge >= 0.0)
+	{
+		StrikeAge += RealDelta;
+		if (StrikeAge >= PawLook::StrikeAnimSec)
+		{
+			StrikeAge = -1.0;
+		}
+	}
+	for (FCorpse& C : Corpses)
+	{
+		C.Age += RealDelta;
+	}
+	Corpses.RemoveAll([](const FCorpse& C) { return PawLook::CorpsePose(C.Age).bGone; });
 	// Player._apply_hop: time left is spent first, then the frame is drawn from what remains.
 	bHopNow = HopLeft > 0.0;
 	if (bHopNow)
@@ -574,6 +713,7 @@ void APawRealmView::DrawCreatures()
 		Cells.Shadow = Atlas->Find(TEXT("ground_shadow"));
 		Cells.Kitten = Atlas->Find(TEXT("kitten_basic"));
 		Cells.Add = Atlas->Find(TEXT("boss_add"));
+		Cells.Paw = Atlas->Find(TEXT("player_paw"));
 	}
 	const int32 ShadowCell = Cells.Shadow;
 	const double ShadowAspect = ShadowCell != INDEX_NONE && Atlas->Cell(ShadowCell).NativeWidth > 0.0f
@@ -605,6 +745,7 @@ void APawRealmView::DrawCreatures()
 		Sim.MousePos(S, X, Y);
 		FMover& M = Mice[S];
 		Face(M, F.Serial[I], X, LookDt);
+		M.Kind = KindIndex;
 		const double Size = E.SpriteTargetPx;
 		const bool bFlier = E.Movement == Pc::EnemyMovementKind::FLIER;
 		AddShadow(X, Y, Size, bFlier);
@@ -669,6 +810,33 @@ void APawRealmView::DrawCreatures()
 				}
 			}
 		}
+	}
+
+	// The dead (2026-12-01): each hops and turns over onto its back (its drawing mirrored top to bottom through a squash),
+	// lies there with X eyes (DrawCorpseEyes), then pops away. Under every living mouse; opaque throughout (it shrinks rather
+	// than fades: translucent sprites do not sort among themselves).
+	for (int32 C = 0; C < Corpses.Num(); ++C)
+	{
+		const FCorpse& Dead = Corpses[C];
+		const FCorpsePose Pose = CorpsePose(Dead.Age);
+		if (Pose.bGone || Pose.Scale <= 0.0)
+		{
+			continue;
+		}
+		const bool bOnBack = Pose.Flip < 0.0;
+		const double Tilt = FMath::DegreesToRadians(Pose.TiltDeg) * (Dead.bFlip ? -1.0 : 1.0);
+		FPawSprite B;
+		B.Cell = Dead.Cell;
+		B.X = Dead.X;
+		B.Y = Dead.Y - Pose.Lift;
+		B.Width = Dead.Size * Pose.Scale;
+		B.Height = Dead.Size * Pose.Scale * FMath::Max(FMath::Abs(Pose.Flip), 0.04);
+		// On its back: turned half a turn and mirrored side to side, which is its drawing mirrored top to bottom.
+		B.bFlipX = bOnBack ? !Dead.bFlip : Dead.bFlip;
+		B.Angle = (bOnBack ? UE_DOUBLE_PI : 0.0) + Tilt;
+		B.Tint = Modulate(Dead.Mod);
+		B.Order = CorpseOrder(C);
+		Out.AddSprite(EPawLayer::Bodies, B);
 	}
 
 	// The kittens (Kitten: the kitten drawing at 96 px, z 1, gold and illusory tints multiplied, the Lone Hunter halo).
@@ -819,19 +987,35 @@ void APawRealmView::DrawCreatures()
 			}
 		}
 		Cells.Cat = Cells.Evo ? CellFor(UTF8_TO_TCHAR(Cells.Evo->TexturePath.c_str())) : INDEX_NONE;
+		// The same drawing less its front foot (player_cat_stage_<n>_strike): that foot is the strike paw (2026-12-01).
+		Cells.CatStrike = Cells.Cat != INDEX_NONE ? CellFor(Renderer->GetAtlas()->Cell(Cells.Cat).Id + TEXT("_strike")) : INDEX_NONE;
 		// The weapon: player_weapon_stage_<visual stage> (none for the bare paw).
 		Cells.Weapon = CellFor(FString::Printf(TEXT("player_weapon_stage_%lld"), Stage));
 	}
 	const Pc::PcEvolution* Evo = Cells.Evo;
 	const int32 CatCell = Cells.Cat;
 	const FHop H = Hop(HopLeft, bHopNow);
-	const double RelX = H.ScaleX;
-	const double RelY = PulseY(LookClock, PhaseFor(0)) * H.ScaleY;
+	// The strike (2026-12-01): the cat leans into it about its feet, squashing a little at the blow (not with the effects
+	// setting off), and its forepaw swats out from the chest (PawLook::StrikePose).
+	const UPawSettingsSubsystem* LookSettings = GetGameInstance() ? GetGameInstance()->GetSubsystem<UPawSettingsSubsystem>() : nullptr;
+	const bool bLean = !LookSettings || LookSettings->EffectBudget() > 0.0;
+	const FStrikePose Swing = StrikePose(StrikeAge);
+	const double RelX = H.ScaleX * (bLean ? Swing.ScaleX : 1.0);
+	const double RelY = PulseY(LookClock, PhaseFor(0)) * H.ScaleY * (bLean ? Swing.ScaleY : 1.0);
 	const double BodyY = CatY - H.Lift;
+	const double Facing = bCatFlip ? -1.0 : 1.0; // the art faces left; facing right mirrors every turn
+	const double LeanRad = bLean ? -FMath::DegreesToRadians(Swing.LeanDeg) * Facing : 0.0; // forward: the way it faces
+	const FVector2D Feet(CatX, BodyY + CatPx * RelY * FeetShare);
+	auto Leaned = [&](double X, double Y) { return TurnAbout(FVector2D(X, Y), Feet, LeanRad); };
+	// While the strike paw is out, the cat stands on its other front foot (designer, 2026-12-01: "the cat still has 2 front
+	// paws. One of the paws should be missing").
+	const bool bPawOut = Cells.Paw != INDEX_NONE && Cells.CatStrike != INDEX_NONE && Swing.PawScale > 0.0;
 	FPawSprite Cat;
-	Cat.Cell = CatCell;
-	Cat.X = CatX;
-	Cat.Y = BodyY;
+	Cat.Cell = bPawOut ? Cells.CatStrike : CatCell;
+	const FVector2D CatAt = Leaned(CatX, BodyY);
+	Cat.X = CatAt.X;
+	Cat.Y = CatAt.Y;
+	Cat.Angle = LeanRad;
 	Cat.Width = CatPx * RelX;
 	Cat.Height = CatPx * RelY;
 	Cat.bFlipX = bCatFlip;
@@ -846,14 +1030,38 @@ void APawRealmView::DrawCreatures()
 		const FOverlay O = FacingOverlay(CatOverlay(false, bMounted, RelX, RelY), bCatFlip);
 		FPawSprite W;
 		W.Cell = WeaponCell;
-		W.X = CatX + O.X;
-		W.Y = BodyY + O.Y;
+		const FVector2D At = Leaned(CatX + O.X, BodyY + O.Y);
+		W.X = At.X;
+		W.Y = At.Y;
+		W.Angle = LeanRad;
 		W.Width = O.Width;
 		W.Height = O.Height;
 		W.bFlipX = WeaponFlipX(bCatFlip);
 		W.Tint = Cat.Tint;
 		W.Order = PawLook::Order(ZCat + 1, 0.0);
 		Out.AddSprite(EPawLayer::Overlays, W);
+	}
+	// The strike paw: its square turned about the shoulder and drawn toward it as it pops out and pulls back, over the weapon,
+	// under the hat.
+	if (bPawOut)
+	{
+		const FOverlay O = FacingOverlay(PawOverlay(bMounted, RelX, RelY), bCatFlip);
+		const FVector2D Square(CatX + O.X, BodyY + O.Y);
+		const FVector2D Shoulder = Square + FVector2D((PawPivotU - 0.5) * O.Width * Facing, (PawPivotV - 0.5) * O.Height);
+		const double PawRad = FMath::DegreesToRadians(Swing.PawDeg) * Facing;
+		const FVector2D Turned = TurnAbout(Shoulder + (Square - Shoulder) * Swing.PawScale, Shoulder, PawRad);
+		const FVector2D At = Leaned(Turned.X, Turned.Y);
+		FPawSprite Paw;
+		Paw.Cell = Cells.Paw;
+		Paw.X = At.X;
+		Paw.Y = At.Y;
+		Paw.Angle = PawRad + LeanRad;
+		Paw.Width = O.Width * Swing.PawScale;
+		Paw.Height = O.Height * Swing.PawScale;
+		Paw.bFlipX = WeaponFlipX(bCatFlip);
+		Paw.Tint = Cat.Tint;
+		Paw.Order = PawLook::Order(ZCat + 1, 0.5);
+		Out.AddSprite(EPawLayer::Overlays, Paw);
 	}
 	const Pc::PcJob* Job = Pc::EquippedJob(D, P);
 	if (Job != Cells.Job)
@@ -867,8 +1075,10 @@ void APawRealmView::DrawCreatures()
 		const FOverlay O = FacingOverlay(CatOverlay(true, bMounted, RelX, RelY), bCatFlip);
 		FPawSprite Hat;
 		Hat.Cell = HatCell;
-		Hat.X = CatX + O.X;
-		Hat.Y = BodyY + O.Y;
+		const FVector2D At = Leaned(CatX + O.X, BodyY + O.Y);
+		Hat.X = At.X;
+		Hat.Y = At.Y;
+		Hat.Angle = LeanRad;
 		Hat.Width = O.Width;
 		Hat.Height = O.Height;
 		Hat.bFlipX = HatFlipX(bCatFlip);

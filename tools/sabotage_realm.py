@@ -138,6 +138,18 @@ SABOTAGES = [
      "Out.AddSprite(EPawLayer::Shadows, Sp);",
      "(void)Sp;",
      "Pawpocalypse.Realm.View"),
+    # Retired 2026-12-02, the designer: "Delete the dead code": CardUnlockHint, the Catches row's Hint and bHeld, the page's bAutoPickShown, the HUD's hint switch, ranks, locks and Auto-pick box were deleted;
+    # with them hud_catches_box_always.
+    # Retired 2026-12-02 (check_all -Full: MISSED, the code they break cannot run, so no test can see them):
+    #   hud_catches_realm_not_told, hud_catches_box_off_column: the Catches page's Auto-pick box shows only to a save that
+    #     owns Auto-Card, a retired skill refunded on load (D-e, D29);
+    #   hud_catches_hint_forgotten, hud_catches_hint_generic, catches_unordered, catches_out_of_reach_open: since P4.6 the page
+    #     lists the run's cards only (every row held: one rank, no lock, no hint). The rules stay in PawCore, tested there
+    #     ("Cards: what stands in a card's way"); the HUD's dead branch waits for the designer's cleanup;
+    #   pick_dots_never_filled: no card has a last level (D33 E4), so a card shows no dots; back when one does;
+    #   chrome_bar_fill_flat: PawUi::MakeThemeBar's fill, which its one caller (the Reawaken rainbow) replaces with nothing;
+    #   title_language_lists_unfinished: during the translation freeze every language covers 90 % and is offered, so the
+    #     complete list and the full one are the same 23; back at the retranslation (bTranslationFrozen false).
     # Retargeted 2026-11-06: since slice 3 the effects spawn in FPawVfx::OnFrameEvents (SpawnEffects keeps the hop and the
     # boss's death), so the old target removed no effect and was MISSED.
     ("view_no_effects", VIEW,
@@ -145,8 +157,8 @@ SABOTAGES = [
      "(void)0;",
      "Pawpocalypse.Realm.View"),
     ("view_slow_draw", VIEW,
-     "Out.EndFrame();",
-     "Out.EndFrame(); FPlatformProcess::Sleep(0.005f);",
+     "\tOut.EndFrame();\n\tDrawMs =",
+     "\tOut.EndFrame(); FPlatformProcess::Sleep(0.005f);\n\tDrawMs =",
      "Pawpocalypse.Realm.View"),
     ("render_counts_the_pool", RENDER,
      "Drawn[L] = Shape != INDEX_NONE ? Shapes[Shape].Drawn : SpriteCount[L];",
@@ -162,7 +174,7 @@ SABOTAGES = [
      "const int32 Cell = INDEX_NONE;",
      "Pawpocalypse.Realm.View"),
     ("look_cat_wears_the_kitten", VIEW,
-     "Cat.Cell = CatCell;",
+     "Cat.Cell = bPawOut ? Cells.CatStrike : CatCell;",
      "Cat.Cell = KittenCell;",
      "Pawpocalypse.Realm.View"),
     ("look_shadow_wrong_art", VIEW,
@@ -225,16 +237,16 @@ SABOTAGES = [
     # --- restyle R5, D3 (2026-11-09): the aura lifted with a Bone ring, the clutching paw on the strike, crits in Butter ---
     # Playtest 2026-11-26 (note 31): the aura's fill alone, feathered; no ring.
     ("vfx_aura_hard_edge", VFX,
-     "Over.FeatherDisc(C.Cat, AuraRadius, AuraRadius * PawFxLook::AuraFeather, PawFxLook::AuraLift);",
-     "Over.Circle(C.Cat, AuraRadius, PawFxLook::AuraLift);",
+     "Out.FeatherDisc(C.Cat, AuraRadius, AuraRadius * PawFxLook::AuraFeather, WithAlpha(Fill, Fill.A * Breath));",
+     "Out.Circle(C.Cat, AuraRadius, WithAlpha(Fill, Fill.A * Breath));",
      "Pawpocalypse.Realm.Vfx.Look"),
     ("vfx_aura_ring_back", VFX,  # the D18 ring drawn again, whatever the look's width says
-     "if (PawFxLook::AuraRingWidth > 0.0)\n\t\t\t{\n\t\t\t\tOver.Arc(C.Cat, AuraRadius, 0.0, Tau, AuraSegments, PawFxLook::AuraRing, PawFxLook::AuraRingWidth);",
-     "if (true)\n\t\t\t{\n\t\t\t\tOver.Arc(C.Cat, AuraRadius, 0.0, Tau, AuraSegments, PawFxLook::AuraRing, 6.0);",
+     "if (PawFxLook::AuraRingWidth > 0.0)\n\t{\n\t\tOut.Arc(C.Cat, AuraRadius, 0.0, Tau, AuraSegments, PawFxLook::AuraRing, PawFxLook::AuraRingWidth);",
+     "if (true)\n\t{\n\t\tOut.Arc(C.Cat, AuraRadius, 0.0, Tau, AuraSegments, PawFxLook::AuraRing, 6.0);",
      "Pawpocalypse.Realm.Vfx.Look"),
     ("vfx_aura_no_lift", VFX,
-     "Over.FeatherDisc(C.Cat, AuraRadius, AuraRadius * PawFxLook::AuraFeather, PawFxLook::AuraLift);",
-     "Over.FeatherDisc(C.Cat, AuraRadius, AuraRadius * PawFxLook::AuraFeather, WithAlpha(PawFxLook::AuraLift, 0.0));",
+     "Out.FeatherDisc(C.Cat, AuraRadius, AuraRadius * PawFxLook::AuraFeather, WithAlpha(Fill, Fill.A * Breath));",
+     "Out.FeatherDisc(C.Cat, AuraRadius, AuraRadius * PawFxLook::AuraFeather, WithAlpha(Fill, 0.0));",
      "Pawpocalypse.Realm.Vfx.Look"),
     # Playtest 2026-11-26 (notes 32, 39): Thunderclap's shock holds its strength; Ember Trail is red.
     ("vfx_pulse_faint_burst", VFX,
@@ -599,31 +611,11 @@ SABOTAGES = [
      'Summary = PawText::Ui(TEXT("CATCHES_head"));',
      'Summary = PawText::Ui(TEXT("CATCHES_none"));',
      'Pawpocalypse.UI.Hud.Catches'),
-    ('hud_catches_box_always', HUD,
-     'SetShown(AutoPickButton, Page.bAutoPickShown, ESlateVisibility::Visible);',
-     'SetShown(AutoPickButton, true, ESlateVisibility::Visible);',
-     'Pawpocalypse.UI.Hud.Catches'),
-    ('hud_catches_realm_not_told', HUD,
-     'G->Slot().bAutoPickCard = !G->Slot().bAutoPickCard;',
-     'G->Slot().bAutoPickCard = G->Slot().bAutoPickCard;',
-     'Pawpocalypse.UI.Hud.Catches'),
     ('hud_catches_value_unfilled', HUD,
      'Values.Add(TEXT("v"), PawText::CardNumber(S.Value));',
      'Values.Add(TEXT("v"), PawText::Count(0));',
      'Pawpocalypse.UI.Hud.Catches'),
     # The `if` audit, fix 3 (2026-11-13): the key switch has no default; a requirement it forgets reads "other".
-    ('hud_catches_hint_forgotten', HUD,
-     '\tcase Pc::PcCardRequirement::KittenPounce: return TEXT("CATCHES_hint_kitten_pounce");\n',
-     '',
-     'Pawpocalypse.UI.Hud.Catches'),
-    ('hud_catches_hint_generic', HUD,
-     'case Pc::PcCardHintKind::Requirement: Hint = PawText::Ui(CardRequirementKey(S.Hint.Requirement)); break;',
-     'case Pc::PcCardHintKind::Requirement: Hint = PawText::Ui(TEXT("CATCHES_hint_other")); break;',
-     'Pawpocalypse.UI.Hud.Catches'),
-    ('hud_catches_box_off_column', HUD,
-     'AddShown(AutoPickButton);',
-     '(void)0;',
-     'Pawpocalypse.UI.Hud.Catches'),
     ('button_detail_never_shown', BUTTON,
      'const bool bShow = !Text.IsEmpty();',
      'const bool bShow = false;',
@@ -721,10 +713,6 @@ SABOTAGES = [
     ('pick_new_badge_never', PICK,  # D18 (S4): the concept's NEW starburst
      'NewBadge->SetVisibility(Look.bNew ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);',
      'NewBadge->SetVisibility(ESlateVisibility::Collapsed);',
-     'Pawpocalypse.UI.CardPick.Look'),
-    ('pick_dots_never_filled', PICK,  # D18 (S4): the level's dots
-     'Dot->SetBrush(Rounded(I < Level ? PawTokens::UI_SELECTED : PawTokens::UI_PANEL, PawTokens::INK,',
-     'Dot->SetBrush(Rounded(PawTokens::UI_PANEL, PawTokens::INK,',
      'Pawpocalypse.UI.CardPick.Look'),
     ('pick_art_panel_untinted', PICK,  # D18 (S4): the picture's panel, the band's colour toward white
      'ArtPanel->SetBrush(Rounded(ArtTint(Look.Band), PawTokens::INK,',
@@ -932,8 +920,8 @@ SABOTAGES = [
      '(void)Focus;',
      'Pawpocalypse.UI.Tree.Zoom'),
     ('tree_zoom_unclamped', TREE,
-     'Zoom = FMath::Clamp(Zoom + Delta, Pc::TreeLayout::ZoomMin, Pc::TreeLayout::ZoomMax);',
-     'Zoom = FMath::Max(Zoom + Delta, 0.01);',
+     'swing the tree away).\n\tconst double Before = Zoom;\n\tZoom = FMath::Clamp(Zoom + Delta, Pc::TreeLayout::ZoomMin, Pc::TreeLayout::ZoomMax);',
+     'swing the tree away).\n\tconst double Before = Zoom;\n\tZoom = FMath::Max(Zoom + Delta, 0.01);',
      'Pawpocalypse.UI.Tree.Zoom'),
     ('tree_nav_no_stay_put', TREE,
      'N->SetNavigationRuleExplicit(Nav[K], Pick.empty() ? N : Nodes[UTF8_TO_TCHAR(Pick.c_str())].Get());',
@@ -1514,10 +1502,6 @@ SABOTAGES = [
      'B.ImageSize = FVector2D(S.Width, S.Height);',
      'B.ImageSize = FVector2D(S.Width * 2, S.Height * 2);',
      'Pawpocalypse.UI.Chrome'),
-    ('chrome_bar_fill_flat', UIKIT,
-     'Style.FillImage = Chrome(EPawChrome::BarFill);',
-     'Style.FillImage = Rounded(PawTokens::GOLD, PawTokens::GOLD, 0.0f, 4.0f);',
-     'Pawpocalypse.UI.Chrome'),
     ('chrome_hover_plate_swapped', BUTTON,
      'NormalHovered = Chrome(EPawChrome::ButtonHover);',
      'NormalHovered = Chrome(EPawChrome::ButtonNormal);',
@@ -2032,10 +2016,10 @@ SABOTAGES = [
      'const bool bShown = PawPrompt::PromptsShown(this);',
      'const bool bShown = true;',
      'Pawpocalypse.Input.Prompts'),
-    ('prompt_text_fixed_family', PROMPTS,
+    ('prompt_text_fixed_family', PROMPTS,  # 2026-12-02: Input.Prompts reads the keys; Tree.Text no longer reads a prompt
      'PawGlyphs::Parts(Template.ToString(), PawPrompt::FamilyFor(this, -1));',
      'PawGlyphs::Parts(Template.ToString(), PawPrompt::FamilyFor(this, 1));',
-     'Pawpocalypse.UI.Tree.Text'),
+     'Pawpocalypse.Input.Prompts'),
     ('prompt_focus_dock_side_swapped', DEVSUB,
      'return FVector2D(bDockOnLeft ? TopLeft.X + Size.X + PawUi::RowPromptGap : TopLeft.X - PawUi::RowPromptGap - PromptSize.X, Y);',
      'return FVector2D(!bDockOnLeft ? TopLeft.X + Size.X + PawUi::RowPromptGap : TopLeft.X - PawUi::RowPromptGap - PromptSize.X, Y);',
@@ -2470,8 +2454,8 @@ SABOTAGES = [
      '\t\t\t; // R4h: fitted to the size the player sees, not the last one\n',
      'Pawpocalypse.UI.Layout.Tree'),
     ('tree_refit_after_zoom', 'UI/PawSkillTreeScreen.cpp',
-     '\tbFollowing = false;\n\tbViewTouched = true;\n\tApplyTransform();\n',
-     '\tbFollowing = false;\n\tApplyTransform();\n',
+     '\tPan = Centre - Focus * Zoom;\n\tbFollowing = false;\n\tbViewTouched = true;\n\tApplyTransform();\n',
+     '\tPan = Centre - Focus * Zoom;\n\tbFollowing = false;\n\tApplyTransform();\n',
      'Pawpocalypse.UI.Tree.Opens'),
     ('title_menu_room_low', 'UI/PawUiConstants.h',
      '\tconstexpr double R4MenuBottom = 115.0;',
@@ -2770,14 +2754,6 @@ SABOTAGES = [
      '\t\t\t: FString(TEXT("ui_lock"));\n\t\tif (false)',
      'Pawpocalypse.UI.Icons'),
     # D18 (S4, 1.4): The Catches as the UI concept draws it.
-    ('catches_unordered', HUD,  # the run's cards first, the out-of-reach ones last
-     '\tOrder.StableSort([&](int32 A, int32 B) { return Rank(Page.Rows[static_cast<size_t>(A)]) < Rank(Page.Rows[static_cast<size_t>(B)]); });\n',
-     '',
-     'Pawpocalypse.UI.Hud.Catches'),
-    ('catches_out_of_reach_open', HUD,  # a card that cannot be had this run is locked
-     '\t\tRow->SetLocked(Rank(S) == 2);',
-     '\t\tRow->SetLocked(false);',
-     'Pawpocalypse.UI.Hud.Catches'),
     # D18 (S4, 1.5): Achievements as the UI concept draws them.
     ('awards_no_bar', HUD,  # a row still going: its bar before the numbers
      '\t\t\tSetShown(AchievementBars[I]->GetParent(), bGoing, ESlateVisibility::HitTestInvisible);',
@@ -2888,10 +2864,6 @@ SABOTAGES = [
      "\telse if (Index == 2)\n\t{\n\t\t// _toggle_language_menu()\n",
      "\telse if (Index == 2 && false)\n\t{\n\t\t// _toggle_language_menu()\n",
      'Pawpocalypse.UI.Title.Language'),
-    ('title_language_lists_unfinished', TITLE,  # only complete languages offered
-     "\tLanguageCodes = PawText::Languages();\n",
-     "\tLanguageCodes = PawText::Languages(true);\n",
-     'Pawpocalypse.UI.Title.Language'),
     ('title_language_current_not_marked', TITLE,  # the language shown on the yellow plate
      "\t\tRow->SetActiveLook(bCurrent);\n",
      "\t\tRow->SetActiveLook(false);\n",
@@ -2943,7 +2915,7 @@ SABOTAGES = [
      'Pawpocalypse.UI.Layout.Languages'),
     ('tree_hub_fixed_width', TREE,  # the hub's pill grows with its words ("Árbol de habilidades")
      '\tHubSlot->SetAutoSize(true);\n',
-     '\tHubSlot->SetSize(FVector2D(HubPlateW, HubPlateH));\n',
+     '\tHubSlot->SetAutoSize(false);\n\tHubSlot->SetSize(FVector2D(120.0, 30.0));\n',  # 2026-12-02: the constants went
      'Pawpocalypse.UI.Layout.Languages'),
     ('job_picker_blurb_full_width', JOBPICK,  # the blurb wraps a little short of its card (a shrunk font measures wider)
      '\t\tBlurb->SetWrapTextAt(CardInner - 4.0f);\n',
@@ -3154,7 +3126,7 @@ SABOTAGES = [
      'Tooltip->SetLine(FText::GetEmpty());',
      'Pawpocalypse.UI.Hud.Achievements'),
     ('hud_catches_rows_all_shown', 'UI/PawHudScreen.cpp',
-     'SetShown(CardRows[I], I < Order.Num(), ESlateVisibility::Visible);',
+     'SetShown(CardRows[I], I < Taken, ESlateVisibility::Visible);',  # 2026-12-02: the ranks' Order went
      'SetShown(CardRows[I], true, ESlateVisibility::Visible);',
      'Pawpocalypse.UI.Hud.Catches'),
     ('tutorial_slot_forgets', 'UI/PawHudScreen.cpp',
@@ -3235,6 +3207,71 @@ SABOTAGES = [
      '&& N->GetLook().Reveal == Pc::PcTreeReveal::Full && Pc::TreeCanBuyNow(G->Data(), G->Progress(), Utf8(Id));',
      '&& N->GetLook().Reveal == Pc::PcTreeReveal::Full;',
      'Pawpocalypse.UI.Tree.Hold'),
+    # --- 2026-12-01: the aura and the arc more visible, the cat's strike swing, the dead turning over with X eyes ---
+    ('aura_over_the_creatures_again', 'Realm/PawFxLook.h',
+     'inline constexpr bool AuraOnGround = true;',
+     'inline constexpr bool AuraOnGround = false;',
+     'Pawpocalypse.Realm.Vfx.Look'),
+    ('aura_faint_again', 'Realm/PawVfx.cpp',
+     'PawFxLook::AuraBreatheHz) : 1.0;',
+     'PawFxLook::AuraBreatheHz) : 0.5;',
+     'Pawpocalypse.Realm.Vfx.Look'),
+    ('arc_inside_the_cat_again', 'Realm/PawVfx.cpp',
+     'E.Radius = PawFxLook::StrikeArcRadius * FMath::Max(Reach, 8.0) / BaseReach;',
+     'E.Radius = FMath::Max(Reach, 8.0) * 0.88;',
+     'Pawpocalypse.Realm.Vfx.Look'),
+    ('arc_fades_at_once_again', 'Realm/PawVfx.cpp',
+     'const double Alpha = 1.0 - Late;',
+     'const double Alpha = 1.0 - T;',
+     'Pawpocalypse.Realm.Vfx.Look'),
+    ('arc_short_life_again', 'Realm/PawVfx.cpp',
+     'E.Life = PawFxLook::StrikeSec;',
+     'E.Life = 0.24;',
+     'Pawpocalypse.Realm.Vfx.Look'),
+    ('no_corpses', 'Realm/PawRealmView.cpp',
+     '\tcase K::Killed:\n\t\tAddCorpse(E);\n\t\tbreak;',
+     '\tcase K::Killed:\n\t\tbreak;',
+     'Pawpocalypse.Realm.View'),
+    ('corpse_never_turns_over', 'Realm/PawRealmView.cpp',
+     'B.Angle = (bOnBack ? UE_DOUBLE_PI : 0.0) + Tilt;',
+     'B.Angle = Tilt;',
+     'Pawpocalypse.Realm.View'),
+    ('corpses_with_effects_off', 'Realm/PawRealmView.cpp',
+     'if (!Game || E.Slot < 0 || Budget <= 0.0 || Corpses',
+     'if (!Game || E.Slot < 0 || Corpses',
+     'Pawpocalypse.Realm.View'),
+    ('corpse_never_pops', 'Realm/PawFieldLook.h',
+     'C.Scale = FMath::Max(0.0, 1.0 - BackEaseIn(Gone / CorpseVanishSec));',
+     'C.Scale = 1.0;',
+     'Pawpocalypse.Realm.Look.Rules'),
+    ('corpse_eyes_never_x', 'Realm/PawFieldLook.h',
+     'C.bEyesX = F >= CorpseEyesFrom;',
+     'C.bEyesX = false;',
+     'Pawpocalypse.Realm.Look.Rules'),
+    ('no_strike_paw', 'Realm/PawRealmView.cpp',
+     '\tif (bPawOut)\n',
+     '\tif (false)\n',
+     'Pawpocalypse.Realm.View'),
+    ('strike_keeps_both_feet', 'Realm/PawRealmView.cpp',
+     'Cat.Cell = bPawOut ? Cells.CatStrike : CatCell;',
+     'Cat.Cell = CatCell;',
+     'Pawpocalypse.Realm.View'),
+    ('swing_never_starts', 'Realm/PawRealmView.cpp',
+     '\t\t\tStrikeAge = 0.0;\n\t\t}\n\t\tbreak;',
+     '\t\t}\n\t\tbreak;',
+     'Pawpocalypse.Realm.View'),
+    ('no_lean', 'Realm/PawRealmView.cpp',
+     'Cat.Angle = LeanRad;',
+     'Cat.Angle = 0.0;',
+     'Pawpocalypse.Realm.View'),
+    ('paw_swings_wide', 'Realm/PawFieldLook.h',
+     'constexpr double PawThroughDeg = -35.0;',
+     'constexpr double PawThroughDeg = -75.0;',
+     'Pawpocalypse.Realm.Look.Rules'),
+    ('enemy_eyes_unknown', 'Realm/PawEnemyEyes.h',
+     '{ TEXT("enemy_backyard_mouse"),',
+     '{ TEXT("enemy_backyard_mouse_x"),',
+     'Pawpocalypse.Realm.Look.Atlas'),
 ]
 
 

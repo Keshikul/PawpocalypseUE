@@ -29,8 +29,10 @@ bool FPawTextPortWordsTest::RunTest(const FString& Parameters)
 		++PerTable.FindOrAdd(Line.Table);
 	}
 	// 279 on 2026-11-09; 276 since 2026-11-26, when three left the game with their strings (the playtest's notes 4, 10, 22);
-	// 272 since 2026-11-27 (D32: five Reawaken achievements left with their "Reward: N Stardust" lines, reawaken_9 came).
-	TestTrue(TEXT("the text pass's lines (270 since 2026-11-27: two card lines are the data's own words now, the old Catches count is retired)"), Lines.Num() >= 270);
+	// 272 since 2026-11-27 (D32: five Reawaken achievements left with their "Reward: N Stardust" lines, reawaken_9 came);
+	// 270 the same day (two card lines are the data's own words now, the old Catches count is retired); 261 since
+	// 2026-12-02 (the designer: "Delete the dead code": the Catches page's nine hints of cards not taken went).
+	TestTrue(TEXT("the text pass's lines (261 since 2026-12-02: the Catches page's hints of cards not taken are gone)"), Lines.Num() >= 261);
 	TestTrue(TEXT("lines in ST_UI"), PerTable.FindRef(PawText::TableUi) > 0);
 	TestTrue(TEXT("lines in ST_Data"), PerTable.FindRef(PawText::TableData) > 0);
 	TestTrue(TEXT("lines in ST_Tree"), PerTable.FindRef(PawText::TableTree) > 0);

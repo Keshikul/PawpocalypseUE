@@ -420,14 +420,14 @@ TEST_CASE("Skill tree sky: the real skill_tree_sky.gd at 4 sizes x 4 budgets, la
 				std::vector<double> G = Numbers(GClouds[I], ':');
 				const Pc::PcSkyColour C = Sky.CloudColour(Sky.Clouds[I]);
 				// D18: the colour breathes between the palette's two clouds (the fixture's are Godot's violets); alpha is Godot's.
-				auto Between = [&Tint](auto V, uint8_t A, uint8_t B)
-				{
-					const double Lo = std::min(A, B) / 255.0, Hi = std::max(A, B) / 255.0;
-					Tint.See(V < Lo ? Lo : V > Hi ? Hi : V, V);
-				};
-				Between(C.R, Pc::SkyCloud.R, Pc::SkyCloudWarm.R);
-				Between(C.G, Pc::SkyCloud.G, Pc::SkyCloudWarm.G);
-				Between(C.B, Pc::SkyCloud.B, Pc::SkyCloudWarm.B);
+				// Exactly where in the breath (2026-12-02: "somewhere between the two" let the two ends swap unseen, the
+				// sabotage sky_clouds_warm_first): the cool violet at the breath's low point, the warm one at its high.
+				const double Breath = 0.5 + 0.5 * std::sin(Sky.Time * 6.283185307179586 / Sky.Clouds[I].HuePeriod
+					+ Sky.Clouds[I].Phase);
+				auto Lerp = [Breath](uint8_t Cool, uint8_t Warm) { return Cool / 255.0 + Breath * (Warm / 255.0 - Cool / 255.0); };
+				Tint.See(C.R, Lerp(Pc::SkyCloud.R, Pc::SkyCloudWarm.R));
+				Tint.See(C.G, Lerp(Pc::SkyCloud.G, Pc::SkyCloudWarm.G));
+				Tint.See(C.B, Lerp(Pc::SkyCloud.B, Pc::SkyCloudWarm.B));
 				Col.See(C.A, G[3]);
 				Sky.CloudOutline(Sky.Clouds[I], Xs, Ys);
 				REQUIRE(G.size() == 4 + 2 * Xs.size());
@@ -444,7 +444,7 @@ TEST_CASE("Skill tree sky: the real skill_tree_sky.gd at 4 sizes x 4 budgets, la
 		<< " stars drawn, " << Wraps << " wraps");
 	CHECK(Wraps > 5);
 	CHECK(Pos.Value == 0.0);
-	CHECK(Tint.Value < 1e-6); // the palette's star, and clouds between its two
+	CHECK(Tint.Value < 1e-6); // the palette's star, and the clouds' breath between its two
 	CHECK(Col.Value == 0.0);
 }
 

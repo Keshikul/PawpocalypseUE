@@ -54,22 +54,6 @@ namespace Pc
 	// leaves a kitten (two when the rival kitten mark is owned).
 	PAWCORE_API bool IsCardEligible(const PcGameData& D, const PcProgress& P, const PcCard& Card);
 	PAWCORE_API std::vector<const PcCard*> EligibleCards(const PcGameData& D, const PcProgress& P);
-	// unlock_hint(): why a card is not on offer, walking the gates in eligible_cards()'s order, so the step named is the
-	// step actually blocking. None = nothing stands in the way ("" in Godot).
-	enum class PcCardHintKind : uint8_t
-	{
-		None,
-		Banished,         // "Banished this run."
-		MaxLevel,         // "At max level."
-		Requirement,      // REQUIREMENT_TEXT[Requirement]: its effect's, else its cost's, requirement is unmet
-		NotEnoughKittens, // "Needs more kittens."
-	};
-	struct PcCardHint
-	{
-		PcCardHintKind Kind = PcCardHintKind::None;
-		PcCardRequirement Requirement = PcCardRequirement::None; // Requirement only: the one unmet
-	};
-	PAWCORE_API PcCardHint CardUnlockHint(const PcGameData& D, const PcProgress& P, const PcCard& Card);
 	// hand_size(): base_hand_size + extra choices + the job's extra cards + Curiosity's one.
 	PAWCORE_API int64_t HandSize(const PcGameData& D, const PcProgress& P);
 	// effect_value(): the owned cards of one effect, their values summed.

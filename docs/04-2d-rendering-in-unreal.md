@@ -249,6 +249,12 @@ the depth of its Godot z and tree place (the halo behind its kitten, the aura be
 telegraph at z 5, then the swipes, beams, bursts and shards at Z 300 on top). Their material is `M_BackdropFill` (sRGB
 vertex colours decoded exactly). The effects setting is honoured as Godot's spawners do; a live cap of 2,048 (Godot had
 none) only guards a flood. Measured: 320 mice + 20 kittens + effects, draw 0.36 ms on the game thread (0.07 without).
+**Since D42 (2026-12-01)** the aura lies in the UNDER band (on the ground, under the creatures) with a rim glow and a
+rolling wave; the swipe is a crescent round the cat's current position; the dead are drawn by the view (`FCorpse`: an
+opaque sprite turned over, shrunk away, never faded, so it stays in the masked component) with their X eyes appended to
+the OVER band just over each corpse's depth; the cat's strike paw is an overlay sprite (`player_paw`) turned about its
+shoulder, and the cat, weapon, hat and paw turn together about its feet for the lean. Measured in `Realm.View` after
+D42: 320 mice + 20 kittens, advance + draw mean 0.44 ms (draw 0.39 ms).
 **The camera's automatic ortho planes clip world Z 400** (Z 300 draws; explicit planes near 0 / far 2000 clipped all
 above about Z 100, unexplained): every band lies in Z 0..300, `Pawpocalypse.Realm.Vfx.Canvas` asserts it.
 Not ported: Godot's antialiased line feather (FXAA); the slam's cracks are seeded from the position's bits, not Godot's

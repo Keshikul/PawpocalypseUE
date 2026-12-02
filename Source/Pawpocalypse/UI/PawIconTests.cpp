@@ -236,6 +236,19 @@ bool FPawIconsTest::RunTest(const FString& Parameters)
 	const FString BaitIcon = H->GetBaitButton()->GetIconName();
 	// D33 E2 / D35 (C5): no Bait, so the Summon button wears a boss's round portrait (here: the next boss's).
 	TestTrue(TEXT("the Summon button wears a boss's portrait"), BaitIcon.StartsWith(TEXT("ui_icon_boss_")));
+	// The first try's rule (boss_summon_free 0, still a data switch): no boss here, so the button wears Bait's icon (Catnip's
+	// only where Catnip is what is missing). Today's rule put back after (icons_bait_wrong_unit MISSED, -Full 2026-12-02).
+	{
+		Pc::PcGameData& Rules = const_cast<Pc::PcGameData&>(D);
+		const int64_t FreeWas = Rules.Code.BossSummonFree;
+		Rules.Code.BossSummonFree = 0;
+		H->RefreshNow();
+		const FString FirstTry = H->GetBaitButton()->GetIconName();
+		Rules.Code.BossSummonFree = FreeWas;
+		H->RefreshNow();
+		TestEqual(TEXT("the first try's rule: Bait's icon"), FirstTry, CurrencyIconName(TEXT("bait")));
+		TestEqual(TEXT("today's rule back: the portrait again"), H->GetBaitButton()->GetIconName(), BaitIcon);
+	}
 	bool bSawOwed = false;
 	for (int32 I = 0; I < static_cast<int32>(D.Tiers.size()); ++I)
 	{

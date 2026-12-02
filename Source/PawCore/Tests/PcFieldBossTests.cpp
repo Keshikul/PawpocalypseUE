@@ -712,11 +712,17 @@ TEST_CASE("Boss: Pounce and a zone reach it; a Pounce counts as engaging")
 	REQUIRE(Pc::SummonFieldBoss(A.F, D, A.P));
 	A.F.AddTimer = 1e9;
 	A.Unshield();
-	// Inside the Pounce's radius, outside the aura's: not engaging, until the Pounce lands.
-	A.Cat(A.F.BossX + 120.0, A.F.BossY);
+	// Inside the Pounce's reach of the boss, outside the aura's and the paw's (each measured to the body's edge, D35):
+	// not engaging, until the Pounce lands.
+	const double Contact = std::max(Pc::AuraRadius(D, A.P), D.Combat.BasePawReach) + D.Code.BossHitRadiusPx;
+	const double PounceReach = D.Combat.PounceRadiusPx + D.Code.BossHitRadiusPx;
+	REQUIRE(Contact + 20.0 < PounceReach);
+	A.Cat(A.F.BossX + (Contact + PounceReach) / 2.0, A.F.BossY);
 	A.F.BossDriftTimer = 1e9;
 	A.F.BossDriftX = A.F.BossX;
 	A.F.BossDriftY = A.F.BossY;
+	A.Steps(1);
+	REQUIRE_FALSE(A.F.bBossEngagedOnce);
 	const double Hp = A.F.BossHp;
 	const double Burst = Pc::PounceDamage(D.Combat, A.F.Stats, true);
 	A.In.bPounceDown = true;

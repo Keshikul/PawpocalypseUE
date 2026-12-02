@@ -62,6 +62,8 @@ BOSS_SCALE = boss_scale()
 ADD_PX = 15.0 * 1.5 * 2.0  # BossAdd.RADIUS x 1.5, a diameter
 WEAPON_FRACTION = 0.559    # PawFieldLook.h WeaponWidthMounted (D18: the lance is the wider; sticker_art.py --overlays)
 HAT_FRACTION = 0.849       # PawFieldLook.h HatWidth (the standing hat is the wider)
+PAW_FRACTION = 0.410       # PawFieldLook.h PawWidth (the strike paw, 2026-12-01; the standing one is the wider)
+STRIKE_CELL_SHARE = 0.9   # the cat less its front foot (D42), shown 0.3 s a strike: 1.8x (2x takes a second page even skyline-packed)
 PROP_PX = 78.0 * 1.6       # BiomeBackdrop.PROP_PX x the largest scatter scale
 EDGE_PX = 190.0            # BiomeBackdrop.EDGE_PX (a border piece is 0.7 of it)
 LANDMARK_PX = 230.0 * 1.15 # BiomeBackdrop.LANDMARK_PX x the largest landmark scale
@@ -108,8 +110,11 @@ def sprites() -> dict:
     want("boss_add", ADD_PX)
     for r in rows("EvolutionData.csv"):
         want(stem(r["texture_path"]), CAT_PX * CAT_SQUASH)
+        if (SVG / "player" / (stem(r["texture_path"]) + "_strike.svg")).exists():   # the stage less its front foot (D42)
+            want(stem(r["texture_path"]) + "_strike", CAT_PX * CAT_SQUASH * STRIKE_CELL_SHARE)
     for p in sorted((SVG / "player").glob("player_weapon_stage_*.svg")):
         want(p.stem, CAT_PX * WEAPON_FRACTION * CAT_SQUASH)
+    want("player_paw", CAT_PX * PAW_FRACTION * CAT_SQUASH)
     for r in rows("JobData.csv"):
         if r["hat_path"]:
             want(stem(r["hat_path"]), CAT_PX * HAT_FRACTION * CAT_SQUASH)
@@ -216,21 +221,62 @@ def extrude(img, e):
     return out
 
 
+def _skyline_place(sky: list, w: int, h: int):
+    """Bottom-left on a skyline (segments [x, y, width] across the page, y the first free row below them): the lowest y,
+    then the leftmost x, where a w x h box fits under the page's foot. None when it fits nowhere."""
+    best = None
+    for i, (x, _y, _w) in enumerate(sky):
+        if x + w > PAGE:
+            break
+        y, j, right = 0, i, x + w
+        while j < len(sky) and sky[j][0] < right:
+            y = max(y, sky[j][1])
+            j += 1
+        if y + h <= PAGE and (best is None or (y, x) < (best[1], best[0])):
+            best = (x, y)
+    return best
+
+
+def _skyline_add(sky: list, x: int, y: int, w: int, h: int) -> list:
+    out, right = [], x + w
+    for sx, sy, sw in sky:
+        if sx + sw <= x or sx >= right:
+            out.append([sx, sy, sw])
+            continue
+        if sx < x:
+            out.append([sx, sy, x - sx])
+        if sx + sw > right:
+            out.append([right, sy, sx + sw - right])
+    out.append([x, y + h, w])
+    out.sort()
+    merged = []
+    for s in out:
+        if merged and merged[-1][1] == s[1] and merged[-1][0] + merged[-1][2] == s[0]:
+            merged[-1][2] += s[2]
+        else:
+            merged.append(s)
+    return merged
+
+
 def pack(images: dict) -> dict:
-    """Shelf packing, tallest first (then by id, so the result is stable). Returns id -> (page, x, y)."""
+    """Skyline packing, bottom-left, tallest first (then by id, so the result is stable). 2026-12-01: the shelf packer
+    left the space under each tall shelf's shorter sprites empty and took a second page at 87 % of one page's texels (D42's
+    strike drawings); the skyline fills those gaps. Returns id -> (page, x, y)."""
     order = sorted(images, key=lambda n: (-images[n].height, -images[n].width, n))
-    pos, page, x, y, shelf = {}, 0, 0, 0, 0
+    pos, skies = {}, [[[0, 0, PAGE]]]
     for n in order:
         w, h = images[n].width + 2 * EXTRUDE, images[n].height + 2 * EXTRUDE
         if w > PAGE or h > PAGE:
             raise SystemExit("pack_atlas: %s is larger than a page" % n)
-        if x + w > PAGE:
-            x, y, shelf = 0, y + shelf, 0
-        if y + h > PAGE:
-            page, x, y, shelf = page + 1, 0, 0, 0
-        pos[n] = (page, x + EXTRUDE, y + EXTRUDE)
-        x += w
-        shelf = max(shelf, h)
+        for page, sky in enumerate(skies):
+            at = _skyline_place(sky, w, h)
+            if at:
+                break
+        else:
+            skies.append([[0, 0, PAGE]])
+            page, at = len(skies) - 1, (0, 0)
+        skies[page] = _skyline_add(skies[page], at[0], at[1], w, h)
+        pos[n] = (page, at[0] + EXTRUDE, at[1] + EXTRUDE)
     return pos
 
 

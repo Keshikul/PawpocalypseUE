@@ -74,6 +74,19 @@ def render():
     L.append("\tinline constexpr double AuraRingWidth = %.3f;" % FX.AURA_RING_WIDTH)
     L.append("\tinline constexpr double AuraInkEdge = %.3f;" % FX.AURA_INK_EDGE)
     L.append("\tinline constexpr double AuraInkAlpha = %.3f;" % FX.AURA_INK_ALPHA)
+    L.append("\t// 2026-12-01 (\"make the aura effect much more visible\"): on the ground, breathing, with a soft wave rolling out.")
+    L.append("\tinline constexpr bool AuraOnGround = %s;" % ("true" if FX.AURA_ON_GROUND else "false"))
+    L.append("\tinline constexpr double AuraBreathe = %.3f;" % FX.AURA_BREATHE)
+    L.append("\tinline constexpr double AuraBreatheHz = %.3f;" % FX.AURA_BREATHE_HZ)
+    L.append("\tinline constexpr double AuraRimAlpha = %.3f;" % FX.AURA_RIM_ALPHA)
+    L.append("\tinline constexpr double AuraRimAt = %.3f;" % FX.AURA_RIM_AT)
+    L.append("\tinline constexpr double AuraRimWidth = %.3f;" % FX.AURA_RIM_WIDTH)
+    L.append("\tinline constexpr double AuraRimFeather = %.3f;" % FX.AURA_RIM_FEATHER)
+    L.append("\tinline const FLinearColor AuraWave = %s;" % godot(FX.AURA_WAVE, FX.AURA_WAVE_ALPHA))
+    L.append("\tinline constexpr double AuraWaveSec = %.3f;" % FX.AURA_WAVE_SEC)
+    L.append("\tinline constexpr double AuraWaveFrom = %.3f;" % FX.AURA_WAVE_FROM)
+    L.append("\tinline constexpr double AuraWaveWidth = %.3f;" % FX.AURA_WAVE_WIDTH)
+    L.append("\tinline constexpr double AuraWaveFeather = %.3f;" % FX.AURA_WAVE_FEATHER)
     L.append("")
     L.append("\t// The ground zones (Ember Trail red: playtest 2026-11-26, note 39).")
     L.append("\tinline const FLinearColor ZoneTrail = %s;" % godot(FX.ZONE_TRAIL))
@@ -101,6 +114,13 @@ def render():
     L.append("\tinline constexpr double StrikePawStroke = %.3f;    // its ink outline, in drawing units" % S.STROKE)
     L.append("\tinline constexpr double StrikeArcTrail = %.3f;     // the arc's length, a share of Godot's" % FX.STRIKE_ARC_TRAIL)
     L.append("\tinline constexpr double StrikePawFadeGain = %.3f;  // the paw's opacity: min(1, the swipe's x this)" % FX.STRIKE_PAW_FADE_GAIN)
+    L.append("\t// 2026-12-01 (\"make the basic attack arc much more visible\"): a crescent just outside the cat, over a swoosh.")
+    for name, key in (("StrikeArcRadius", "STRIKE_ARC_RADIUS"), ("StrikeArcWidth", "STRIKE_ARC_WIDTH"),
+                      ("StrikeArcInk", "STRIKE_ARC_INK"), ("StrikeArcSpan", "STRIKE_ARC_SPAN"), ("StrikeSweep", "STRIKE_SWEEP"),
+                      ("StrikeSec", "STRIKE_SEC"), ("StrikeSolid", "STRIKE_SOLID"), ("StrikeSwooshAlpha", "STRIKE_SWOOSH_ALPHA"),
+                      ("StrikeSwooshInner", "STRIKE_SWOOSH_INNER"), ("StrikeClawLength", "STRIKE_CLAW_LENGTH"),
+                      ("StrikeClawWidth", "STRIKE_CLAW_WIDTH"), ("StrikeClawGap", "STRIKE_CLAW_GAP")):
+        L.append("\tinline constexpr double %s = %.3f;" % (name, getattr(FX, key)))
     L.append("")
     L.append("\tstruct FStrikePawPart")
     L.append("\t{")

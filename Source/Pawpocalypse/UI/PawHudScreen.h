@@ -115,8 +115,7 @@ public:
 	void CancelReawaken();
 	void ToggleAskBeforeReawaken();
 	bool IsReawakenArmed() const { return bReawakenArmed; }
-	// The Catches page: the auto-pick box. The Achievements page: one Claim, Claim all.
-	void ToggleAutoPick();
+	// The Achievements page: one Claim, Claim all.
 	void PressClaim(int32 Index);
 	void PressClaimAll();
 	// The selectable widgets of the open page, top to bottom: what navigation walks (locked ones included).
@@ -172,15 +171,12 @@ public:
 	UPawButton* GetCancelReawakenButton() const { return CancelButton; }
 	UPawButton* GetAskReawakenButton() const { return AskButton; }
 	UPawButton* GetCardRow(int32 Index) const { return CardRows.IsValidIndex(Index) ? CardRows[Index].Get() : nullptr; }
-	// D18 (S4): the card a Catches row shows (the rows are ordered: held, then open, then out of reach).
+	// The card a Catches row shows (P4.6: the run's cards, in deck order).
 	FString GetCardRowId(int32 Index) const { return CardRowIds.IsValidIndex(Index) ? CardRowIds[Index] : FString(); }
-	UPawButton* GetAutoPickButton() const { return AutoPickButton; }
 	UPawButton* GetClaimButton(int32 Index) const { return ClaimButtons.IsValidIndex(Index) ? ClaimButtons[Index].Get() : nullptr; }
 	UPawButton* GetClaimAllButton() const { return ClaimAllButton; }
 	UPawButton* GetJobButton(int32 Index) const { return JobButtons.IsValidIndex(Index) ? JobButtons[Index].Get() : nullptr; }
 	FText GetCatchesSummaryText() const;
-	// The ST_UI key of a card's unmet requirement (CardManager.REQUIREMENT_TEXT); "CATCHES_hint_other" for None.
-	static const TCHAR* CardRequirementKey(Pc::PcCardRequirement Requirement);
 	FText GetAchievementSummaryText() const;
 	// An achievement row's two lines, and its mark's colour (★ ◆ ☆ in Godot: drawn as a disc until phase 6's art).
 	FText GetAchievementText(int32 Index, bool bDetail) const;
@@ -370,8 +366,6 @@ private:
 	// Catches
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> CatchesSummary;
-	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UPawButton> AutoPickButton;
 	UPROPERTY()
 	TArray<TObjectPtr<UPawButton>> CardRows;
 	// Achievements

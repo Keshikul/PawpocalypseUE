@@ -192,35 +192,6 @@ namespace Pc
 		return CostLeavesSomething(D, P, Card);
 	}
 
-	PcCardHint CardUnlockHint(const PcGameData& D, const PcProgress& P, const PcCard& Card)
-	{
-		PcCardHint Hint;
-		if (P.BanishedCards.count(Card.Id))
-		{
-			Hint.Kind = PcCardHintKind::Banished;
-			return Hint;
-		}
-		if (IsCardMaxed(Card, OwnedLevel(P, Card.Id)))
-		{
-			Hint.Kind = PcCardHintKind::MaxLevel;
-			return Hint;
-		}
-		for (const PcCardRequirement Requirement : { CardEffectRequirement(Card.Effect), CardCostRequirement(Card.Cost) })
-		{
-			if (!CardRequirementMet(D, P, Requirement))
-			{
-				Hint.Kind = PcCardHintKind::Requirement;
-				Hint.Requirement = Requirement;
-				return Hint;
-			}
-		}
-		if (!CostLeavesSomething(D, P, Card))
-		{
-			Hint.Kind = PcCardHintKind::NotEnoughKittens;
-		}
-		return Hint;
-	}
-
 	std::vector<const PcCard*> EligibleCards(const PcGameData& D, const PcProgress& P)
 	{
 		std::vector<const PcCard*> Out;

@@ -11,6 +11,97 @@
 > numbers are out of date: 16 kinds of enemy (now 39 drawings), 41 achievements (now 39), 6 to 10 hours (about 2 h for a
 > fast player after D17; about 3 h since D24, 2026-11-24).
 
+## Version 5 (2026-12-01): more descriptive, lighter jokes, a DRAFT for the designer
+
+**On Steamworks, English, 2026-12-02** (the designer: "Did you change the text for description? If not do so please"):
+saved in Store Page Admin > Description, not published. The About in Steam's [h2]/[p] BBCode with the GIFs the designer
+had uploaded there (Upload Custom Images, by name: `[img src="{STEAM_APP_IMAGE}/extras/<name>"][/img]`): title_dance on
+top, then hunt, kittens, cards, biomes + boss + enemy_parade, tree_zoom, rider (no heading strips or tree_three: not
+uploaded; the headings are text). It replaced the designer's own edit of version 4 (three GIFs: aura, pounce, rider),
+kept word for word below. The other 22 languages still show version 4 until translated again (the designer's call).
+
+<details><summary>The English on Steam before version 5 (the designer's edit, read back 2026-12-02)</summary>
+
+Short description: Pawpocalypse is an incremental game about a small cat with a long list of enemies: geese, crocodiles, ghosts and 36 more. Bat them with your paw, buy upgrades, pick cards and summon 5 bosses. Reawaken to come back stronger. By the end, the cat rides a unicorn.
+
+About:
+
+```
+[h2]Swap at your enemies.[/h2][p]Move over an enemy and your paw does the rest. Every kill pays Catnip.[/p][p][img src="{STEAM_APP_IMAGE}/extras/aura"][/img][/p][p][/p][h2]Buy upgrades.[/h2][p]Damage, attack speed, crits, an aura and a Pounce. [/p][p][/p][h2]Pick a card every level.[/h2][p]28 cards change how a run plays. Some have a catch.[/p][p][/p][h2]Summon 5 bosses.[/h2][p]Each one rules a realm. Beat it and your cat evolves and new realms open. Not strong enough yet? It leaves, and you can call it back later.[/p][p][/p][h2]Evolve 6 times.[/h2][p]Tiny Kitten, Armored Tomcat, Cyber Cat, then four unicorns. Every stage changes your weapon.[/p][p][img src="{STEAM_APP_IMAGE}/extras/pounce"][/img] [/p][p][/p][h2]Reawaken.[/h2][p]Trade your Catnip and upgrades for Stardust, which increases damage and Catnip permanently. [/p][p][/p][h2]Grow the skill tree.[/h2][p]Skills that never reset, and 9 jobs to unlock. Take one job into each run: each changes how your cat fights.[/p][p][/p][h2]Features[/h2][list][*][p]12 realms, from the Backyard to the Litterbox Dimension[/p][/*][*][p]39 kinds of enemy and 5 bosses[/p][/*][*][p]15 upgrades, 28 cards and 9 jobs[/p][/*][*][p]A skill tree that never resets[/p][/*][*][p]7 stages for your cat, from Tiny Kitten to The Last Unicorn[/p][/*][/list][p][/p][p][img src="{STEAM_APP_IMAGE}/extras/rider"][/img][/p][p][/p][p]Also: one of the skills is called Rainbow Poop. It hurts.[/p]
+```
+</details>
+
+The designer, 2026-12-01: "redo the text. Lighter in the jokes and more descriptive. Dad puns are ok in a few places.
+Again look at other games steam texts." The research (three pages the designer named, measured 2026-12-01: Scritchy
+Scratchy 227 words, Bills Must Be Paid 203, Balatro 282): short headings (Scritchy and Balatro draw them as animated
+title strips, Bills types them), one to three sentences under each, a clip after each, a short feature list. Bills is
+plain and casual, Balatro all description and no jokes, Scritchy a joke every third line. This version sits between
+Bills and Balatro: each paragraph says what you DO and what it changes; the jokes are three dad puns ("not kitten
+around", "claw your way", the nine lives) and one plain fact (Rainbow Poop). No skill count (2026-11-27). English only:
+the 22 store translations are redone when this is approved (the designer's call; the store page is the exception to D28).
+
+Length: the short description 240 characters (the translations need 280 or less); About 313 words with the features.
+Checked with `tools/text_audit.py`'s VOCAB and BANNED lists (no "mice", "increase" never "grow", no grudges). Every count
+re-read from `Data/` on 2026-12-01: 12 realms, 39 enemy drawings, 5 bosses, 15 upgrades, 28 cards, 9 jobs (and
+Unemployed), 7 stages.
+
+Images: the headings are animated title strips in the logo's lettering (`tools/store_title_gif.py --text ...`, 780x100,
+clear background); the logo strip opens the section; each clip is a 1170x380 GIF (`tools/store_clips.py`).
+
+### Short description
+
+> Your cat follows your cursor and swats every enemy it touches. Buy upgrades, pick a card every level, hire a kitten army
+> and summon bosses across 12 realms. Reawaken for permanent power and evolve from Tiny Kitten to a cat riding a unicorn.
+
+### About this game
+
+`[gif: title_dance]`
+
+Pawpocalypse is an incremental game about a cat clearing out the neighbourhood, one swat at a time. You steer, the paw
+does the hitting, and the numbers keep going up.
+
+`[gif: heading_hunt]` THE HUNT
+Your cat goes wherever your cursor goes, or wherever your controller steers it. Move it into a crowd and its paw swipes on
+its own. Later an aura hurts everything nearby and Pounce slams into a whole group. Every kill pays Catnip.
+`[gif: hunt]`
+
+`[gif: heading_upgrades]` UPGRADES AND KITTENS
+Spend Catnip on 15 upgrades: paw damage, attack speed, crits, Shred, the aura's radius and more. Kitten Count adds kittens
+that hunt beside you, and they are not kitten around.
+`[gif: kittens]`
+
+`[gif: heading_cards]` A CARD EVERY LEVEL
+Each level up deals a hand of cards. 28 cards change how a run plays, from burning borders to catnip bombs and golden
+kittens. Some have a catch, and every card tells you what it is.
+`[gif: cards]`
+
+`[gif: heading_realms]` 12 REALMS, 5 BOSSES
+Claw your way from the Backyard to the Litterbox Dimension, past rooftops, sewers, a portal zone and a pet food factory.
+Five realms have a boss. Summon it when the strength meter says you are ready. Beat it and your cat evolves.
+`[gif: biomes]` `[gif: boss]` `[gif: enemy_parade]`
+
+`[gif: heading_reawaken]` REAWAKEN STRONGER
+When a run slows down, Reawaken: trade your Catnip and upgrades for Stardust, which increases your damage and Catnip
+permanently. Spend it in a skill tree that never resets (hold a skill to unlock it), unlock 9 jobs and take one into each
+run. A cat gets nine lives. This one gets as many as it needs.
+`[gif: tree_zoom]` `[gif: tree_three]`
+
+`[gif: heading_unicorn]` RIDE A UNICORN
+Your cat evolves through 7 stages, from Tiny Kitten to Armored Tomcat and Cyber Cat, then onto a unicorn. The unicorn
+fights too, and one of its skills is Rainbow Poop.
+`[gif: rider]`
+
+**Features**
+- 12 animated realms, from the Backyard to the Litterbox Dimension
+- 39 kinds of enemy and 5 bosses
+- 15 upgrades, 28 cards and 9 jobs
+- A skill tree that never resets
+- 7 stages of evolution
+- Steam achievements
+- Keyboard and mouse or a controller, every control remappable
+
+Spare GIFs for other places (or swaps): `aura`, `pounce`, `realms` (the cat moving through six realms).
+
 ## Version 4 (2026-11-26): warmer, a DRAFT for the designer
 
 The designer, 2026-11-26: "It feels very stale right now. I would like it to be slightly more warm, maybe some puns. But

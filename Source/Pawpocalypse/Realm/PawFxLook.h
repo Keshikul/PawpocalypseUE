@@ -11,12 +11,25 @@ namespace PawFxLook
 {
 	// The aura: a fill of the concept's yellow whose outer AuraFeather of the radius fades to clear (playtest 2026-11-26,
 	// note 31); a ring only when AuraRingWidth > 0, an ink edge only when AuraInkEdge > 0.
-	inline const FLinearColor AuraLift = FLinearColor(1.000000f, 0.831373f, 0.278431f, 0.180000f);
-	inline constexpr double AuraFeather = 0.350;
+	inline const FLinearColor AuraLift = FLinearColor(1.000000f, 0.831373f, 0.278431f, 0.340000f);
+	inline constexpr double AuraFeather = 0.300;
 	inline const FLinearColor AuraRing = FLinearColor(1.000000f, 0.831373f, 0.278431f, 0.850000f);
 	inline constexpr double AuraRingWidth = 0.000;
 	inline constexpr double AuraInkEdge = 0.000;
 	inline constexpr double AuraInkAlpha = 0.000;
+	// 2026-12-01 ("make the aura effect much more visible"): on the ground, breathing, with a soft wave rolling out.
+	inline constexpr bool AuraOnGround = true;
+	inline constexpr double AuraBreathe = 0.120;
+	inline constexpr double AuraBreatheHz = 0.600;
+	inline constexpr double AuraRimAlpha = 0.360;
+	inline constexpr double AuraRimAt = 0.800;
+	inline constexpr double AuraRimWidth = 0.100;
+	inline constexpr double AuraRimFeather = 0.100;
+	inline const FLinearColor AuraWave = FLinearColor(1.000000f, 0.831373f, 0.278431f, 0.600000f);
+	inline constexpr double AuraWaveSec = 1.400;
+	inline constexpr double AuraWaveFrom = 0.300;
+	inline constexpr double AuraWaveWidth = 0.060;
+	inline constexpr double AuraWaveFeather = 0.090;
 
 	// The ground zones (Ember Trail red: playtest 2026-11-26, note 39).
 	inline const FLinearColor ZoneTrail = FLinearColor(0.949020f, 0.329412f, 0.356863f, 1.000000f);
@@ -44,6 +57,19 @@ namespace PawFxLook
 	inline constexpr double StrikePawStroke = 3.100;    // its ink outline, in drawing units
 	inline constexpr double StrikeArcTrail = 1.000;     // the arc's length, a share of Godot's
 	inline constexpr double StrikePawFadeGain = 1.600;  // the paw's opacity: min(1, the swipe's x this)
+	// 2026-12-01 ("make the basic attack arc much more visible"): a crescent just outside the cat, over a swoosh.
+	inline constexpr double StrikeArcRadius = 96.000;
+	inline constexpr double StrikeArcWidth = 16.000;
+	inline constexpr double StrikeArcInk = 4.500;
+	inline constexpr double StrikeArcSpan = 1.900;
+	inline constexpr double StrikeSweep = 2.400;
+	inline constexpr double StrikeSec = 0.300;
+	inline constexpr double StrikeSolid = 0.450;
+	inline constexpr double StrikeSwooshAlpha = 0.320;
+	inline constexpr double StrikeSwooshInner = 0.600;
+	inline constexpr double StrikeClawLength = 32.000;
+	inline constexpr double StrikeClawWidth = 6.000;
+	inline constexpr double StrikeClawGap = 11.000;
 
 	struct FStrikePawPart
 	{

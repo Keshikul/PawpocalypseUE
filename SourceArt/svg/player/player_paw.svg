@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" data-look="sticker" data-rim="10.002" data-ink="8.374">
+<g stroke-linejoin="round" stroke-linecap="round">
+<polygon points="38.01,47.49 14.75,51.21 35.68,56.79" fill="#FFFFFF" stroke="#2A2131" stroke-width="3.49"/>
+<polygon points="38.01,57.95 14.75,61.67 35.68,67.26" fill="#FFFFFF" stroke="#2A2131" stroke-width="3.49"/>
+<polygon points="38.01,68.42 14.75,72.14 35.68,77.72" fill="#FFFFFF" stroke="#2A2131" stroke-width="3.49"/>
+<polyline points="93.83,65.40 63.59,63.07" fill="none" stroke="#2A2131" stroke-width="42.33"/>
+<polyline points="93.83,65.40 63.59,63.07" fill="none" stroke="#9B95A7" stroke-width="25.59"/>
+<polyline points="81.04,54.93 78.71,74.70" fill="none" stroke="#6C6578" stroke-width="7.91"/>
+<ellipse cx="50.80" cy="63.07" rx="20.93" ry="17.45" fill="#9B95A7" stroke="#2A2131" stroke-width="8.37"/>
+<polyline points="31.03,57.95 40.33,58.88" fill="none" stroke="#2A2131" stroke-width="3.72"/>
+<polyline points="31.03,68.65 40.33,67.95" fill="none" stroke="#2A2131" stroke-width="3.72"/>
+</g>
+</svg>

@@ -140,6 +140,10 @@ public:
 	double CatHopLeft() const { return HopLeft; }
 	bool IsBossDying() const { return BossDeath.Cell != INDEX_NONE; }
 	bool IsMouseFlipped(int32 Slot) const { return Mice.IsValidIndex(Slot) && Mice[Slot].bFlip; }
+	// The cat's strike swing (2026-12-01): seconds into it, < 0 at rest; the dead enemies still turning over or popping away.
+	double CatStrikeAge() const { return StrikeAge; }
+	int32 LiveCorpses() const { return Corpses.Num(); }
+	int64 CorpsesMade() const { return CorpseCount; }
 	// How many times the backdrop was laid out (a biome or a view size it had not drawn).
 	int32 BackdropBuilds() const { return BackdropBuildCount; }
 	// The realm's moving parts (2026-11-27): which realm's (FPawAmbient::RealmOf; 0 for none), where its picture lies, and
@@ -181,7 +185,20 @@ private:
 		double LastX = 0.0;
 		bool bSeen = false;
 		bool bFlip = false;
+		int32 Kind = INDEX_NONE; // the enemy last drawn here (a mouse slot): what its corpse looks like
 	};
+	// A dead enemy (designer, 2026-12-01): it turns over onto its back, X eyes, and pops away (PawLook::CorpsePose).
+	struct FCorpse
+	{
+		int32 Cell = INDEX_NONE;
+		int32 Kind = INDEX_NONE;
+		double X = 0.0, Y = 0.0, Size = 0.0, Age = 0.0;
+		bool bFlip = false;
+		FLinearColor Mod = FLinearColor::White; // its modulate (sRGB), as the living enemy wore it
+	};
+	void AddCorpse(const Pc::PcFieldEvent& E);
+	void DrawCorpseEyes(FPawFxCanvas& Out) const;
+	static double CorpseOrder(int32 Index);
 	struct FBossDeath
 	{
 		int32 Cell = INDEX_NONE;
@@ -224,8 +241,10 @@ private:
 		int64 Stage = -1;
 		const Pc::PcEvolution* Evo = nullptr;
 		int32 Cat = INDEX_NONE, Weapon = INDEX_NONE;
+		int32 CatStrike = INDEX_NONE; // the stage less its front foot, while the strike paw swings (2026-12-01)
 		const Pc::PcJob* Job = nullptr;
 		int32 Hat = INDEX_NONE;
+		int32 Paw = INDEX_NONE; // player_paw: the strike paw (2026-12-01)
 	};
 	FCells Cells;
 	TMap<uint64, double> AddBorn;   // an add's serial -> the look clock when it first appeared (its pulse's age)
@@ -239,6 +258,9 @@ private:
 	bool bHopNow = false;           // the hop drew this frame (player.gd _apply_hop ran with time left)
 	FVector2D DeathStart = FVector2D::ZeroVector;
 	bool bCatFlip = false;
+	double StrikeAge = -1.0;        // seconds into the cat's strike swing (PawLook::StrikePose); < 0 at rest
+	TArray<FCorpse> Corpses;
+	int64 CorpseCount = 0;          // every corpse made (the tests)
 	double StickVelX = 0.0;         // the steer stick's velocity.x (player.gd faces by it, never by the mouse)
 	double Anger = 0.0, TwitchTimer = 0.0;
 	FVector2D Twitch = FVector2D::ZeroVector;

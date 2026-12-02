@@ -336,7 +336,6 @@ void UPawHudScreen::OnLayoutReady()
 	Click(ReawakenButton, [this]() { PressReawaken(); });
 	Click(CancelButton, [this]() { CancelReawaken(); });
 	Click(AskButton, [this]() { ToggleAskBeforeReawaken(); });
-	Click(AutoPickButton, [this]() { ToggleAutoPick(); });
 	Click(ClaimAllButton, [this]() { PressClaimAll(); });
 	// The switches show the state they switch (the slot's automations, the confirm setting).
 	if (AutoTravelButton)
@@ -346,10 +345,6 @@ void UPawHudScreen::OnLayoutReady()
 	if (AskButton)
 	{
 		AskButton->SetCheck(true, ConfirmReawaken(this));
-	}
-	if (AutoPickButton)
-	{
-		AutoPickButton->SetCheck(true, Game() && Game()->Slot().bAutoPickCard);
 	}
 	// The rows the data decides.
 	BuildShopRows();
@@ -1565,7 +1560,6 @@ TArray<UWidget*> UPawHudScreen::PageColumn() const
 		{
 			AddShown(Row);
 		}
-		AddShown(AutoPickButton); // D18 (S4): under the list, as drawn
 		break;
 	case PcDockTab::Achievements:
 		AddShown(ClaimAllButton);
@@ -1833,25 +1827,6 @@ void UPawHudScreen::NativeDestruct()
 }
 
 // --- refresh --------------------------------------------------------------------------------------------------------
-
-// CardManager.REQUIREMENT_TEXT: one line per requirement, phrased as an instruction. No default: a value forgotten here
-// falls to "other", which Pawpocalypse.UI.Hud.Catches fails on (it walks every value).
-const TCHAR* UPawHudScreen::CardRequirementKey(Pc::PcCardRequirement Requirement)
-{
-	switch (Requirement)
-	{
-	case Pc::PcCardRequirement::Aura: return TEXT("CATCHES_hint_aura");
-	case Pc::PcCardRequirement::Pounce: return TEXT("CATCHES_hint_pounce");
-	case Pc::PcCardRequirement::Overkill: return TEXT("CATCHES_hint_overkill");
-	case Pc::PcCardRequirement::Poop: return TEXT("CATCHES_hint_poop");
-	case Pc::PcCardRequirement::Kitten: return TEXT("CATCHES_hint_kitten");
-	case Pc::PcCardRequirement::KittenPounce: return TEXT("CATCHES_hint_kitten_pounce");
-	case Pc::PcCardRequirement::None:
-	case Pc::PcCardRequirement::Count:
-		break;
-	}
-	return TEXT("CATCHES_hint_other");
-}
 
 UPawRealmSubsystem* UPawHudScreen::Realm() const
 {
@@ -3033,20 +3008,11 @@ void UPawHudScreen::BuildCatchesPage(UVerticalBox* Page)
 	PageTitles.Add(Title);
 	CatchesSummary = PawUi::Heavy(PageText(Page, PawTokens::UI_TEXT, PageWrap, TEXT("CatchesSummary"))); // D18 (S4): heavy
 
-	// EVERY CARD, not only the taken ones (designer, 2026-09-11): a list of what you have cannot say how to get the rest.
-	// Each row is a button so a pad can select it and read it (controller plan phase 3); pressing does nothing. D18 (S4,
-	// the UI concept's scrCatches): on plates with the card's picture, the run's cards first, the out-of-reach ones last.
+	// P4.6 (playtest 2026-11-26, note 19): the run's cards, each with its level and its effect's total. Each row is a button
+	// so a pad can select it and read it (controller plan phase 3); pressing does nothing. D18 (S4, the UI concept's
+	// scrCatches): on plates with the card's picture. (Auto-pick is the card screen's and Settings', D29.)
 	PageScroll(Page, TEXT("CardList"));
 	// The rows: BuildCardRows, at runtime, into CardList.
-
-	// D18 (S4): Auto-pick a plain check box under the list (Godot: above it).
-	AutoPickButton = T->ConstructWidget<UPawButton>(PawUi::Resolve<UPawButton>(), TEXT("AutoPickButton"));
-	AutoPickButton->SetLabel(PawText::Ui(TEXT("CATCHES_auto_pick")));
-	AutoPickButton->SetCheck(true, false);
-	AutoPickButton->SetFlat(true);
-	AutoPickButton->SetAlignLeft(true);
-	AutoPickButton->SetVisibility(ESlateVisibility::Collapsed); // until Auto-Card is owned: a switch for nothing reads broken
-	Page->AddChildToVerticalBox(AutoPickButton)->SetPadding(FMargin(0.0f, 6.0f, 0.0f, 0.0f));
 }
 
 void UPawHudScreen::BuildAchievementsPage(UVerticalBox* Page)
@@ -3102,83 +3068,43 @@ void UPawHudScreen::RefreshCatches(const UPawGameSubsystem& G)
 		Summary = PawText::Ui(TEXT("CATCHES_auto_suffix"), Args);
 	}
 	SetText(CatchesSummary, Summary);
-	// D29: auto-pick is the card screen's and Settings' now; the old switch here stays hidden (nobody owns Auto-Card).
-	SetShown(AutoPickButton, Page.bAutoPickShown, ESlateVisibility::Visible);
-	AutoPickButton->SetCheck(true, G.Slot().bAutoPickCard);
-
-	// D18 (S4, the UI concept's scrCatches): the run's cards first, then the ones that can be taken, then the ones that
-	// cannot (banished, or something in the way), each group in Godot's order.
-	auto Rank = [](const Pc::PcCatchesRow& S)
-	{
-		const bool bOut = S.Hint.Kind == Pc::PcCardHintKind::Banished || S.Hint.Kind == Pc::PcCardHintKind::Requirement
-			|| S.Hint.Kind == Pc::PcCardHintKind::NotEnoughKittens;
-		return S.bHeld ? 0 : bOut ? 2 : 1;
-	};
-	TArray<int32> Order;
-	for (int32 I = 0; I < static_cast<int32>(Page.Rows.size()); ++I)
-	{
-		Order.Add(I);
-	}
-	Order.StableSort([&](int32 A, int32 B) { return Rank(Page.Rows[static_cast<size_t>(A)]) < Rank(Page.Rows[static_cast<size_t>(B)]); });
+	// P4.6: a row per card taken this run, in deck order; the rest of the deck's rows (built once, one per card) are hidden.
+	const int32 Taken = static_cast<int32>(Page.Rows.size());
 	CardRowIds.SetNum(CardRows.Num());
-	// P4.6: a row per card taken this run; the rest of the deck's rows (built once, one per card) are hidden.
 	for (int32 I = 0; I < CardRows.Num(); ++I)
 	{
-		SetShown(CardRows[I], I < Order.Num(), ESlateVisibility::Visible);
-		if (I >= Order.Num())
+		SetShown(CardRows[I], I < Taken, ESlateVisibility::Visible);
+		if (I >= Taken)
 		{
 			CardRowIds[I].Reset();
 		}
 	}
-	for (int32 I = 0; I < CardRows.Num() && I < Order.Num(); ++I)
+	for (int32 I = 0; I < CardRows.Num() && I < Taken; ++I)
 	{
-		const Pc::PcCatchesRow& S = Page.Rows[static_cast<size_t>(Order[I])];
+		const Pc::PcCatchesRow& S = Page.Rows[static_cast<size_t>(I)];
 		UPawButton* Row = CardRows[I];
 		CardRowIds[I] = UTF8_TO_TCHAR(S.CardId.c_str());
-		const FText Name = PawText::Data(TEXT("CARD"), S.CardId);
-		// The card's picture (the card pick's), or the lock where it cannot be had this run.
-		FString Icon = TEXT("ui_lock");
-		if (Rank(S) < 2)
+		// The card's picture (the card pick's).
+		FString Icon;
+		for (const Pc::PcCard& Card : D.Cards)
 		{
-			for (const Pc::PcCard& Card : D.Cards)
-			{
-				Icon = Card.Id == S.CardId ? FPaths::GetBaseFilename(UTF8_TO_TCHAR(Card.IconPath.c_str())) : Icon;
-			}
+			Icon = Card.Id == S.CardId ? FPaths::GetBaseFilename(UTF8_TO_TCHAR(Card.IconPath.c_str())) : Icon;
 		}
 		if (Row->GetIconName() != Icon)
 		{
 			Row->SetIcon(Icon, CardIconPx);
 		}
-		Row->SetLocked(Rank(S) == 2);
-		if (S.bHeld)
-		{
-			FFormatNamedArguments Heading;
-			Heading.Add(TEXT("name"), Name);
-			Heading.Add(TEXT("level"), PawText::Count(S.Level));
-			Heading.Add(TEXT("max"), PawText::Count(S.MaxLevel)); // only a stale translation still asks for it (D28)
-			Row->SetLabel(PawText::Ui(TEXT("CATCHES_held"), Heading));
-			// P4.6: the card's words with its effect's TOTAL (every card sharing the effect counted: CardEffectTotal).
-			FFormatNamedArguments Values;
-			Values.Add(TEXT("v"), PawText::CardNumber(S.Value));
-			Values.Add(TEXT("c"), PawText::CardNumber(S.Cost));
-			Row->SetDetail(FText::Format(PawText::DataField(TEXT("CARD"), S.CardId, TEXT("desc")), Values), PawTokens::UI_TEXT);
-		}
-		else
-		{
-			Row->SetLabel(Name);
-			FText Hint;
-			switch (S.Hint.Kind)
-			{
-			case Pc::PcCardHintKind::Banished: Hint = PawText::Ui(TEXT("CATCHES_hint_banished")); break;
-			case Pc::PcCardHintKind::MaxLevel: Hint = PawText::Ui(TEXT("CATCHES_hint_max")); break;
-			case Pc::PcCardHintKind::Requirement: Hint = PawText::Ui(CardRequirementKey(S.Hint.Requirement)); break;
-			case Pc::PcCardHintKind::NotEnoughKittens: Hint = PawText::Ui(TEXT("CATCHES_hint_kittens")); break;
-			default: Hint = PawText::Ui(TEXT("CATCHES_not_taken")); break;
-			}
-			Row->SetDetail(Hint, PawTokens::UI_TEXT_MUTED);
-		}
-		// Gold for what you have, grey for what you do not: the list is scanned far more than it is read. D18 (S4): ink
-		// on the plates, the held ones first and the out-of-reach ones locked (the concept's).
+		FFormatNamedArguments Heading;
+		Heading.Add(TEXT("name"), PawText::Data(TEXT("CARD"), S.CardId));
+		Heading.Add(TEXT("level"), PawText::Count(S.Level));
+		Heading.Add(TEXT("max"), PawText::Count(S.MaxLevel)); // only a stale translation still asks for it (D28)
+		Row->SetLabel(PawText::Ui(TEXT("CATCHES_held"), Heading));
+		// P4.6: the card's words with its effect's TOTAL (every card sharing the effect counted: CardEffectTotal).
+		FFormatNamedArguments Values;
+		Values.Add(TEXT("v"), PawText::CardNumber(S.Value));
+		Values.Add(TEXT("c"), PawText::CardNumber(S.Cost));
+		Row->SetDetail(FText::Format(PawText::DataField(TEXT("CARD"), S.CardId, TEXT("desc")), Values), PawTokens::UI_TEXT);
+		// D18 (S4): ink on the plates.
 		Row->SetLabelColour(false, PawTokens::UI_TEXT);
 	}
 }
@@ -3363,15 +3289,6 @@ void UPawHudScreen::RefreshJobs(const UPawGameSubsystem& G)
 		const bool bOwned = S.Kind == Pc::PcJobRowKind::Worn || S.Kind == Pc::PcJobRowKind::Owned;
 		JobButtons[I]->SetLabelColour(bOwned, PawTokens::UI_TEXT, true);
 	}
-}
-
-void UPawHudScreen::ToggleAutoPick()
-{
-	if (UPawGameSubsystem* G = Game())
-	{
-		G->Slot().bAutoPickCard = !G->Slot().bAutoPickCard; // the realm reads it every frame
-	}
-	RefreshNow();
 }
 
 void UPawHudScreen::PressClaim(int32 Index)

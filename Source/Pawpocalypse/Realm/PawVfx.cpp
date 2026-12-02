@@ -47,11 +47,10 @@ namespace
 	constexpr int32 SlamCracks = 7, SlamCrackJoints = 3;
 	const FColorG SlamRingColor(1.0f, 0.92f, 0.62f, 1.0f);
 	const FColorG SlamDustColor(0.78f, 0.68f, 0.52f, 0.9f);
-	// vfx_swipe.gd
+	// vfx_swipe.gd (its sizes, timing and sweep are PawFxLook's since 2026-12-01: tools/art/fx_look.py STRIKE_*)
 	constexpr int32 SwipeSegments = 20;
-	constexpr double ArcSpan = 1.55, ReachFraction = 0.88, SwipeWidth = 9.0, SwipeDuration = 0.24, SwipeInkEdge = 4.0;
 	constexpr int32 ClawCount = 3;
-	constexpr double ClawLength = 26.0, ClawGap = 9.0, ClawWidth = 4.5, ClawAt = 0.35;
+	constexpr double ClawAt = 0.35;
 	const FColorG SwipeColor(0.996f, 0.965f, 0.918f, 1.0f);
 	// Restyle D3 (2026-11-09): crits and earned crits in Butter (PawFxLook::Crit), not Godot's pinks (1, 0.42, 0.72, 0.95)
 	// and (1, 0.62, 0.86): pink is the reward colour. The widths are Godot's: an earned crit stays the widest.
@@ -275,11 +274,14 @@ bool FPawVfx::Swipe(const FContext& C, const FVector2D& Origin, const FVector2D&
 	const FVector2D To = Target - Origin;
 	E.At = Origin;
 	E.Angle = To.Size() > 0.001 ? FMath::Atan2(To.Y, To.X) : 0.0;
-	E.Radius = FMath::Max(Reach, 8.0) * ReachFraction;
+	// 2026-12-01: just outside the cat's body at the paw's base reach (Godot's ran at 0.88 of the reach, inside the cat), wider
+	// in proportion for a longer reach (Anvil Echo).
+	const double BaseReach = C.D && C.D->Combat.BasePawReach > 0.0 ? C.D->Combat.BasePawReach : 62.0;
+	E.Radius = PawFxLook::StrikeArcRadius * FMath::Max(Reach, 8.0) / BaseReach;
 	E.Dist = To.Size();
 	E.bA = bCrit;
 	E.bB = bCrit && bEarned;
-	E.Life = SwipeDuration;
+	E.Life = PawFxLook::StrikeSec;
 	return true;
 }
 
@@ -761,53 +763,73 @@ void FPawVfx::DrawEffect(const FFx& E, const FContext& C, FPawFxCanvas& Out) con
 	}
 	case EKind::Swipe:
 	{
-		const double Sweep = T, Alpha = 1.0 - T;
-		if (Sweep <= 0.0 || Alpha <= 0.0)
+		if (T <= 0.0 || T >= 1.0)
 		{
 			return;
 		}
+		// 2026-12-01 ("make the basic attack arc much more visible"): the lead sweeps through the victim's side fast (eased out,
+		// done by 60 % of the life), the arc trailing it a crescent on its ink edge over a soft swoosh filling the swept band;
+		// it holds full strength for StrikeSolid of its life, then fades and thins.
 		auto World = [&E](const FVector2D& Local) { return E.At + Rotate(Local, E.Angle); };
 		const FColorG Stroke = E.bA ? PawFxLook::Crit : PawFxLook::StrikeArc; // D18: the concept's white (Godot's: SwipeColor)
-		const double Width = E.bB ? SwipeWidth * EarnedWidthScale : SwipeWidth * (E.bA ? CritWidthScale : 1.0);
-		const double Lead = -ArcSpan * 0.5 + ArcSpan * Sweep;
-		// The arc's length: Godot's since D18 (D3 shortened it behind its paw: PawFxLook::StrikeArcTrail).
-		const double Span = ArcSpan * 0.55 * PawFxLook::StrikeArcTrail;
+		const double Late = FMath::Max(0.0, (T - PawFxLook::StrikeSolid) / (1.0 - PawFxLook::StrikeSolid));
+		const double Alpha = 1.0 - Late;
+		const double Width = PawFxLook::StrikeArcWidth * (E.bB ? EarnedWidthScale : E.bA ? CritWidthScale : 1.0) * (1.0 - 0.5 * Late);
+		const double Lead = -PawFxLook::StrikeSweep * 0.5 + PawFxLook::StrikeSweep * PawLook::CubicEaseOut(T / 0.6);
+		const double Span = PawFxLook::StrikeArcSpan;
 		const double Start = Lead - Span;
-		TArray<FVector2D, TInlineAllocator<21>> Points, Echo;
-		for (int32 I = 0; I <= SwipeSegments; ++I)
+		constexpr int32 N = SwipeSegments;
+		const double Inner = E.Radius * PawFxLook::StrikeSwooshInner;
+		// The arc goes round the cat where it is now (it sweeps round its body, which may have moved on since the strike); the
+		// claw slashes stay on the victim where it was struck.
+		auto At = [&](double A, double R) { return C.Cat + Rotate(FVector2D(FMath::Cos(A), FMath::Sin(A)) * R, E.Angle); };
+		// The swoosh: the band under the arc, clear at its tail, strongest at the lead.
+		for (int32 I = 0; I < N; ++I)
 		{
-			const double A = Start + Span * I / SwipeSegments;
-			Points.Add(World(FVector2D(FMath::Cos(A), FMath::Sin(A)) * E.Radius));
-			const double B = Start - Span * 0.30 + Span * I / SwipeSegments;
-			Echo.Add(World(FVector2D(FMath::Cos(B), FMath::Sin(B)) * (E.Radius * 0.78)));
+			const double A0 = Start + Span * I / N, A1 = Start + Span * (I + 1) / N;
+			const FVector2D Q[4] = { At(A0, Inner), At(A0, E.Radius), At(A1, E.Radius), At(A1, Inner) };
+			const double S0 = PawFxLook::StrikeSwooshAlpha * Alpha * I / N, S1 = PawFxLook::StrikeSwooshAlpha * Alpha * (I + 1) / N;
+			const FColorG Cs[4] = { WithAlpha(Stroke, 0.0), WithAlpha(Stroke, S0), WithAlpha(Stroke, S1), WithAlpha(Stroke, 0.0) };
+			Out.Polygon(Q, Cs);
 		}
+		// The crescent: thickest in the middle, pointed at both ends; its ink edge first, then the white.
 		const FColorG Ink = InkColor;
-		Out.Polyline(Points, WithAlpha(Ink, 0.85 * Alpha), Width + SwipeInkEdge * 2.0);
-		Out.Polyline(Points, Scaled(Stroke, Alpha), Width);
-		// _draw_claws: three slashes on the victim, growing in after CLAW_AT of the sweep.
-		if (Sweep >= ClawAt && E.Dist > 0.0)
+		for (int32 Pass = 0; Pass < 2; ++Pass)
 		{
-			const double Grow = FMath::Clamp((Sweep - ClawAt) / 0.25, 0.0, 1.0);
+			const double Edge = Pass == 0 ? PawFxLook::StrikeArcInk : 0.0;
+			const FColorG Colour = Pass == 0 ? WithAlpha(Ink, 0.9 * Alpha) : Scaled(Stroke, Alpha);
+			for (int32 I = 0; I < N; ++I)
+			{
+				const double A0 = Start + Span * I / N, A1 = Start + Span * (I + 1) / N;
+				const double H0 = Width * 0.5 * FMath::Pow(FMath::Sin(UE_DOUBLE_PI * I / N), 0.7) + Edge;
+				const double H1 = Width * 0.5 * FMath::Pow(FMath::Sin(UE_DOUBLE_PI * (I + 1) / N), 0.7) + Edge;
+				const FVector2D Q[4] = { At(A0, E.Radius - H0), At(A0, E.Radius + H0), At(A1, E.Radius + H1), At(A1, E.Radius - H1) };
+				Out.Polygon(Q, Colour);
+			}
+		}
+		// _draw_claws: three slashes on the victim, growing in after CLAW_AT of the sweep.
+		if (T >= ClawAt && E.Dist > 0.0)
+		{
+			const double Grow = FMath::Clamp((T - ClawAt) / 0.2, 0.0, 1.0);
 			const FVector2D Centre(E.Dist, 0.0);
 			const FVector2D Along = FVector2D(1.0, -1.0).GetSafeNormal();
 			const FVector2D Across(Along.Y, -Along.X);
-			const double ClawW = ClawWidth * Width / SwipeWidth;
+			const double ClawW = PawFxLook::StrikeClawWidth * Width / PawFxLook::StrikeArcWidth;
 			for (int32 I = 0; I < ClawCount; ++I)
 			{
-				const FVector2D Off = Across * ClawGap * (I - (ClawCount - 1) * 0.5);
-				const FVector2D Half = Along * ClawLength * 0.5;
+				const FVector2D Off = Across * PawFxLook::StrikeClawGap * (I - (ClawCount - 1) * 0.5);
+				const FVector2D Half = Along * PawFxLook::StrikeClawLength * 0.5;
 				const FVector2D A = Centre + Off - Half;
-				const FVector2D B = A + Along * ClawLength * Grow;
+				const FVector2D B = A + Along * PawFxLook::StrikeClawLength * Grow;
 				if (PawFxLook::StrikeSlashInk) // D18: the concept's slashes, ink with no colour inside
 				{
 					Out.Line(World(A), World(B), WithAlpha(Ink, Alpha), ClawW);
 					continue;
 				}
-				Out.Line(World(A), World(B), WithAlpha(Ink, 0.85 * Alpha), ClawW + SwipeInkEdge);
+				Out.Line(World(A), World(B), WithAlpha(Ink, 0.85 * Alpha), ClawW + PawFxLook::StrikeArcInk);
 				Out.Line(World(A), World(B), Scaled(Stroke, Alpha), ClawW);
 			}
 		}
-		Out.Polyline(Echo, Scaled(Stroke, Alpha * 0.45), Width * 0.55);
 		// Restyle D3: the clutching paw (ui_cursor_paw_closed's drawing) at the arc's tip, its toes along the motion, on top.
 		// Off since D18 (the concept's swipe has none): PawFxLook::StrikePaw.
 		if (PawFxLook::StrikePaw)
@@ -854,6 +876,64 @@ void FPawVfx::DrawEffect(const FFx& E, const FContext& C, FPawFxCanvas& Out) con
 		}
 		return;
 	}
+	}
+}
+
+void FPawVfx::DrawAura(const FContext& C, FPawFxCanvas& Out) const
+{
+	// 2026-12-01 ("make the aura effect much more visible"): a stronger fill that breathes, its edge feathered to clear (note
+	// 31: no ring of its own), and a soft wave rolling out from inside it to its edge, one after another. Effects off: the
+	// fill alone, still (it shows the aura's reach, which is play).
+	const bool bMoves = C.Budget > 0.0;
+	const double Breath = bMoves ? 1.0 + PawFxLook::AuraBreathe * FMath::Sin(AuraTime * Tau * PawFxLook::AuraBreatheHz) : 1.0;
+	const double BaseHue = Fposmod(AuraTime * RainbowHueCycle, 1.0);
+	const FColorG Fill = bAuraRainbow ? WithAlpha(FPawFxCanvas::FromHsv(BaseHue, RainbowSaturation, 1.0), PawFxLook::AuraLift.A)
+		: PawFxLook::AuraLift;
+	Out.FeatherDisc(C.Cat, AuraRadius, AuraRadius * PawFxLook::AuraFeather, WithAlpha(Fill, Fill.A * Breath));
+	// The rim glow: strongest toward the edge, where the aura shows past the cat's body; soft both ways (no line).
+	auto RingAt = [&](double R, const FColorG& Colour, double Width, double Feather)
+	{
+		TArray<FVector2D, TInlineAllocator<AuraSegments + 1>> Ring;
+		TArray<FLinearColor, TInlineAllocator<AuraSegments + 1>> Colours;
+		for (int32 I = 0; I <= AuraSegments; ++I)
+		{
+			const double A = Tau * I / AuraSegments;
+			Ring.Add(C.Cat + FVector2D(FMath::Cos(A), FMath::Sin(A)) * R);
+			Colours.Add(Colour);
+		}
+		Out.Polyline(Ring, Colours, Width, Feather);
+	};
+	RingAt(AuraRadius * PawFxLook::AuraRimAt, WithAlpha(Fill, PawFxLook::AuraRimAlpha * Breath), AuraRadius * PawFxLook::AuraRimWidth,
+		AuraRadius * PawFxLook::AuraRimFeather);
+	if (bMoves)
+	{
+		const double Phase = Fposmod(AuraTime / PawFxLook::AuraWaveSec, 1.0);
+		const double R = AuraRadius * (PawFxLook::AuraWaveFrom + (1.0 - PawFxLook::AuraWaveFrom) * Phase);
+		const double Strength = FMath::Min(1.0, Phase / 0.12) * (1.0 - 0.8 * Phase);
+		const FColorG Wave = bAuraRainbow ? WithAlpha(FPawFxCanvas::FromHsv(Fposmod(BaseHue + 0.25, 1.0), RainbowSaturation, 1.0),
+			PawFxLook::AuraWave.A) : PawFxLook::AuraWave;
+		RingAt(R, WithAlpha(Wave, Wave.A * Strength), AuraRadius * PawFxLook::AuraWaveWidth, AuraRadius * PawFxLook::AuraWaveFeather);
+	}
+	if (bAuraRainbow)
+	{
+		// The Unicorn's rainbow ring keeps the first try's look.
+		const double Step = Tau / RainbowArcCount;
+		for (int32 I = 0; I < RainbowArcCount; ++I)
+		{
+			const double Hue = Fposmod(BaseHue + static_cast<double>(I) / RainbowArcCount * RainbowArcSpan, 1.0);
+			Out.Arc(C.Cat, AuraRadius, Step * I, Step * I + Step * 1.05, FMath::Max(4, AuraSegments / RainbowArcCount),
+				WithAlpha(FPawFxCanvas::FromHsv(Hue, RainbowSaturation, 1.0), RainbowRingAlpha), RainbowRingWidth);
+		}
+		return;
+	}
+	if (PawFxLook::AuraInkEdge > 0.0) // D3's Plum edge; the Sticker ring has none (D18)
+	{
+		Out.Arc(C.Cat, AuraRadius, 0.0, Tau, AuraSegments, WithAlpha(InkColor, PawFxLook::AuraInkAlpha),
+			PawFxLook::AuraRingWidth + PawFxLook::AuraInkEdge * 2.0);
+	}
+	if (PawFxLook::AuraRingWidth > 0.0)
+	{
+		Out.Arc(C.Cat, AuraRadius, 0.0, Tau, AuraSegments, PawFxLook::AuraRing, PawFxLook::AuraRingWidth);
 	}
 }
 
@@ -905,8 +985,13 @@ void FPawVfx::Draw(const FContext& C, FPawFxCanvas& Ground, FPawFxCanvas& Under,
 		}
 	}
 
-	// UNDER: the poop zone, then the damage zones (after the enemies in the tree: over their shadows).
+	// UNDER: the aura (2026-12-01: on the ground, so a strong fill shows its reach without tinting the enemies in it), the
+	// poop zone, then the damage zones (after the enemies in the tree: over their shadows).
 	Under.SetZ(UPawSpriteRenderer::UnderFxZ);
+	if (PawFxLook::AuraOnGround && bAuraOwned && AuraRadius > 0.0)
+	{
+		DrawAura(C, Under);
+	}
 	if (PoopLeft > 0.0 && PoopRadius > 0.0)
 	{
 		const double Life = FMath::Clamp(PoopLeft / PoopDuration, 0.0, 1.0);
@@ -954,37 +1039,12 @@ void FPawVfx::Draw(const FContext& C, FPawFxCanvas& Ground, FPawFxCanvas& Under,
 			Over.Circle(FVector2D(X, Y), KittenPx * Ring[0], WithAlpha(HaloColour, Ring[1]));
 		}
 	}
-	// The aura ring (z 2, behind the cat: show_behind_parent).
-	if (bAuraOwned && AuraRadius > 0.0)
+	// The aura: on the ground since 2026-12-01 (PawFxLook::AuraOnGround, drawn first in the UNDER band above), else as the
+	// first try drew it (z 2, behind the cat: show_behind_parent).
+	if (!PawFxLook::AuraOnGround && bAuraOwned && AuraRadius > 0.0)
 	{
 		Over.SetZ(UPawSpriteRenderer::BodyZ(Order(ZCat, 0.0) - 0.5));
-		if (bAuraRainbow)
-		{
-			const double BaseHue = Fposmod(AuraTime * RainbowHueCycle, 1.0);
-			Over.Circle(C.Cat, AuraRadius, WithAlpha(FPawFxCanvas::FromHsv(BaseHue, RainbowSaturation, 1.0), RainbowFillAlpha));
-			const double Step = Tau / RainbowArcCount;
-			for (int32 I = 0; I < RainbowArcCount; ++I)
-			{
-				const double Hue = Fposmod(BaseHue + static_cast<double>(I) / RainbowArcCount * RainbowArcSpan, 1.0);
-				Over.Arc(C.Cat, AuraRadius, Step * I, Step * I + Step * 1.05, FMath::Max(4, AuraSegments / RainbowArcCount),
-					WithAlpha(FPawFxCanvas::FromHsv(Hue, RainbowSaturation, 1.0), RainbowRingAlpha), RainbowRingWidth);
-			}
-		}
-		else
-		{
-			// The fill alone, its edge feathered to clear (playtest 2026-11-26, note 31: "just feather"); a ring and its ink edge
-			// only when the look gives them a width.
-			Over.FeatherDisc(C.Cat, AuraRadius, AuraRadius * PawFxLook::AuraFeather, PawFxLook::AuraLift);
-			if (PawFxLook::AuraInkEdge > 0.0) // D3's Plum edge; the Sticker ring has none (D18)
-			{
-				Over.Arc(C.Cat, AuraRadius, 0.0, Tau, AuraSegments, WithAlpha(InkColor, PawFxLook::AuraInkAlpha),
-					PawFxLook::AuraRingWidth + PawFxLook::AuraInkEdge * 2.0);
-			}
-			if (PawFxLook::AuraRingWidth > 0.0)
-			{
-				Over.Arc(C.Cat, AuraRadius, 0.0, Tau, AuraSegments, PawFxLook::AuraRing, PawFxLook::AuraRingWidth);
-			}
-		}
+		DrawAura(C, Over);
 	}
 	// The golden sparkles (z 2, children of the mice: after the cat in the tree), then the slams (z 2, spawned later still).
 	Over.SetZ(UPawSpriteRenderer::BodyZ(Order(ZCat, 1000.0)));

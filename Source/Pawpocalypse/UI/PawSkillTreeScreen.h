@@ -336,6 +336,9 @@ public:
 	FString JumpToAffordable();
 	// The zoom about the view's centre (the wheel, the buttons, the triggers), clamped.
 	void ZoomBy(double Delta);
+	// The zoom about a node (it stays where it is on screen), then the view panned PanShare of the way to bring it to the
+	// middle: a run of these eases the view in onto that node (the store's capture tool, 2026-12-01). False: no such node.
+	bool ZoomToward(const FString& Id, double Delta, double PanShare);
 	void SetViewSize(const FVector2D& Size);
 	void FitAndCentre();
 	double GetZoom() const { return Zoom; }

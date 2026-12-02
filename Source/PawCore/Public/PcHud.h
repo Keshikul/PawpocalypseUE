@@ -247,13 +247,11 @@ namespace Pc
 	struct PcCatchesRow
 	{
 		std::string CardId;
-		bool bHeld = false;       // always true now: "<name>  (Lv <level>)" (CATCHES_held), then describe() with the totals
 		int64_t Level = 0, MaxLevel = 0;
 		// What the card's effect gives IN TOTAL, every card sharing it counted (CardEffectTotal): two cards on one effect
 		// show the same total. And its cost's total the same way (CardCostShown). For describe()'s {v} and {c}.
 		double Value = 0.0;
 		double Cost = 0.0;
-		PcCardHint Hint;          // unused since P4.6 (no row for a card not taken)
 	};
 	// P4.6: an effect's total over every card held: summed, or the best (lowest) for an effect where lower is better.
 	PAWCORE_API double CardEffectTotal(const PcGameData& D, const PcProgress& P, CardEffect Effect);
@@ -264,7 +262,6 @@ namespace Pc
 		std::vector<PcCatchesRow> Rows;
 		int64_t Taken = 0;          // 0: "No cards taken this run..."; else "<n> card(s) taken this run."
 		bool bPickingAuto = false;  // + " Picking automatically." (the setting, as Godot reads it, owned or not)
-		bool bAutoPickShown = false; // the Auto-pick box: only once Auto-Card is owned (owns_auto_card())
 	};
 	PAWCORE_API PcCatchesPage CatchesPage(const PcGameData& D, const PcProgress& P, bool bAutoPickSetting);
 

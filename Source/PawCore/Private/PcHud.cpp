@@ -549,14 +549,12 @@ namespace Pc
 			Row.CardId = Card.Id;
 			Row.Level = Level;
 			Row.MaxLevel = CardMaxLevel(Card);
-			Row.bHeld = true;
 			++Page.Taken;
 			Row.Value = CardEffectTotal(D, P, Card.Effect);
 			Row.Cost = CardCostShown(D, P, Card.Cost);
 			Page.Rows.push_back(Row);
 		}
 		Page.bPickingAuto = bAutoPickSetting;
-		Page.bAutoPickShown = BranchEffect(D, P, "auto_card") > 0.0;
 		return Page;
 	}
 

@@ -29,7 +29,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import re  # noqa: E402
 
-from sticker_draw import ICON_LW, SIZE, draw, fit, frame, square, to_svg  # noqa: E402
+from sticker_draw import E, EYE_LW, ICON_LW, NO, P, SIZE, T, draw, fit, frame, square, to_svg  # noqa: E402
 import sticker_cast as SC  # noqa: E402
 
 
@@ -80,17 +80,93 @@ def _group(cats, weapons, hat_frame):
     return cat_parts, cat_at, weapon_parts, weapon_at, {"hat": hat, "weapon": weapon}
 
 
+# THE STRIKE PAW (designer, 2026-12-01: "on basic attack the paw swipes together with the arc (but close to body, not too
+# much movement)"). No concept draws it yet: it is drawn here in the cat's own colours and line, its shoulder at (0, 0) and
+# the paw reaching forward (left, the way the cat faces), claws out. The game draws it over the cat only while the cat
+# strikes, turned about the shoulder (PawPivotU / PawPivotV), at the standing cat's chest and at the rider's (riderFig draws
+# catFig at G(22, -63, 0.6)).
+PAW_SHOULDER_STANDING = (-9.0, -27.0, 1.0)
+PAW_SHOULDER_MOUNTED = (22.0 + 0.6 * -9.0, -63.0 + 0.6 * -27.0, 0.6)
+
+
+def strike_paw():
+    """The cat's striking forepaw: the forearm, one stripe, the paw, two toe lines, three claws."""
+    c = SC.c
+    for y in (-5.5, -1.0, 3.5):
+        P("M-24 %s L-34 %s L-25 %s Z" % (y - 2.2, y - 0.6, y + 1.8), c["eye"], {"lw": EYE_LW * 0.5})
+    T("M0 0 L-13 -1", 11, c["catFur"])
+    T("M-5.5 -4.5 L-6.5 4", 3.4, c["catStripe"], NO)
+    E(-18.5, -1, 9, 7.5, c["catFur"])
+    T("M-27 -3.2 L-23 -2.8", 1.6, "INK")
+    T("M-27 1.4 L-23 1.1", 1.6, "INK")
+
+
+# The front foot the strike paw is (designer, 2026-12-01: "When the hit attack plays the cat still has 2 front paws. One of
+# the paws should be missing"): the cat's front-most foot, E(-19, -4.5, 9.5, 6) in catFig (the rider's through its group).
+STRIKE_FOOT = (-19.0, -4.5, 9.5, 6.0)
+
+
+def without_front_foot(parts: list, group: str) -> list:
+    """The cat's parts less its front-most foot: the drawing shown while the strike paw swings (player_cat_stage_N_strike)."""
+    tx, ty, ts = HAT_FRAME_STANDING if group == "standing" else HAT_FRAME_MOUNTED   # catFig's place in the group
+    fx, fy, frx, fry = STRIKE_FOOT
+    want = (tx + ts * fx, ty + ts * fy, ts * frx, ts * fry)
+    hits = [i for i, p in enumerate(parts) if p["k"] == "ell" and p["fill"] == SC.c["catFur"]
+            and all(abs(a - b) < 1e-6 for a, b in zip((p["cx"], p["cy"], p["rx"], p["ry"]), want))]
+    if len(hits) != 1:
+        raise SystemExit("sticker_art: the cat's front foot %r is drawn %d times (want once)" % (want, len(hits)))
+    return [p for i, p in enumerate(parts) if i != hits[0]]
+
+
+def strike_cat_svgs(px_of=lambda stem: SIZE) -> dict:
+    """stem -> SVG: each cat stage less its front foot, in the stage's own frame (it swaps in exactly over the stage)."""
+    out = {}
+    for group, cats, weapons, hat_frame in (("standing", SC.STANDING, SC.STANDING_WEAPONS, HAT_FRAME_STANDING),
+                                            ("mounted", SC.MOUNTED, SC.MOUNTED_WEAPONS, HAT_FRAME_MOUNTED)):
+        cat_parts, cat_at, _wp, _wa, _o = _group(cats, weapons, hat_frame)
+        for (stem, _fn), parts in zip(cats, cat_parts):
+            placed, k = fit(without_front_foot(parts, group), cat_at)
+            out[stem + "_strike"] = to_svg(placed, px_of(stem), k)
+    return out
+
+
+def paw_square() -> tuple:
+    return square(draw(strike_paw))
+
+
+def paw_overlay(group: str) -> tuple:
+    """(x, y, width): the paw's square from the cat's centre, as shares of the cat's sprite (the art facing left)."""
+    cats = SC.STANDING if group == "standing" else SC.MOUNTED
+    k, dx, dy = frame(*[draw(fn) for _stem, fn in cats])
+    side, cx, cy = SIZE / k, (SIZE / 2 - dx) / k, (SIZE / 2 - dy) / k
+    kp, dxp, dyp = paw_square()
+    tx, ty, ts = PAW_SHOULDER_STANDING if group == "standing" else PAW_SHOULDER_MOUNTED
+    pside, px, py = ts * SIZE / kp, tx + ts * (SIZE / 2 - dxp) / kp, ty + ts * (SIZE / 2 - dyp) / kp
+    return ((px - cx) / side, (py - cy) / side, pside / side)
+
+
+def paw_pivot() -> tuple:
+    """(u, v): the shoulder in the paw's square, shares of its side."""
+    kp, dxp, dyp = paw_square()
+    return (dxp / SIZE, dyp / SIZE)
+
+
 def overlays() -> dict:
-    """The overlay constants PawFieldLook.h must hold: {"standing"|"mounted": {"hat"|"weapon": (x, y, width)}}."""
-    return {"standing": _group(SC.STANDING, SC.STANDING_WEAPONS, HAT_FRAME_STANDING)[4],
-            "mounted": _group(SC.MOUNTED, SC.MOUNTED_WEAPONS, HAT_FRAME_MOUNTED)[4]}
+    """The overlay constants PawFieldLook.h must hold: {"standing"|"mounted": {"hat"|"weapon"|"paw": (x, y, width)}}."""
+    out = {"standing": _group(SC.STANDING, SC.STANDING_WEAPONS, HAT_FRAME_STANDING)[4],
+           "mounted": _group(SC.MOUNTED, SC.MOUNTED_WEAPONS, HAT_FRAME_MOUNTED)[4]}
+    for group in out:
+        out[group]["paw"] = paw_overlay(group)
+    return out
 
 
 FIELD_LOOK = pathlib.Path(__file__).resolve().parent.parent.parent / "Source" / "Pawpocalypse" / "Realm" / "PawFieldLook.h"
 HEADER_NAMES = {("standing", "hat"): ("HatOffsetX", "HatOffsetY", "HatWidth"),
                 ("mounted", "hat"): ("HatOffsetMountedX", "HatOffsetMountedY", "HatWidthMounted"),
                 ("standing", "weapon"): ("WeaponOffsetX", "WeaponOffsetY", "WeaponWidth"),
-                ("mounted", "weapon"): ("WeaponOffsetMountedX", "WeaponOffsetMountedY", "WeaponWidthMounted")}
+                ("mounted", "weapon"): ("WeaponOffsetMountedX", "WeaponOffsetMountedY", "WeaponWidthMounted"),
+                ("standing", "paw"): ("PawOffsetX", "PawOffsetY", "PawWidth"),
+                ("mounted", "paw"): ("PawOffsetMountedX", "PawOffsetMountedY", "PawWidthMounted")}
 
 
 def header_faults() -> list:
@@ -98,11 +174,12 @@ def header_faults() -> list:
     text = FIELD_LOOK.read_text(encoding="utf-8")
     bad = []
     got = overlays()
-    for (group, what), names in HEADER_NAMES.items():
-        for name, value in zip(names, got[group][what]):
-            m = re.search(r"\b%s = (-?[\d.]+)" % name, text)
-            if not m or abs(float(m.group(1)) - round(value, 3)) > 1e-9:
-                bad.append("%s = %.3f (PawFieldLook.h has %s)" % (name, value, m.group(1) if m else "none"))
+    named = [(n, v) for (group, what), names in HEADER_NAMES.items() for n, v in zip(names, got[group][what])]
+    named += list(zip(("PawPivotU", "PawPivotV"), paw_pivot()))
+    for name, value in named:
+        m = re.search(r"\b%s = (-?[\d.]+)" % name, text)
+        if not m or abs(float(m.group(1)) - round(value, 3)) > 1e-9:
+            bad.append("%s = %.3f (PawFieldLook.h has %s)" % (name, value, m.group(1) if m else "none"))
     return bad
 
 
@@ -122,6 +199,7 @@ def player_svgs(px_of) -> dict:
 
 
 HAT_PX = 128    # the hats' sprites (the grammar drew them at 64; the new hats have stripes and stars to keep)
+PAW_PX = 128    # the strike paw's
 
 
 def hat_svgs() -> dict:
@@ -164,8 +242,14 @@ def write_into(art_root, written: dict) -> None:
     hats, icons = hat_svgs(), job_icon_svgs()
     for stem, svg in list(hats.items()) + list(icons.items()):
         put(stem, svg)
+    # The strike paw (2026-12-01): a new file (the grammar never drew one), in its own square.
+    placed, k = fit(draw(strike_paw), paw_square())
+    (root / "player" / "player_paw.svg").write_text(to_svg(placed, PAW_PX, k), encoding="utf-8", newline="\n")
+    # ...and each stage less the front foot that paw is, shown while it swings (2026-12-01).
+    for stem, svg in strike_cat_svgs(lambda s: written[s][1] if s in written else SIZE).items():
+        (root / "player" / (stem + ".svg")).write_text(svg, encoding="utf-8", newline="\n")
     print("  sticker_art: %d drawings from the approved Bestiary, the UI concept's kit and the approved hats (Sticker Box)"
-          % (len(stems()) + len(player) + len(SC.CURSORS) + len(hats) + len(icons)))
+          % (len(stems()) + len(player) + len(SC.CURSORS) + len(hats) + len(icons) + 1))
 
 
 # An icon keeps the margin the grammar's icons had (about 14 of the 128 box all round): the widgets that show them were
@@ -408,6 +492,7 @@ if __name__ == "__main__":
         for group, o in overlays().items():
             for what, (x, y, w) in o.items():
                 print("%-8s %-6s x %.3f  y %.3f  width %.3f" % (group, what, x, y, w))
+        print("paw pivot u %.3f  v %.3f" % paw_pivot())
         sys.exit(0)
     for row in build(sys.argv[1] if len(sys.argv) > 1 else "build/sticker_art"):
         print("%-16s %-30s %3d parts, k %.3f" % row)

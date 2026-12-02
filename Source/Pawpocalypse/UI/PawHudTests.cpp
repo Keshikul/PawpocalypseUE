@@ -1062,7 +1062,6 @@ bool FPawHudCatchesTest::RunTest(const FString& Parameters)
 	};
 	TestEqual(TEXT("nothing taken: the empty line"), S(W.Hud->GetCatchesSummaryText()), S(PawText::Ui(TEXT("CATCHES_none"))));
 	TestEqual(TEXT("and no row"), ShownRows(), 0);
-	TestFalse(TEXT("no auto-pick box (D29: the card screen's and Settings')"), Shown(W.Hud->GetAutoPickButton()));
 	TestNotNull(TEXT("a row is built for every card (hidden until taken)"), W.Hud->GetCardRow(static_cast<int32>(D.Cards.size()) - 1));
 
 	// Taken: the heading carries the level (no last level, D33 E4), the body what it does IN TOTAL.

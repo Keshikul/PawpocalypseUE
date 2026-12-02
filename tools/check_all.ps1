@@ -56,6 +56,9 @@ Invoke-Gate 'validator fuzz 3k' 'py tools\fuzz_validator.py --trials 3000'
 # recorded by the concept's own code; a hand edit, or a changed concept that was not recorded again, fails here.
 Invoke-Gate 'Sticker cast is the concept' 'node tools\art\sticker_record.js --check'
 Invoke-Gate 'art generators reproduce' 'py tools\art\build_art.py --check'
+# 2026-12-01: the generated headers of the effects' look and of the enemies' eyes (the death's X eyes) agree with tools/art.
+Invoke-Gate 'effects look agrees' 'py tools\gen_fx_look.py --check'
+Invoke-Gate 'enemy eyes agree' 'py tools\gen_enemy_eyes.py --check'
 Invoke-Gate 'art rasters reproduce' 'py tools\raster_svg.py --check'
 Invoke-Gate 'field atlas reproduces' 'py tools\pack_atlas.py --check'
 Invoke-Gate 'UI atlas reproduces' 'py tools\pack_ui_atlas.py --check'

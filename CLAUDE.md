@@ -14,7 +14,9 @@
 Pawpocalypse, a 2D idle/incremental cat-sim, in **Unreal Engine 5.8.3** (launcher build 5.8.3-58210709), C++. Its first try was a
 Godot game (itch 0.2.5); this is the real version (D22). Its own look (Sticker Box, D18) and words (D15). **PC** (Q1, designer
 2026-11-23: Windows/Steam, the Steam Deck among PCs): keyboard/mouse AND gamepad from day one. Single player, no networking.
-Steam Next Fest (February 2027) ships the latest build of this game at the time (Q4). Version 0.MINOR.PATCH (D21).
+Steam Next Fest (February 2027) ships the latest build of this game at the time (Q4). **Note 2026-12-01:** Valve
+cancelled the February 2027 fest (2026-11-30); the next is June 14-21, 2027, and Q4 waits for the designer's new answer
+(`docs/DEMO-PLAN-2026-12-02.md`). Version 0.MINOR.PATCH (D21).
 
 **Start every session with `docs/00-START-HERE.md`, then the newest entry of `docs/HANDOFF-LOG.md`; end every session that changed
 anything by adding an entry there** (where the project is, what happened, what is open, the exact next step). The handoff is docs 00-13 (the
@@ -78,6 +80,7 @@ never project names or design decisions.
 py tools/gen_paw_rows.py                                                 # DataTable row structs from the Data/*.csv headers
 py tools/gen_paw_tokens.py                                               # UI/PawTokens.h, the colours, from tools/art/palette.py (+ PcBackdropTones.h, Tests/PcGodotLook.h)
 py tools/gen_fx_look.py [--check]                                        # Realm/PawFxLook.h: the aura's, strike paw's and crit's look (D3) from tools/art/fx_look.py
+py tools/gen_enemy_eyes.py [--check]                                     # Realm/PawEnemyEyes.h: each enemy drawing's eyes (its eye() calls) for the death's X eyes (D42)
 py tools/art/review_d3.py                                                # build/review/d3_aura_strike.png: the D3 review sheet (approved 2026-11-09)
 py tools/art/look_lint.py [--self-test | --known]                       # the field's drawings follow the look spec (tokens, one ink, flat, no outline crossing itself, clear of their floors, eyes); KNOWN and APPROVED only shrink
 node tools/art/sticker_record.js [--check]                               # Sticker Box (D18): the approved Bestiary's own code recorded -> tools/art/sticker_cast.py + sticker_colours.json (never edit those by hand)
@@ -119,7 +122,9 @@ py tools/packaged_languages.py [--start ru]                             # L5: pa
 py tools/store_shots.py [--res 1920x1080] [--only NAME ...] [--culture de]   # the Steam screenshots: scripted scenes in the real game (paw.Do runs a cheat in order), sandboxed saves -> build/steam/shots[/<culture>] (opens a window)
 py tools/store_art.py [--src DIR] [--out DIR] [--psd]                   # the 13 Steam store/library/event images from the key art's layers (the first try's capsule, designer 2026-11-25; Drive Promotional/Steam/store-images/key-art/source) -> build/steam/store_art (PNG; --psd: a layered PSD each, tools/store_psd.py, needs psd-tools)
 py tools/store_art_game.py [--logo recreated|original] [--only NAME ...] [--psd]   # the same 13 images drawn from the game's own art (SourceArt/svg: the stage-4 rider posed leaping, the enemies, the kitten army) in the key art's layout, no AI art -> build/steam/store_art_game (PNG; --psd: a layered PSD each)
-py tools/store_clips.py [--only TAKE ...] [--cut] [--list]              # the Steam GIFs (no text: the field alone), description clips (webm + mp4) and trailer: takes recorded frame by frame in the real game (paw.Clip, -UseFixedTimeStep), sandboxed saves -> build/steam/clips (opens a window)
+py tools/store_clips.py [--only TAKE ...] [--cut] [--list]              # the Steam GIFs (1170 px strips, 30 fps, no lossy step; the field alone but the tree's and the cards'), description clips (webm + mp4) and trailer (cut on the score's measured beats): takes recorded frame by frame in the real game (paw.Clip, -UseFixedTimeStep; paw.Steer glide: a hand's pace), sandboxed saves -> build/steam/clips (opens a window)
+py tools/store_title_gif.py [--text "HEADING" --height 100] [--width 780]   # the Steam page's dancing logo strip (clear background), or an About heading in the logo's lettering -> build/steam/clips/gif (needs Drive's Logo/recreated/source)
+py tools/store_parade_gif.py [--width 1170 --height 240 --seconds 12]   # every enemy of the game marching in a line, the cat after them, a seamless loop on a clear background -> build/steam/clips/gif/enemy_parade.gif
 py tools/text_audit.py [--self-test | --banned]                         # player text over budget (short lines, short sentences), off-list words (VOCAB), banned words; drafts: the newest docs/TEXT-DRAFT-*.csv
 py tools/text_overrides.py [--self-test]                                # Data/TextOverrides.csv: the port's own English over Godot's (gen_data_strings applies it; --check: the tables agree)
 py tools/port_po.py [--check]                                           # the translation files in their written form (no Godot since D22; --godot: the old carry-over) <- was: Godot's .po translations -> Localization/Translations/<culture>/<table>.csv ("Key","Text","Source"); THE FILES ARE THE TRANSLATIONS: a run keeps every row in use (the port's own too) and fills only what Godot has

@@ -119,6 +119,7 @@ private:
 	bool Room(const FContext& C) const;
 	FFx& Add(EKind Kind);
 	void DrawEffect(const FFx& E, const FContext& C, FPawFxCanvas& Out) const;
+	void DrawAura(const FContext& C, FPawFxCanvas& Out) const;
 	void SeedEmbers(double Budget);
 
 	TArray<FFx> Effects;

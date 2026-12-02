@@ -1310,6 +1310,25 @@ void UPawSkillTreeScreen::ZoomBy(double Delta)
 	ApplyTransform();
 }
 
+bool UPawSkillTreeScreen::ZoomToward(const FString& Id, double Delta, double PanShare)
+{
+	const auto It = Layout.Nodes.find(Utf8(Id));
+	if (It == Layout.Nodes.end())
+	{
+		return false;
+	}
+	const FVector2D Node = V(It->second);
+	const double Before = Zoom;
+	Zoom = FMath::Clamp(Zoom + Delta, Pc::TreeLayout::ZoomMin, Pc::TreeLayout::ZoomMax);
+	Pan += Node * (Before - Zoom); // the node keeps its place on screen through the zoom
+	const FVector2D OnScreen = Pan + Node * Zoom;
+	Pan += (ContentSize() * 0.5 - OnScreen) * FMath::Clamp(PanShare, 0.0, 1.0);
+	bFollowing = false;
+	bViewTouched = true;
+	ApplyTransform();
+	return true;
+}
+
 FVector2D UPawSkillTreeScreen::NodeOnScreen(const FString& Id) const
 {
 	const auto It = Layout.Nodes.find(Utf8(Id));

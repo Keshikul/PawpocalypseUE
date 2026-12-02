@@ -24,6 +24,10 @@
 //   paw.Hold [branch]        in the spend step, press and HOLD a node (D39: hold to buy), the selected one by default; it
 //                            is never let go (the hold buys at its second, once): shots of the shake, the rainbow, the burst;
 //                            the next step follows at once (paw.Wait n, then paw.Shot: n frames into the hold)
+//   paw.Release              let go of the node paw.Hold pressed (2026-12-01: a take that buys several, one after another)
+//   paw.ZoomTo <b> <d> <s>   the tree zoomed by d about node b and panned s of the way to it (a run eases in onto it)
+//   paw.Extra <n>            the hands deal n extra cards (Dilated's effect, for a five-card hand)
+//   paw.HudOpacity <a>       the HUD faded to a (0: the screens over it alone, e.g. the card hand on a key colour)
 //   paw.FontSheet <culture>  the font check (restyle R2): the culture made current, and over the screen the lines of
 //                            Saved/PawShots/fontsheet_<culture>.txt (UTF-8) in F_Paw, bone on plum: the first in Black, the rest
 //                            in the text weight; `paw.FontSheet off` takes it away (tools/screen_tour.py --set fonts)
@@ -40,7 +44,7 @@
 //                                  queue goes on (the steps after it play during the take). Without `ui` the field alone: no
 //                                  widget, so no text (FScreenshotRequest's bShowUI); `ui`: the screen as the player sees it;
 //                                  `append`: on after the take's last frame (a montage: set up, record, set up, record)
-//   paw.Steer hunt|boss|off [px/s] the cat steered as a hand moves a mouse: eased toward the thickest crowd near it (hunt) or
+//   paw.Steer hunt|boss|glide|off [px/s] the cat steered as a hand moves a mouse: eased toward the thickest crowd near it (hunt) or
 //                                  the boss (boss), at most px/s (default 1100); the cursor and pad are not sampled meanwhile
 //   paw.Pounce                     one Pounce press (down two frames, then up; the field fires on the press edge)
 //   paw.Quit                       quit once the clip being recorded has every frame on disk
@@ -126,6 +130,7 @@ namespace
 		Fx,
 		Buy,
 		Hold,
+		Release,
 		FontSheet,
 		Do,
 		Clip,
@@ -139,6 +144,9 @@ namespace
 		Row,
 		Ever,
 		Camera,
+		ZoomTo,   // 2026-12-01: the tree eased in onto a node
+		Extra,    // 2026-12-01: the hand's extra cards
+		HudOpacity, // 2026-12-01: the HUD faded out (the card hand alone on its own layer)
 	};
 	struct FStep
 	{
@@ -175,8 +183,11 @@ namespace
 		Off,
 		Hunt,
 		Boss,
+		Glide, // 2026-12-01: a slower hand for the trailer (the designer: "Right now it jumps from enemy to enemy")
 	};
 	ESteerMode GSteer = ESteerMode::Off;
+	FVector2D GGlideAim = FVector2D::ZeroVector;
+	FString GHeldId; // the tree node paw.Hold pressed (paw.Release lets it go)
 	double GSteerSpeed = 1100.0;
 	FVector2D GSteerPos = FVector2D::ZeroVector, GSteerVel = FVector2D::ZeroVector, GSteerGoal = FVector2D::ZeroVector;
 	int32 GSteerGoalIndex = -1;
@@ -308,7 +319,8 @@ namespace
 		const double HalfW = W * 0.5 / Zoom, HalfH = H * 0.5 / Zoom;
 		const Pc::PcField& F = R->GetSim().Field;
 		const FVector2D Goal(FMath::Clamp(F.CatX, HalfW, W - HalfW), FMath::Clamp(F.CatY, HalfH, H - HalfH));
-		GCamPos = GCamPos.IsZero() ? Goal : GCamPos + (Goal - GCamPos) * (1.0 - FMath::Exp(-Dt * 2.5));
+		// Tight enough that a gliding cat stays near the middle of the frame (2026-12-01: at 2.5 it trailed 250 px behind).
+		GCamPos = GCamPos.IsZero() ? Goal : GCamPos + (Goal - GCamPos) * (1.0 - FMath::Exp(-Dt * 6.0));
 		Cam->SetOrthoWidth(static_cast<float>(Game->OrthoWidth / Zoom));
 		// Field (x right, y down) -> world (screen up = +X, screen right = +Y), the field's centre at the view's origin
 		// (UPawSpriteRenderer::FieldToWorld).
@@ -321,6 +333,22 @@ namespace
 
 	// A hand on a mouse: a critically damped spring toward the goal, its speed capped, so the cat eases in and out of each
 	// crowd instead of snapping to it (the cat IS the cursor: the field puts it wherever the input says).
+	bool bBossWasUp = false;
+	void BossWatch()
+	{
+		UPawRealmSubsystem* R = RealmNow();
+		if (!R || !R->IsRunning())
+		{
+			return;
+		}
+		const bool bUp = R->GetSim().Field.bBossUp;
+		if (bUp != bBossWasUp)
+		{
+			UE_LOG(LogPaw, Display, TEXT("PAW_BOSS %s frame %llu"), bUp ? TEXT("up") : TEXT("down"), static_cast<unsigned long long>(GFrameCounter));
+			bBossWasUp = bUp;
+		}
+	}
+
 	void SteerFrame(double Dt)
 	{
 		UPawRealmSubsystem* R = RealmNow();
@@ -350,8 +378,9 @@ namespace
 		{
 			FieldLogIn = 60;
 			UPawGameSubsystem* G = R->GetGame();
-			UE_LOG(LogPaw, Display, TEXT("PAW_FIELD live %d kills %lld boss %s %.4g"), static_cast<int32>(F.Live.size()),
-				G ? static_cast<long long>(G->Progress().LifetimeKills) : -1LL, F.bBossUp ? TEXT("up") : TEXT("-"), F.BossHp);
+			UE_LOG(LogPaw, Display, TEXT("PAW_FIELD live %d kills %lld boss %s %.4g frame %llu"), static_cast<int32>(F.Live.size()),
+				G ? static_cast<long long>(G->Progress().LifetimeKills) : -1LL, F.bBossUp ? TEXT("up") : TEXT("-"), F.BossHp,
+				static_cast<unsigned long long>(GFrameCounter));
 		}
 		if (!bSteerStarted)
 		{
@@ -361,11 +390,55 @@ namespace
 			GSteerGoal = GSteerPos;
 			GSteerGoalIndex = -1;
 			GRetargetIn = 0;
+			GGlideAim = GSteerPos;
+		}
+		if (GSteer == ESteerMode::Glide)
+		{
+			// A player's hand: it heads for a CROWD (the middle of the enemies round the best one), keeps that heading for
+			// about 1.6 s or until it gets there, and the point it aims at drifts there smoothly, so the cat sweeps in
+			// curves through the field at a hand's pace instead of hopping from one enemy to the next.
+			if (--GRetargetIn <= 0 || FVector2D::Distance(GSteerGoal, GSteerPos) < 60.0)
+			{
+				GRetargetIn = 96;
+				const int32 Best = PickGoal(F);
+				if (Best >= 0)
+				{
+					const FVector2D At(F.X[static_cast<size_t>(Best)], F.Y[static_cast<size_t>(Best)]);
+					FVector2D Sum = FVector2D::ZeroVector;
+					int32 N = 0;
+					for (const int32 S : F.Live)
+					{
+						const FVector2D P(F.X[static_cast<size_t>(S)], F.Y[static_cast<size_t>(S)]);
+						if (FVector2D::Distance(P, At) < 200.0)
+						{
+							Sum += P;
+							++N;
+						}
+					}
+					GSteerGoal = N > 0 ? Sum / N : At;
+				}
+			}
+			// The hand stays in the field's middle band (2026-12-01): the store's strips crop the band round the middle of the
+			// frame, and a punched-in camera stops at the field's edge, which left the cat at the strip's foot.
+			GSteerGoal.X = FMath::Clamp(GSteerGoal.X, F.Bounds.X + 80.0, F.Bounds.X + F.Bounds.W - 80.0);
+			GSteerGoal.Y = FMath::Clamp(GSteerGoal.Y, F.Bounds.Y + F.Bounds.H * 0.36, F.Bounds.Y + F.Bounds.H * 0.64);
+			GGlideAim += (GSteerGoal - GGlideAim) * (1.0 - FMath::Exp(-Dt / 0.45));
+			constexpr double KG = 9.0;
+			const double CG = 2.0 * FMath::Sqrt(KG);
+			GSteerVel += (KG * (GGlideAim - GSteerPos) - CG * GSteerVel) * Dt;
+			if (GSteerVel.Size() > GSteerSpeed)
+			{
+				GSteerVel = GSteerVel.GetSafeNormal() * GSteerSpeed;
+			}
+			GSteerPos += GSteerVel * Dt;
+			R->SetCat(GSteerPos.X, GSteerPos.Y);
+			return;
 		}
 		if (GSteer == ESteerMode::Boss && F.bBossUp)
 		{
-			// Beside the boss, not on it: a cat sitting on the boss hid it for the whole fight (2026-11-25).
-			GSteerGoal = FVector2D(F.BossX - 95.0, F.BossY + 30.0);
+			// Beside the boss, not on it: a cat sitting on the boss hid it for the whole fight (2026-11-25); further out since the
+			// bosses grew to 1.8x (D35), still inside the paw's reach of its body (boss_hit_radius_px 130 + the reach).
+			GSteerGoal = FVector2D(F.BossX - 150.0, F.BossY + 50.0);
 		}
 		else
 		{
@@ -456,6 +529,7 @@ namespace
 		RecordFrame();
 		SteerFrame(DeltaTime);
 		CameraFrame(DeltaTime);
+		BossWatch();
 		if (GQuitIn >= 0)
 		{
 			if (GQuitIn-- == 0)
@@ -500,7 +574,8 @@ namespace
 		}
 		if (Step.Kind == EStep::Steer)
 		{
-			GSteer = Step.Press == TEXT("hunt") ? ESteerMode::Hunt : Step.Press == TEXT("boss") ? ESteerMode::Boss : ESteerMode::Off;
+			GSteer = Step.Press == TEXT("hunt") ? ESteerMode::Hunt : Step.Press == TEXT("boss") ? ESteerMode::Boss
+				: Step.Press == TEXT("glide") ? ESteerMode::Glide : ESteerMode::Off;
 			GSteerSpeed = Step.X > 0.0 ? Step.X : 1100.0;
 			bSteerStarted = false;
 			if (GSteer != ESteerMode::Off)
@@ -595,6 +670,7 @@ namespace
 			{
 				UE_LOG(LogPaw, Warning, TEXT("paw.Zoom: no tree up"));
 			}
+			GFramesLeft = 0; // no beat after it: a run of small zooms eases the view, a step a frame (2026-12-01)
 			return true;
 		}
 		if (Step.Kind == EStep::Dock)
@@ -722,7 +798,52 @@ namespace
 			{
 				UE_LOG(LogPaw, Warning, TEXT("paw.Hold %s: no hold"), *Id);
 			}
+			GHeldId = Id;
 			GFramesLeft = 0; // no beat after it: a paw.Wait next times the shot into the hold's second
+			return true;
+		}
+		if (Step.Kind == EStep::ZoomTo)
+		{
+			UPawHudScreen* H = Hud();
+			UPawSkillTreeScreen* Tree = H ? H->GetSkillTree() : nullptr;
+			if (!Tree || !Tree->IsActivated() || !Tree->ZoomToward(Step.Press, Step.X, Step.Y))
+			{
+				UE_LOG(LogPaw, Warning, TEXT("paw.ZoomTo %s: no tree or no such node"), *Step.Press);
+			}
+			GFramesLeft = 0;
+			return true;
+		}
+		if (Step.Kind == EStep::HudOpacity)
+		{
+			// Render opacity, which Common UI's activation never touches (it sets visibility): the card hand and every other
+			// screen on the menu stack stay as they are.
+			if (UPawHudScreen* H = Hud())
+			{
+				H->SetRenderOpacity(static_cast<float>(FMath::Clamp(Step.X, 0.0, 1.0)));
+			}
+			GFramesLeft = 0;
+			return true;
+		}
+		if (Step.Kind == EStep::Extra)
+		{
+			UPawRealmSubsystem* R = RealmNow();
+			if (UPawGameSubsystem* G = R ? R->GetGame() : nullptr; G && G->IsDataReady())
+			{
+				G->Progress().ExtraChoices = FMath::Max(0, Step.Arg); // the next hands deal 3 + this many cards
+			}
+			GFramesLeft = 0;
+			return true;
+		}
+		if (Step.Kind == EStep::Release)
+		{
+			// 2026-12-01: the held node let go (its rainbow clears; the next hold starts fresh), for takes that buy several.
+			UPawHudScreen* H = Hud();
+			if (UPawSkillTreeScreen* Tree = H ? H->GetSkillTree() : nullptr)
+			{
+				Tree->EndHold(GHeldId);
+			}
+			GHeldId.Reset();
+			GFramesLeft = 0;
 			return true;
 		}
 		if (Step.Kind == EStep::Tree)
@@ -1085,6 +1206,47 @@ namespace
 			Queue(Step);
 		}));
 
+	FAutoConsoleCommand ZoomToCommand(TEXT("paw.ZoomTo"), TEXT("paw.ZoomTo <branch> <delta> <pan share>: the tree zoomed about a node and panned toward it, one step (queued with paw.Shot)."),
+		FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+		{
+			FStep Step;
+			Step.bShot = false;
+			Step.Kind = EStep::ZoomTo;
+			Step.Press = Args.Num() > 0 ? Args[0] : FString();
+			Step.X = Args.Num() > 1 ? FCString::Atod(*Args[1]) : 0.0;
+			Step.Y = Args.Num() > 2 ? FCString::Atod(*Args[2]) : 0.0;
+			Queue(Step);
+		}));
+
+	FAutoConsoleCommand HudOpacityCommand(TEXT("paw.HudOpacity"), TEXT("paw.HudOpacity <0..1>: the HUD faded (0: only the screens over it show; queued with paw.Shot)."),
+		FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+		{
+			FStep Step;
+			Step.bShot = false;
+			Step.Kind = EStep::HudOpacity;
+			Step.X = Args.Num() > 0 ? FCString::Atod(*Args[0]) : 1.0;
+			Queue(Step);
+		}));
+
+	FAutoConsoleCommand ExtraCommand(TEXT("paw.Extra"), TEXT("paw.Extra <n>: the hands deal n extra cards (queued with paw.Shot)."),
+		FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+		{
+			FStep Step;
+			Step.bShot = false;
+			Step.Kind = EStep::Extra;
+			Step.Arg = Args.Num() > 0 ? FCString::Atoi(*Args[0]) : 2;
+			Queue(Step);
+		}));
+
+	FAutoConsoleCommand ReleaseCommand(TEXT("paw.Release"), TEXT("paw.Release: let go of the node paw.Hold pressed (queued with paw.Shot)."),
+		FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>&)
+		{
+			FStep Step;
+			Step.bShot = false;
+			Step.Kind = EStep::Release;
+			Queue(Step);
+		}));
+
 	FAutoConsoleCommand TakeCommand(TEXT("paw.Take"), TEXT("paw.Take: take the hand's first card (queued with paw.Shot)."),
 		FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>&)
 		{
@@ -1156,7 +1318,7 @@ namespace
 			Queue(Step);
 		}));
 
-	FAutoConsoleCommand SteerCommand(TEXT("paw.Steer"), TEXT("paw.Steer hunt|boss|off [px/s]: steer the cat as a hand would (queued with paw.Shot)."),
+	FAutoConsoleCommand SteerCommand(TEXT("paw.Steer"), TEXT("paw.Steer hunt|boss|glide|off [px/s]: steer the cat as a hand would; glide: slowly, crowd to crowd (queued with paw.Shot)."),
 		FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
 		{
 			FStep Step;

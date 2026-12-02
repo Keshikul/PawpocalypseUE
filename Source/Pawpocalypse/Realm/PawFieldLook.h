@@ -51,6 +51,40 @@ namespace PawLook
 	constexpr double WeaponOffsetX = 0.323, WeaponOffsetY = 0.135, WeaponWidth = 0.517;
 	constexpr double WeaponOffsetMountedX = 0.223, WeaponOffsetMountedY = -0.144, WeaponWidthMounted = 0.559;
 
+	// The strike paw (designer, 2026-12-01: "on basic attack the paw swipes together with the arc (but close to body, not too
+	// much movement)"): tools/art/sticker_art.py strike_paw (player_paw), drawn over the cat only while it strikes, turned
+	// about its shoulder (PawPivotU, PawPivotV in its square). Placed like the hat (sticker_art.py --overlays; the art build
+	// stops when these differ): the standing cat's chest, and the rider's through riderFig's transform.
+	constexpr double PawOffsetX = -0.191, PawOffsetY = 0.211, PawWidth = 0.410;
+	constexpr double PawOffsetMountedX = -0.011, PawOffsetMountedY = -0.025, PawWidthMounted = 0.193;
+	constexpr double PawPivotU = 0.733, PawPivotV = 0.511;
+	// The swing over StrikeAnimSec (the swipe's life, PawFxLook::StrikeSec): the paw pops out raised (PawInShare), swats down
+	// through the swipe (to PawSwingEnd), and pulls back into the chest; the cat leans into it, its head dipping forward
+	// ("the head maybe can bob a bit"), after a small wind-up back, and squashes a little at the blow. Degrees are clockwise
+	// on screen as drawn (the art faces left): the paw's + lifts it, the lean's + tips the cat forward.
+	constexpr double StrikeAnimSec = 0.30;
+	constexpr double PawRaisedDeg = 15.0;
+	constexpr double PawThroughDeg = -35.0;
+	constexpr double PawInShare = 0.12;
+	constexpr double PawSwingEnd = 0.55;
+	constexpr double PawRetrigger = 0.7;   // a strike starts the swing again only once this share of it has passed
+	constexpr double LeanForwardDeg = 6.0;
+	constexpr double LeanBackDeg = 2.0;
+	constexpr double LeanPeakShare = 0.40;
+	constexpr double StrikeSquash = 0.05;
+	constexpr double FeetShare = 0.47;     // the cat's feet below its centre, a share of its height (the fit's bottom margin)
+
+	// An enemy's death (designer, 2026-12-01: "when an enemy dies it very quickly flips on it's back and the eyes become X X
+	// and it vanishes quickly after that"): it hops and turns over (CorpseFlipSec), lies on its back with X eyes
+	// (CorpseHoldSec), then pops away (CorpseVanishSec: a back ease, so it swells a touch before it shrinks to nothing).
+	constexpr double CorpseFlipSec = 0.10;
+	constexpr double CorpseHoldSec = 0.14;
+	constexpr double CorpseVanishSec = 0.16;
+	constexpr double CorpseHopPx = 12.0;
+	constexpr double CorpseTiltDeg = 16.0; // the turn's lean, gone when it lands
+	constexpr double CorpseEyesFrom = 0.55; // the X eyes from this share of the flip (on its back)
+	constexpr int32 MaxCorpses = 96;
+
 	// kitten.gd
 	constexpr double KittenPx = 96.0;
 	inline const FLinearColor GoldenKittenTint(1.30f, 1.06f, 0.40f, 1.0f); // overbright on purpose
@@ -191,6 +225,100 @@ namespace PawLook
 		return T * T * ((S + 1.0) * T - S);
 	}
 
+	// Godot's Tween TRANS_CUBIC + EASE_OUT.
+	inline double CubicEaseOut(double T)
+	{
+		const double U = 1.0 - FMath::Clamp(T, 0.0, 1.0);
+		return 1.0 - U * U * U;
+	}
+
+	// The cat's strike at Age seconds into it: the paw's size (0: not drawn) and turn, the body's lean and squash.
+	struct FStrikePose
+	{
+		double PawScale = 0.0;
+		double PawDeg = 0.0;
+		double LeanDeg = 0.0;
+		double ScaleX = 1.0, ScaleY = 1.0;
+	};
+	inline FStrikePose StrikePose(double Age)
+	{
+		FStrikePose S;
+		if (Age < 0.0 || Age >= StrikeAnimSec)
+		{
+			return S;
+		}
+		const double P = Age / StrikeAnimSec;
+		if (P < PawInShare)
+		{
+			S.PawScale = FMath::Lerp(0.55, 1.0, CubicEaseOut(P / PawInShare));
+			S.PawDeg = PawRaisedDeg;
+		}
+		else if (P < PawSwingEnd)
+		{
+			S.PawScale = 1.0;
+			S.PawDeg = FMath::Lerp(PawRaisedDeg, PawThroughDeg, CubicEaseOut((P - PawInShare) / (PawSwingEnd - PawInShare)));
+		}
+		else
+		{
+			const double Q = (P - PawSwingEnd) / (1.0 - PawSwingEnd);
+			S.PawScale = 1.0 - Q * Q;
+			S.PawDeg = PawThroughDeg * (1.0 - 0.3 * Q);
+		}
+		if (P < PawInShare)
+		{
+			S.LeanDeg = -LeanBackDeg * FMath::Sin(P / PawInShare * UE_DOUBLE_HALF_PI);
+		}
+		else if (P < LeanPeakShare)
+		{
+			S.LeanDeg = FMath::Lerp(-LeanBackDeg, LeanForwardDeg, CubicEaseOut((P - PawInShare) / (LeanPeakShare - PawInShare)));
+		}
+		else
+		{
+			const double Q = (P - LeanPeakShare) / (1.0 - LeanPeakShare);
+			S.LeanDeg = LeanForwardDeg * (1.0 - Q) * (1.0 - Q);
+		}
+		const double Blow = FMath::Sin(P * UE_DOUBLE_PI);
+		S.ScaleX = 1.0 + StrikeSquash * 0.8 * Blow;
+		S.ScaleY = 1.0 - StrikeSquash * Blow;
+		return S;
+	}
+
+	// A dead enemy at Age seconds: its lift (px up), its height's cosine through the turn (1 upright, -1 on its back), the
+	// turn's tilt (degrees, clockwise as drawn), its size, whether its eyes are X, whether it is gone.
+	struct FCorpsePose
+	{
+		double Lift = 0.0;
+		double Flip = 1.0;
+		double TiltDeg = 0.0;
+		double Scale = 1.0;
+		bool bEyesX = false;
+		bool bGone = false;
+	};
+	inline FCorpsePose CorpsePose(double Age)
+	{
+		FCorpsePose C;
+		const double Total = CorpseFlipSec + CorpseHoldSec + CorpseVanishSec;
+		if (Age >= Total)
+		{
+			C.bGone = true;
+			C.Scale = 0.0;
+			return C;
+		}
+		const double F = FMath::Clamp(Age / CorpseFlipSec, 0.0, 1.0);
+		C.Flip = FMath::Cos(F * UE_DOUBLE_PI);
+		C.TiltDeg = CorpseTiltDeg * FMath::Sin(F * UE_DOUBLE_PI);
+		// The hop: up through the turn, down by the middle of the hold.
+		const double Rise = CorpseFlipSec + CorpseHoldSec * 0.5;
+		C.Lift = Age < Rise ? CorpseHopPx * FMath::Sin(Age / Rise * UE_DOUBLE_PI) : 0.0;
+		C.bEyesX = F >= CorpseEyesFrom;
+		const double Gone = Age - CorpseFlipSec - CorpseHoldSec;
+		if (Gone > 0.0)
+		{
+			C.Scale = FMath::Max(0.0, 1.0 - BackEaseIn(Gone / CorpseVanishSec));
+		}
+		return C;
+	}
+
 	// The cat's hat or weapon (player.gd _apply_hat / _apply_weapon): offset from the cat's centre and width, in field px,
 	// for the cat's current scale factors relative to its fit (the breathing and the hop). Children of the sprite: they scale
 	// with it but do NOT mirror when it flips (flip_h is the texture's, not the node's).
@@ -210,6 +338,25 @@ namespace PawLook
 		O.Height = CatPx * W * RelY; // hats and weapons are square drawings
 		return O;
 	}
+	// The strike paw's square (unturned), as CatOverlay places the hat.
+	inline FOverlay PawOverlay(bool bMounted, double RelX, double RelY)
+	{
+		const double W = bMounted ? PawWidthMounted : PawWidth;
+		FOverlay O;
+		O.X = CatPx * (bMounted ? PawOffsetMountedX : PawOffsetX) * RelX;
+		O.Y = CatPx * (bMounted ? PawOffsetMountedY : PawOffsetY) * RelY;
+		O.Width = CatPx * W * RelX;
+		O.Height = CatPx * W * RelY;
+		return O;
+	}
+	// A point turned Rad radians (clockwise on screen, y down) about Pivot.
+	inline FVector2D TurnAbout(const FVector2D& P, const FVector2D& Pivot, double Rad)
+	{
+		const double C = FMath::Cos(Rad), S = FMath::Sin(Rad);
+		const FVector2D D = P - Pivot;
+		return Pivot + FVector2D(D.X * C - D.Y * S, D.X * S + D.Y * C);
+	}
+
 	// Where an overlay is drawn for the cat facing right (bFlip) or left (its drawing's own way): the hat and the weapon mirror
 	// with the cat, as one figure (F38, a Godot fault the port does not copy, D16: Godot flipped only the cat's picture, so a
 	// cat steered right wore its hat behind its ears and held its weapon behind its back).

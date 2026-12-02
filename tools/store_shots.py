@@ -46,28 +46,38 @@ SCENES = [
      ["paw.Do paw.Cheat.Catnip 2500", "paw.Tab 1"] + STARTER + ["paw.Cat 760 560", "paw.Do paw.Cheat.Speed 5", "paw.Wait 480",
       "paw.Do paw.Cheat.Speed 1", "paw.Wait 60"] + CLEAR + ["paw.Wait 10"]),
     # The boss arrives about where the other scenes park the cat (2026-11-18: the cat stood on the Tyrant), so here the
-    # cat waits low on the left.
-    ("02_park_boss", "the Park Tyrant called with Bait (paw.Boss travels to the first boss realm on a fresh game)",
+    # cat waits low on the left. Summoned free since D33 (the Summon button shows the boss's portrait and the meter).
+    ("02_park_boss", "the Park Tyrant summoned (paw.Boss travels to the first boss realm on a fresh game)",
      CLEAR + ["paw.Boss", "paw.Cat 330 820", "paw.Wait 150"] + CLEAR + ["paw.Wait 10"]),
-    ("03_park_aura_kittens", "the Park with the aura, kittens and every upgrade bought; the cat evolved",
-     ["paw.Do paw.Cheat.UnlockStages", "paw.Travel 3", "paw.Do paw.Cheat.MaxUpgrades", "paw.Cat 760 560", "paw.Wait 420"]
+    # 2026-12-01: the last realm's boss while the cat is still weak (before UnlockStages marks every boss beaten).
+    ("03_litter_king", "the Litterbox Dimension: the Litter King summoned",
+     CLEAR + ["paw.Travel 12", "paw.Wait 120", "paw.Boss", "paw.Cat 330 820", "paw.Wait 150"] + CLEAR + ["paw.Wait 10"]),
+    ("04_rooftops_aura_kittens", "City Rooftops with the aura, kittens and every upgrade bought; the cat evolved",
+     ["paw.Do paw.Cheat.UnlockStages", "paw.Travel 4", "paw.Do paw.Cheat.MaxUpgrades", "paw.Cat 760 560", "paw.Wait 420"]
      + CLEAR + ["paw.Wait 10"]),
-    ("04_card_pick", "a level up: three cards",
+    ("05_card_pick", "a level up: three cards",
      CLEAR + ["paw.Hand", "paw.Wait 60"]),
-    ("05_realms_tab", "the Realms tab: twelve realms",
+    ("06_kitchen_kittens", "the Neighbour's Kitchen: the kitten army at work",
+     CLEAR + ["paw.Travel 9", "paw.Cat 760 560", "paw.Wait 420"] + CLEAR + ["paw.Wait 10"]),
+    ("07_realms_tab", "the Realms tab: twelve realms",
      CLEAR + ["paw.Tab 3", "paw.Wait 40"] + CLEAR + ["paw.Wait 10"]),
-    ("06_reawaken", "the Reawaken ceremony",
+    ("08_reawaken", "the Reawaken ceremony",
      CLEAR + ["paw.Tab 1", "paw.Reawaken jobs", "paw.Wait 30"]),
-    # 2026-11-25: a few nodes bought and the view zoomed in (paw.Zoom), so the nodes and their names can be read (fitted,
-    # the whole tree drew its nodes too small to read at 1920x1080).
-    ("07_skill_tree", "the skill tree (the spend step): a few nodes bought, zoomed in",
-     ["paw.Wait 120"] + [s for b in TREE_BUYS for s in ("paw.Buy %s" % b, "paw.Wait 6")] + ["paw.Zoom 0.4", "paw.Wait 40"]),
-    ("08_unicorn", "the Unicorn bought: the cat climbs on",
+    # 2026-12-01: the Compass tree (D27, D36) whole, then zoomed in so the nodes and their names read.
+    ("09_tree_whole", "the skill tree (the spend step): the whole Compass, a few nodes bought",
+     ["paw.Wait 120"] + [s for b in TREE_BUYS for s in ("paw.Buy %s" % b, "paw.Wait 6")] + ["paw.Wait 40"]),
+    ("10_tree_zoomed", "the skill tree zoomed in: the nodes and their names",
+     ["paw.Zoom 0.4", "paw.Wait 40"]),
+    ("11_unicorn", "the Unicorn bought: the cat climbs on",
      ["paw.Do paw.Cheat.Stardust 100000", "paw.Buy unlock_unicorn", "paw.Wait 96"]),
-    ("09_mythic_rider", "a late realm on the unicorn after a Reawaken (the upgrades reset: few level ups)",
+    ("12_mythic_rider", "a late realm on the unicorn after a Reawaken (the upgrades reset: few level ups)",
      ["paw.Wait 180", "paw.Leave", "paw.Wait 60", "paw.Press Enter", "paw.Wait 60",
       "paw.Do paw.Cheat.UnlockStages", "paw.Travel 8", "paw.Cat 760 560", "paw.Wait 360"]
-     + CLEAR + ["paw.Wait 10"]),
+     # the leave question's Enter leaves the keys on the first Upgrades row, whose tooltip then covers the field
+     # (2026-12-01): another page of the dock instead (the Reawaken page here, the Jobs page next)
+     + CLEAR + ["paw.Tab 2", "paw.Wait 30"]),
+    ("13_factory_rider", "the Pet Food Factory on the unicorn, the Jobs page",
+     CLEAR + ["paw.Travel 11", "paw.Cat 760 560", "paw.Wait 360"] + CLEAR + ["paw.Tab 6", "paw.Wait 30"]),
 ]
 
 

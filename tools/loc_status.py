@@ -11,7 +11,8 @@ Reads the English tables (Content/Pawpocalypse/Localization/Strings/ST_*.csv) an
 - not needed: English with no letters but a multiplier's x (x5, {n}/{max}): it reads the same in every language.
 A row whose {placeholders} differ from the English counts as missing and is printed (a broken format string would show raw).
 
-The cultures are the store's 23 languages (docs/WORKLIST-LOC-2026-11-18.md; Dutch and Danish added 2026-11-18).
+The cultures are the store's 23 languages (docs/WORKLIST-LOC-2026-11-18.md; Dutch and Danish added 2026-11-18; since
+2026-12-02 the designer's Steam list: Norwegian, Romanian, Finnish in, Vietnamese and Traditional Chinese out).
 
     py tools/loc_status.py --todo [--culture de]          # build/loc/todo/<culture>.csv: the work file, one row per line to translate
     py tools/loc_status.py --apply build/loc/todo/de.csv  # its filled Translation column into the culture's files
@@ -39,8 +40,10 @@ ROOT = Path(__file__).resolve().parent.parent
 STRINGS = ROOT / "Content" / "Pawpocalypse" / "Localization" / "Strings"
 TRANS = ROOT / "Content" / "Pawpocalypse" / "Localization" / "Translations"
 TABLES = ("ST_UI", "ST_Data", "ST_Tree")
-CULTURES = ("cs", "da", "de", "es", "es-419", "fr", "hu", "it", "ja", "ko", "nl", "pl", "pt-BR", "pt-PT", "ru", "sv", "th", "tr",
-            "uk", "vi", "zh-Hans", "zh-Hant")
+# 2026-12-02 (the designer's Steam languages, HANDOFF-LOG (180)): Norwegian (nb), Romanian and Finnish in; Vietnamese and
+# Traditional Chinese out of the game.
+CULTURES = ("cs", "da", "de", "es", "es-419", "fi", "fr", "hu", "it", "ja", "ko", "nb", "nl", "pl", "pt-BR", "pt-PT", "ro", "ru",
+            "sv", "th", "tr", "uk", "zh-Hans")
 TOKEN = re.compile(r"\{[A-Za-z_][A-Za-z0-9_]*\}")
 LETTER = re.compile(r"[^\W\d_]", re.UNICODE)
 

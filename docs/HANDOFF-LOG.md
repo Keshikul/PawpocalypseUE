@@ -8,6 +8,118 @@ in whichever file holds it.
 
 ---
 
+## 2026-12-02 (180) - The game's languages are the store's: Norwegian, Romanian, Finnish in, Vietnamese and Traditional Chinese out; 0.1.8 uploaded to Steam
+
+**Where the project is.** As (179), plus this. Version **0.1.8**, on Steam as BuildID **27086890**, live nowhere. Not
+committed (the designer did not ask).
+
+**What the designer said.** "Also change the languages in the game itself and push latest build to steam" (after (179):
+the Steam list had Norwegian, Romanian and Finnish, which the game lacked, and not Vietnamese or Traditional Chinese,
+which it had).
+
+**What changed.**
+- **PcLocales** (`PcLocales.cpp/.h`): Norwegian Bokmål (`nb`, culture `nb`, "Norsk", Steam `norwegian`), Romanian (`ro`,
+  "Română", `romanian`), Finnish (`fi`, "Suomi", `finnish`) after Danish. A Norwegian (`no`) or Nynorsk (`nn`) system reads
+  Bokmål. Vietnamese and Traditional Chinese stay in the table (Steam's names; the recorded fixture `locales`) but ship
+  no translation, so they are never available: their players get English (a Taiwan or Hong Kong system too: the existing
+  rule, Traditional or English; Simplified is not substituted).
+- **Translations**: `Translations/vi` and `Translations/zh-Hant` deleted (in git). `nb`, `ro`, `fi`: all 857 lines each
+  (three translators against `build/loc/todo/BRIEF-nb-ro-fi.md`, the store page's terms first; `build/loc/todo/fill.py`
+  checks each row: placeholders, line breaks, numbers, brackets, English left; then `loc_status.py --apply`). They are the
+  only complete languages (857/857); the other 20 stay at 784 (the D28 freeze). Terms chosen: nb Agn (Bait), Fangster,
+  Riker, Gjenoppvåkne / gjenoppvåkning; ro Momeală, Capturi, Tărâmuri, Retrezire; fi Syötti, Saaliit, Valtakunnat, Herää
+  uudelleen / Uudelleenherääminen (every term: the translators' reports, kept in this session's notes; the files are the
+  record). Finnish Catnip Bomb is "Minttupommi": "Kissanminttupommi" needed 304 px on the card's 292.
+- **Tools**: `loc_status.py` and `port_po.py` (culture lists; nb/ro/fi are NEW_CULTURES), `loc_lint.py` (mouse words for
+  nb/ro/fi; the zh-Hant fixed-fault checks F53/F56 retired with their language, two plants moved to ro and fi),
+  `steam_files.py` (only the languages that ship a translation folder; a self-test case), the achievements' Steam
+  descriptions in nb/ro/fi (`docs/STEAM-ACHIEVEMENTS-L10N-2026-11-27.csv`: three columns, the game's own skill and upgrade
+  names; Romanian "de" after counts of 20 or more).
+- **Tests**: PawCore `Locales: Norwegian, Romanian and Finnish` (codes, cultures, names, system and Steam resolution,
+  Nynorsk, vi/zh-Hant players get English); game `Pawpocalypse.UI.Language.Translations` (23 cultures, nb/ro/fi in, vi and
+  zh-Hant out, labels, order) and the counts in `.Loader`, `Layout.Languages`, `Layout.Title` (the list's 24 rows),
+  `Settings.Language`, `Title.Language`.
+
+**Proof.** PawCore 244 cases PASS. Sabotages: `locales_norwegian_steam_misnamed`, `locales_finnish_missing`,
+`locales_romanian_culture_wrong` (first MISSED: a check on the three cultures added, then CAUGHT),
+`locales_nynorsk_not_bokmal`: CAUGHT. `steam_files` without the shipped-languages filter: its self-test and `--check` FAIL
+(planted through `safe_mutate`). check_all: the first run FAILED 3 gates (the five count tests, the Finnish card name, the
+Steam files' languages), fixed; the rerun **exit 0** (`build/check_all_20261202_langs2.log`). `loc_lint` PASS (23 cultures),
+font coverage PASS (24 languages, 4866 characters), `port_po --check` OK, `loc_status` self-test PASS.
+
+**Builds.** `package.py --config Shipping --steam --bump` -> **0.1.8** (UAT 170 s, 268.7 MB, audit PASS; Shipping runs no
+packaged gates), so the same sources were packaged as Development (`package.py`): audit PASS, **languages PASS** (24
+offered: en ... da, nb, ro, fi; nb/ro/fi complete, no missing glyph), bench PASS (game thread p99 3.343 ms), PSO PASS (0
+misses). `steam_upload.py` -> **BuildID 27086890**, live nowhere. `build/package` now holds the 0.1.8 Development build
+(Drive still has 0.1.7).
+
+### Open (the designer's)
+1. **Set BuildID 27086890 live** (Steamworks > SteamPipe > Builds > default > Preview Change > Set Build Live Now; the SMS
+   code).
+2. **Achievements in the three new languages on Steam**: `build/steam/steamworks/achievements_localization.csv` now has
+   nb/ro/fi names and descriptions (and no vi/zh-Hant); Steamworks still holds the 11-27 upload. Uploading it and
+   publishing the app data is a Steamworks change: on the designer's word.
+3. A native read of nb/ro/fi (AI translations, as all the others).
+4. Drive has 0.1.7: the 0.1.8 Development zip on the designer's word.
+
+### Next step
+The designer sets 27086890 live; then, if asked, the achievements' localization upload.
+
+## 2026-12-02 (179) - The store text, the designer's final English, in the designer's 23 languages (saved on Steam)
+
+**Where the project is.** As (178). Not committed (the designer did not ask).
+
+**What the designer said.** A friend who has published on Steam for a while chose the languages (a photo of the
+Steamworks languages): "Unticked ones are either not used a lot or can create a lot of mistakes and problems so it's best
+to stay away. Also i've edited the description on steam. That will be our final description and short description.
+Please translate it into all the languages i ticked in the image."
+
+**The languages (read from Steamworks Basic Info: the designer had already saved them).** English plus 23, Interface only:
+French, Italian, German, Spanish (Spain), Czech, Dutch, Korean, Norwegian, Portuguese (Brazil), Romanian, Simplified
+Chinese, Swedish, Ukrainian, Danish, Finnish, Hungarian, Japanese, Polish, Portuguese (Portugal), Russian, Spanish (Latin
+America), Thai, Turkish. Unticked: Arabic, Bulgarian, Greek, Indonesian, Malay, Vietnamese, Traditional Chinese.
+**Against the game** (`PcLocales.cpp`): Norwegian, Romanian and Finnish are ticked but the game has no translation in
+them; Vietnamese and Traditional Chinese are in the game but no longer ticked. For the designer (below).
+
+**The text.** The designer's final English read from Steamworks Store Page Admin > Description (English About 2386
+characters, short 240; its SHA-256 compared with the copy, `build/steam/localization/v6/english.json`). It is version 5 with
+the designer's edits (the enemy parade after Upgrades, no kittens GIF, "12 animated realms", "7 stages of evolution",
+no closing line).
+
+**How.** `build/steam/localization/v6/v6.py`: `split` cuts the About into its 21 text runs between the BBCode tags (plus the
+short), so translators never touch a tag and every `[img]` stays as Steam wrote it; `glossary.tsv` is the game's own
+word for 35 terms in each language, read from the game's translation files; `check` (every field, numbers kept, no tag
+or brace, nothing left in English, no Latin words in CJK/Thai/Cyrillic but Steam and the game's name, short <= 280);
+`build` puts the runs back into the English template, asserts each language's tag list equals the English's, and writes
+`storepage_v6.json` + `readable/<code>.txt`. `self-test`: 5 planted faults CAUGHT, the clean sample PASS. Four parallel
+translators against `v6/BRIEF.md` (Romance; German/Nordic + Finnish; Central/Eastern + Romanian + Turkish; Japanese,
+Korean, Chinese, Thai), v4's wording reused where the English is the same. The checker first rejected the game's name in
+the CJK/Thai/Cyrillic intros (a fault of the checker, fixed: the name stays in Latin letters, as in v4). All 23 PASS;
+short descriptions 78 (zh_Hans) to 280 (hu).
+
+**Norwegian, Romanian, Finnish: words chosen** (no game text to follow): no kattemynte, stjernestøv, Gjenoppvåkne,
+Sprang (Pounce), Flenging (Shred), Regnbuebæsj, Bitteliten kattunge / Pansret hannkatt / Cyberkatt, Kattedodimensjonen;
+ro iarba-pisicii, praf de stele, Retrezire, Salt, Sfâșiere, Caca de curcubeu, Pisoi mititel / Motan blindat / Pisică
+cibernetică, Dimensiunea Litierei, seven lives; fi kissanminttu, tähtipöly, Uudelleenherääminen, Loikka, Raatelu,
+Sateenkaarikakka, Pikkuruinen kissanpentu / Panssarikolli / Kyberkissa, Kissanvessaulottuvuus. If those languages come to
+the game, its translation should take these words (or the page changes with it).
+
+**On Steam.** Uploaded on Localization > Upload Localization (`storepage_v6.json`, 23 languages, no English): SAVED, not
+published. Read back from the Description page: all 46 fields equal the file (SHA-256), the English unchanged. First
+upload carrying `[img]` tags: they came through intact (KB Steam/05 updated).
+
+### Open (the designer's)
+1. (answered in (180): the game has them now) **Norwegian, Romanian and Finnish are ticked as Interface languages, but
+   the game has no text in them**: Steam would show them as supported. Either the game gets those translations (with the retranslation near release) or they are
+   unticked until then.
+2. (answered in (180): out of the game) **Vietnamese and Traditional Chinese are in the game but not listed**: the game still offers them; keep them in the
+   game or take them out.
+3. Publishing the store page (v6 in all 24 languages is saved).
+4. A native speaker's read of the translations (AI-made), as before.
+
+### Next step
+The designer's answers to 1 and 2; nothing else waits on this.
+
 ## 2026-12-02 (178) - The dead Catches code deleted; the trailer's Reawaken holds into the end card; store text v5 on Steam (saved); build 0.1.7; committed and pushed
 
 **Where the project is.** As (177), plus this entry; (174)-(178) committed and pushed on `phase8-pace-media-bosses`

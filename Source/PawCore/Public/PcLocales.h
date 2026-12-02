@@ -11,6 +11,8 @@
 //        though the game has Latin American Spanish, Macau got Simplified Chinese. Fixed: the language itself before a
 //        variant of it, Spanish with a region other than Spain is Latin American, Macau is Traditional.
 //   Dutch and Danish join the 21 (designer, 2026-11-18: "Add dutch and danish"), after Swedish.
+//   Norwegian Bokmål, Romanian and Finnish after Danish (the designer's Steam languages, 2026-12-02); a Norwegian or Nynorsk
+//   system reads Bokmål. Vietnamese and Traditional Chinese stay in the table but ship no translation (never available).
 //   No test locale in the list: Godot's "xa" (a .po of pseudo text, listed in the editor only); the port's pseudo text is a
 //   launch flag (docs/WORKLIST-LOC-2026-11-18.md §3, step 4).
 

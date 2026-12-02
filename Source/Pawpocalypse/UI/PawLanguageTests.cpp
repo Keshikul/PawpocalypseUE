@@ -67,8 +67,14 @@ bool FPawLanguageTranslationsTest::RunTest(const FString& Parameters)
 	PawText::RegisterTables();
 	PawText::RegisterTranslations();
 	const TSet<FString>& Cultures = PawText::LoadedCultures();
-	TestEqual(TEXT("22 languages translated: Godot's 20, Dutch and Danish (2026-11-20)"), Cultures.Num(), 22);
+	// 2026-12-02 (the designer's Steam languages, HANDOFF-LOG (180)): Norwegian, Romanian, Finnish in; Vietnamese and
+	// Traditional Chinese out.
+	TestEqual(TEXT("23 languages translated: Godot's 20 less vi and zh-Hant, Dutch, Danish, Norwegian, Romanian, Finnish"),
+		Cultures.Num(), 23);
 	TestTrue(TEXT("Dutch and Danish, the port's own"), Cultures.Contains(TEXT("nl")) && Cultures.Contains(TEXT("da")));
+	TestTrue(TEXT("Norwegian, Romanian and Finnish"), Cultures.Contains(TEXT("nb")) && Cultures.Contains(TEXT("ro")) &&
+		Cultures.Contains(TEXT("fi")));
+	TestFalse(TEXT("no Vietnamese or Traditional Chinese"), Cultures.Contains(TEXT("vi")) || Cultures.Contains(TEXT("zh-Hant")));
 	for (const FString& Culture : Cultures)
 	{
 		const PawText::FTranslationCount Count = PawText::TranslationCount(Culture);
@@ -158,13 +164,20 @@ bool FPawLanguageLabelsTest::RunTest(const FString& Parameters)
 	// The port's two (Godot had neither): each in its own name.
 	TestEqual(TEXT("Dutch's label"), S(PawText::LanguageLabel(TEXT("nl"))), FString(TEXT("Nederlands")));
 	TestEqual(TEXT("Danish's label"), S(PawText::LanguageLabel(TEXT("da"))), FString(TEXT("Dansk")));
-	// Every language is in use here, in Godot's order, Dutch and Danish after Swedish (PcLocales).
+	TestEqual(TEXT("Norwegian's label"), S(PawText::LanguageLabel(TEXT("nb"))), FString(TEXT("Norsk")));
+	TestEqual(TEXT("Romanian's label"), S(PawText::LanguageLabel(TEXT("ro"))), FString(TEXT("Rom\u00E2n\u0103")));
+	TestEqual(TEXT("Finnish's label"), S(PawText::LanguageLabel(TEXT("fi"))), FString(TEXT("Suomi")));
+	// Every language shipped is in use here, in Godot's order, Dutch and Danish after Swedish, then Norwegian, Romanian and
+	// Finnish (PcLocales); Vietnamese and Traditional Chinese ship no translation (2026-12-02).
+	GodotOrder.Remove(TEXT("vi"));
+	GodotOrder.Remove(TEXT("zh_Hant"));
 	const int32 Sv = GodotOrder.IndexOfByKey(TEXT("sv"));
 	if (TestTrue(TEXT("Swedish in Godot's list"), Sv != INDEX_NONE))
 	{
 		GodotOrder.Insert(TEXT("da"), Sv + 1);
 		GodotOrder.Insert(TEXT("nl"), Sv + 1);
 	}
+	GodotOrder.Append({ TEXT("nb"), TEXT("ro"), TEXT("fi") });
 	TestEqual(TEXT("the list is Godot's, in Godot's order"), FString::Join(PawText::Languages(true), TEXT(",")), FString::Join(GodotOrder, TEXT(",")));
 	return true;
 }
@@ -271,7 +284,7 @@ bool FPawLanguageLoaderTest::RunTest(const FString& Parameters)
 	// The game's own files again.
 	PawText::RegisterTranslations();
 	IFileManager::Get().DeleteDirectory(*Root, false, true);
-	TestEqual(TEXT("the game's files again: 22 cultures"), PawText::LoadedCultures().Num(), 22);
+	TestEqual(TEXT("the game's files again: 23 cultures (2026-12-02, HANDOFF-LOG (180): nb, ro, fi in; vi, zh-Hant out)"), PawText::LoadedCultures().Num(), 23);
 	return true;
 }
 

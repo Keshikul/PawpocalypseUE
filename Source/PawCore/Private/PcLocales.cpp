@@ -54,6 +54,12 @@ namespace Pc
 			// The port's two (designer, 2026-11-18): every line new, no Godot translation.
 			{ "nl", "nl", "Nederlands", "dutch" },
 			{ "da", "da", "Dansk", "danish" },
+			// The designer's Steam languages (2026-12-02): Norwegian Bokmål, Romanian, Finnish, every line the port's own.
+			// Vietnamese and Traditional Chinese stay known here (Steam's names, the fixture) but ship no translation, so
+			// they are never available (LocalesAvailable lists only loaded languages).
+			{ "nb", "nb", "Norsk", "norwegian" },
+			{ "ro", "ro", "Română", "romanian" },
+			{ "fi", "fi", "Suomi", "finnish" },
 		};
 		return List;
 	}
@@ -118,7 +124,12 @@ namespace Pc
 			return Wanted;
 		}
 		const size_t Cut = Wanted.find('_');
-		const std::string Lang = Wanted.substr(0, Cut);
+		std::string Lang = Wanted.substr(0, Cut);
+		// Norwegian (2026-12-02): "no" (the macro language) and "nn" (Nynorsk) read the Bokmål translation.
+		if (Lang == "no" || Lang == "nn")
+		{
+			Lang = "nb";
+		}
 		// The script forms of Chinese: the OS says zh_CN / zh_TW, the files say zh_Hans / zh_Hant. PORT FIX F52: Macau is
 		// Traditional, as Taiwan and Hong Kong.
 		if (Lang == "zh")

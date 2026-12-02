@@ -669,7 +669,7 @@ bool FPawSettingsLanguageTest::RunTest(const FString& Parameters)
 	}
 	List = D->GetOption(TEXT("LanguageOption"));
 	const TArray<FString> Codes = PawText::Languages();
-	TestTrue(TEXT("English and the 22 translated languages"), Codes.Num() == 23 && Codes[0] == TEXT("en"));
+	TestTrue(TEXT("English and the 23 translated languages (2026-12-02, HANDOFF-LOG (180): nb, ro, fi in; vi, zh-Hant out)"), Codes.Num() == 24 && Codes[0] == TEXT("en"));
 	TestTrue(TEXT("open"), List->GetIsEnabled());
 	TestEqual(TEXT("System, then one row per language"), List->GetOptionCount(), Codes.Num() + 1);
 	TestEqual(TEXT("System first"), List->GetOptionAtIndex(0), FString(TEXT("System")));

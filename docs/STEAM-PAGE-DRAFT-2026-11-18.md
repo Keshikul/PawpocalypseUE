@@ -11,6 +11,13 @@
 > numbers are out of date: 16 kinds of enemy (now 39 drawings), 41 achievements (now 39), 6 to 10 hours (about 2 h for a
 > fast player after D17; about 3 h since D24, 2026-11-24).
 
+## Version 6 (2026-12-02): the designer's final text, in the designer's 23 languages
+
+The designer edited version 5 on Steam: "That will be our final description and short description. Please translate it
+into all the languages i ticked". The English as saved on Steam is `build/steam/localization/v6/english.json` (the source
+of truth is Steamworks); the translations are `v6/<code>.json`, readable in `v6/readable/`, uploaded 2026-12-02 (saved,
+not published; HANDOFF-LOG (179)). The languages are the designer's (a friend's advice): see Languages below.
+
 ## Version 5 (2026-12-01): more descriptive, lighter jokes, a DRAFT for the designer
 
 **On Steamworks, English, 2026-12-02** (the designer: "Did you change the text for description? If not do so please"):
@@ -299,6 +306,12 @@ draft:** "Cute" moves up and "Colorful" stays. Sticker Box is cute and colourful
 search for that look.
 
 ## Languages
+
+**2026-12-02 (the designer, on a friend's advice; HANDOFF-LOG (179))**: English plus 23, Interface only: fr, it, de, es,
+cs, nl, ko, no, pt_BR, ro, zh_Hans, sv, uk, da, fi, hu, ja, pl, pt, ru, es_MX, th, tr. Unticked: Arabic, Bulgarian, Greek,
+Indonesian, Malay, Vietnamese, Traditional Chinese. The game matches since the same day (HANDOFF-LOG
+(180): Norwegian, Romanian, Finnish translated in full; Vietnamese and Traditional Chinese removed). The paragraph below
+is history.
 
 The store must list only what ships ("the store and the build must agree", launch plan K). **On Steamworks since
 2026-11-27 (saved, not published):** Interface for the game's 23 languages (`PcLocales.cpp`, every one in the package

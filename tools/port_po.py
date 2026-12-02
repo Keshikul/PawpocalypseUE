@@ -48,11 +48,13 @@ TABLES = ("ST_UI", "ST_Data", "ST_Tree")
 # Godot's locale -> the Unreal culture (Steam's language in brackets). es_MX was Godot's Latin American Spanish: es-419.
 CULTURES = {
     "cs": "cs", "de": "de", "es": "es", "es_MX": "es-419", "fr": "fr", "hu": "hu", "it": "it", "ja": "ja", "ko": "ko",
-    "pl": "pl", "pt": "pt-PT", "pt_BR": "pt-BR", "ru": "ru", "sv": "sv", "th": "th", "tr": "tr", "uk": "uk", "vi": "vi",
-    "zh_Hans": "zh-Hans", "zh_Hant": "zh-Hant",
+    "pl": "pl", "pt": "pt-PT", "pt_BR": "pt-BR", "ru": "ru", "sv": "sv", "th": "th", "tr": "tr", "uk": "uk",
+    "zh_Hans": "zh-Hans",
 }
+# Godot's vi and zh_Hant are out of the game since 2026-12-02 (the designer's Steam languages, HANDOFF-LOG (180)).
 # The store's languages Godot never had (designer, 2026-11-18: "Add dutch and danish"): every line is the port's own.
-NEW_CULTURES = ("da", "nl")
+# 2026-12-02 (the designer's Steam languages): Norwegian Bokmål (nb), Romanian, Finnish.
+NEW_CULTURES = ("da", "nl", "nb", "ro", "fi")
 # A data key's prefix -> Godot's msgctxt for those words.
 PREFIX_CTXT = {"UPG": "upgrade", "CARD": "card", "ACH": "achievement", "JOB": "job", "TIER": "tier", "BOSS": "boss",
                "SKILL": "skillbranch", "EVO": "evolution", "TREE": "skillbranch"}

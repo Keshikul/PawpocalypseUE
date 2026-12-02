@@ -95,8 +95,10 @@ The last `-Full` was 2026-12-01/02 (HANDOFF-LOG (177)): every gate but the two s
   the store page; it goes live once the designer has made it prettier.
 - **The Steam media redone (HANDOFF-LOG (175), 2026-12-01)**: the capsules (the rider larger, no weapon), 13 screenshots,
   19 GIFs (1170 px strips, the dancing title, headings, the enemy parade), the trailer on the beat (35 s, the end card,
-  (176)-(178)); store text version 5 is on Steam in English with its GIFs, SAVED, not published (HANDOFF-LOG (178)):
-  the designer publishes. Build 0.1.7 on Drive.
+  (176)-(178)); the store text is the designer's final English and its 23 translations (the designer's languages),
+  SAVED, not published (HANDOFF-LOG (179)): the designer publishes. Build 0.1.7 on Drive. The game's languages are the
+  store's since (180) (Norwegian, Romanian, Finnish in; Vietnamese, Traditional Chinese out); **0.1.8 is on Steam as
+  BuildID 27086890, live nowhere**: the designer sets it live (and, if wanted, the achievements' nb/ro/fi upload).
 
 - **Hold to buy** (HANDOFF-LOG (168), D39): skill tree nodes are held a second to buy (shake, zoom, rainbow outline, gold
   burst); a feel check in play; the legend says "{press} Hold to buy" (approved 2026-11-28, (169)).

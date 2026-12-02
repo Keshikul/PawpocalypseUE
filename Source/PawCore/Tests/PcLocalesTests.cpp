@@ -163,7 +163,7 @@ TEST_CASE("Locales: F52, the variant a region asks for (the port's fix, docs/01 
 TEST_CASE("Locales: Dutch and Danish (the port's two, designer 2026-11-18)")
 {
 	const std::vector<Pc::PcLanguage>& L = Pc::Languages();
-	REQUIRE(L.size() == 23);
+	REQUIRE(L.size() == 26);
 	CHECK(std::string(L[21].Code) == "nl");
 	CHECK(std::string(L[22].Code) == "da");
 	CHECK(Pc::LocaleNativeName("nl") == "Nederlands");
@@ -189,6 +189,46 @@ TEST_CASE("Locales: Dutch and Danish (the port's two, designer 2026-11-18)")
 	}
 	CHECK(Pc::LanguageByCode("xa") == nullptr);
 	CHECK(Pc::LocaleNativeName("xx") == "xx");
+}
+
+TEST_CASE("Locales: Norwegian, Romanian and Finnish (the designer's Steam languages, 2026-12-02)")
+{
+	const std::vector<Pc::PcLanguage>& L = Pc::Languages();
+	REQUIRE(L.size() == 26);
+	CHECK(std::string(L[23].Code) == "nb");
+	CHECK(std::string(L[24].Code) == "ro");
+	CHECK(std::string(L[25].Code) == "fi");
+	// Unreal's cultures: the translation files' folders.
+	CHECK(std::string(L[23].Culture) == "nb");
+	CHECK(std::string(L[24].Culture) == "ro");
+	CHECK(std::string(L[25].Culture) == "fi");
+	CHECK(Pc::LocaleNativeName("nb") == "Norsk");
+	CHECK(Pc::LocaleNativeName("ro") == "Rom\xC3\xA2n\xC4\x83");
+	CHECK(Pc::LocaleNativeName("fi") == "Suomi");
+	CHECK(Pc::LocalePickerLabel("fi") == "Suomi");
+	// Listed only once loaded, after Danish.
+	CHECK(Join(Pc::LocalesAvailable({ "fi", "nb", "da", "ro" })) == "en,da,nb,ro,fi");
+	const std::vector<std::string> Every = All();
+	CHECK(Pc::LocaleFromSystem("nb-NO", Every) == "nb");
+	CHECK(Pc::LocaleFromSystem("nb", Every) == "nb");
+	CHECK(Pc::LocaleFromSystem("no_NO", Every) == "nb"); // the macro language
+	CHECK(Pc::LocaleFromSystem("nn-NO", Every) == "nb"); // Nynorsk reads Bokmal
+	CHECK(Pc::LocaleFromSystem("nn-NO", Pc::LocalesAvailable({ "da" })) == "en");
+	CHECK(Pc::LocaleFromSystem("ro-RO", Every) == "ro");
+	CHECK(Pc::LocaleFromSystem("ro_MD", Every) == "ro");
+	CHECK(Pc::LocaleFromSystem("fi-FI", Every) == "fi");
+	CHECK(Pc::LocaleFromSystem("fi-FI", Pc::LocalesAvailable({ "sv" })) == "en");
+	CHECK(Pc::LocaleFromSteam("norwegian", Every) == "nb");
+	CHECK(Pc::LocaleFromSteam("romanian", Every) == "ro");
+	CHECK(Pc::LocaleFromSteam("finnish", Every) == "fi");
+	CHECK(Pc::LocaleFromSteam("finnish", Pc::LocalesAvailable({ "nb" })) == "en");
+	// Vietnamese and Traditional Chinese ship no translation: never offered, and their players get English.
+	const std::vector<std::string> Shipped = Pc::LocalesAvailable({ "zh_Hans", "ru", "es", "pt_BR", "de", "ja", "fr", "pl", "ko",
+		"tr", "th", "es_MX", "uk", "it", "cs", "hu", "pt", "sv", "nl", "da", "nb", "ro", "fi" });
+	CHECK(Shipped.size() == 24);
+	CHECK(Pc::LocaleFromSystem("vi-VN", Shipped) == "en");
+	CHECK(Pc::LocaleFromSteam("tchinese", Shipped) == "en");
+	CHECK(Pc::LocaleFromSystem("zh-TW", Shipped) == "en");
 }
 
 TEST_CASE("Locales: apply_language's choice (settings_manager.gd)")

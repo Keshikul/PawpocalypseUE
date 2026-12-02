@@ -38,7 +38,9 @@ MOUSE = {  # cs/pl: a rat exterminator too (deratizátor, deratyzator), 2026-11-
     "es-419": r"\bratón|\bratones|\bratas?\b", "fr": r"\bsouris\b|\brats?\b", "hu": r"\begér|\begere", "it": r"\btop[oi]\b|\bratt",
     "ja": r"ネズミ|鼠", "ko": r"쥐", "nl": r"\bmuis\b|\bmuizen|\bratten?\b", "pl": r"\bmysz|\bszczur|\bderatyz", "pt-BR": r"\bratos?\b",
     "pt-PT": r"\bratos?\b", "ru": r"мыш|крыс", "sv": r"\bmöss\b|\bråttor?\b", "th": r"หนู", "tr": r"\bfare", "uk": r"\bмиш|\bщур|\bпацюк",
-    "vi": r"chuột", "zh-Hans": r"鼠", "zh-Hant": r"鼠",
+    "zh-Hans": r"鼠",
+    # 2026-12-02 (HANDOFF-LOG (180)): Norwegian, Romanian, Finnish in; Vietnamese and Traditional Chinese out of the game.
+    "nb": r"\bmus\b|\bmusa\b|\bmusene\b|\brott", "ro": r"\b[sș]oare[cț]|\b[sș]obol", "fi": r"\bhiir|\brott",
 }
 # The English names a rat or mouse itself here (the job Ratcatcher, the Pied Piper, Rodent Apocalypse) or the input device.
 # Whole words, on the English without its placeholders: "rat" inside "spawn rate" / "crater" and the {mice} count exempted
@@ -46,10 +48,9 @@ MOUSE = {  # cs/pl: a rat exterminator too (deratizátor, deratyzator), 2026-11-
 MOUSE_EN = re.compile(r"\bmouse\b|\bmice\b|\brats?\b|\bratcatcher|\brodents?\b|\bpied piper\b", re.I)
 
 FIXED = [  # (culture, pattern, the fault): the port's fixes to Godot's translations stay fixed
-    ("zh-Hant", "重新整理", "F53: spawning called a browser's refresh"),
     ("cs", "Duhový Hovínko", "F54: a masculine adjective on a neuter noun"),
-    ("zh-Hant", "臨界品質", "F56: Critical Mass called critical quality (质量 converted as 品質)"),
 ]
+# F53 and F56 were Traditional Chinese's; that language left the game on 2026-12-02 (HANDOFF-LOG (180)).
 
 PCT_AFTER = re.compile(r"(?:\d|\})%")
 PCT_BEFORE = re.compile(r"%(?:\d|\{)")
@@ -147,9 +148,9 @@ def self_test():
     # lines the old English test skipped: "rate" holds "rat", and a {mice} placeholder
     plant("pl", "ST_Data", key_with("ST_Data", r"^Spawn Rate$"), "Tempo szczurów", "mice")
     plant("es", "ST_UI", key_with("ST_UI", r"\{mice\} enemies killed"), "Partida encontrada: {n} Renaceres, {mice} ratones.", "mice")
-    plant("zh-Hant", "ST_Data", key_with("ST_Data", r"^Spawn Rate$"), "重新整理速度", "fixed fault back")
     plant("cs", "ST_Data", "SKILL_unlock_poop_name", "Duhový Hovínko", "fixed fault back")
-    plant("zh-Hant", "ST_Tree", "TREE_critical_mass_label", "臨界品質", "fixed fault back")
+    plant("ro", "ST_Data", key_with("ST_Data", r"^Spawn Rate$"), "Ritmul șoarecilor", "mice")
+    plant("fi", "ST_UI", key_with("ST_UI", r"enemies"), "Hiiriä kaikkialla.", "mice")
     plant("sv", "ST_UI", "SETTINGS_master", "Huvudvolym  %{n}", "percent")
     # And what must pass: a thousands mark of the language's own, a counter added, a planned split.
     ok_rows = copy.deepcopy(trans)

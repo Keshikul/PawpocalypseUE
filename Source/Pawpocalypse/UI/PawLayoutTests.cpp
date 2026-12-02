@@ -249,10 +249,11 @@ bool FPawLayoutTitleTest::RunTest(const FString& Parameters)
 			TestEqual(Where + TEXT(": Boba's card over the corner"), Clashes(*this, Parts, { TEXT("BobaCard") },
 				{ TEXT("VersionText"), TEXT("ClusterButton"), TEXT("MenuPanel"), TEXT("NameText") }, Where), 0);
 		}
-		// Phase 7: the language list at its longest (all 23 languages): on the screen, above the cluster, clear of it.
+		// Phase 7: the language list at its longest (all 24 languages since 2026-12-02): on the screen, above the cluster,
+		// clear of it.
 		PawText::SetShowUnfinishedLanguagesForTest(true);
 		Menu->PressCluster(2);
-		TestEqual(TEXT("the list's 23 rows"), Menu->GetLanguageRows().Num(), 23);
+		TestEqual(TEXT("the list's 24 rows"), Menu->GetLanguageRows().Num(), 24);
 		for (const FSize& Size : Sizes)
 		{
 			const TArray<PawLayout::FPart> Parts = Measure(*this, Menu, Size, TEXT("title_language"));
@@ -863,7 +864,7 @@ bool FPawLayoutLanguagesTest::RunTest(const FString& Parameters)
 	TArray<FString> Cultures = PawText::LoadedCultures().Array();
 	Cultures.Sort();
 	Cultures.Insert(TEXT("en"), 0);
-	TestEqual(TEXT("English and the 22 translations"), Cultures.Num(), 23);
+	TestEqual(TEXT("English and the 23 translations (2026-12-02, HANDOFF-LOG (180): nb, ro, fi in; vi, zh-Hant out)"), Cultures.Num(), 24);
 	FMisses M;
 	for (const FString& Culture : Cultures)
 	{

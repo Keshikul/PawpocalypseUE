@@ -899,7 +899,7 @@ bool FPawTitleLanguageTest::RunTest(const FString& Parameters)
 	PawText::SetShowUnfinishedLanguagesForTest(true);
 	M->PressCluster(2);
 	const TArray<FString> Codes = M->GetLanguageCodes();
-	TestEqual(TEXT("English and the 22 translated"), Codes.Num(), 23);
+	TestEqual(TEXT("English and the 23 translated (2026-12-02, HANDOFF-LOG (180): nb, ro, fi in; vi, zh-Hant out)"), Codes.Num(), 24);
 	TestEqual(TEXT("in the picker's order"), FString::Join(Codes, TEXT(",")), FString::Join(PawText::Languages(true), TEXT(",")));
 	const TArray<TObjectPtr<UPawButton>>& Rows = M->GetLanguageRows();
 	TestEqual(TEXT("one row each"), Rows.Num(), Codes.Num());

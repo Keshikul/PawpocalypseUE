@@ -50,10 +50,14 @@ def app_id():
     return int(m.group(1)) if m else None
 
 
-def languages():
-    """[(culture, steam api name)] in the game's order: PawCore's table (Pc::Languages)."""
+def languages(translations=None):
+    """[(culture, steam api name)] in the game's order: PawCore's table (Pc::Languages), English and every language that
+    ships a translation (its folder under Translations: the game offers only those). 2026-12-02: Vietnamese and Traditional
+    Chinese stay in the table but ship no files (HANDOFF-LOG (180))."""
     text = LOCALES.read_text(encoding="utf-8")
-    return re.findall(r'\{ "[^"]+", "([^"]+)", "[^"]*", "([a-z]+)" \}', text)
+    base = Path(translations) if translations else TRANSLATIONS
+    return [(c, s) for c, s in re.findall(r'\{ "[^"]+", "([^"]+)", "[^"]*", "([a-z]+)" \}', text)
+            if c == "en" or (base / c).is_dir()]
 
 
 def read_csv(path):
@@ -270,6 +274,11 @@ def self_test():
           or [a[3][c].__setitem__("ACH_no_icon_here_name", "x") for c, _ in a[2]]
           or a[6].__setitem__(("no_icon_here", "description"), dict({s: "x" for _, s in a[2]}, english="x")))
     plant("the languages not read", lambda a: a[2].clear())
+    # Only the languages that ship: a culture with no translation folder is not asked for, one with a folder is.
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "de").mkdir()
+        got = [c for c, _ in languages(tmp)]
+        cases.append(("a language with no translation files left out (only en, de here)", got == ["en", "de"]))
     with tempfile.TemporaryDirectory() as tmp:
         cpp = Path(tmp) / "PawPlatformSubsystem.cpp"
         cpp.write_text(PLATFORM_CPP.read_text(encoding="utf-8").replace(PRESENCE_PREFIX, "#Realm_"), encoding="utf-8")

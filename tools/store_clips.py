@@ -224,6 +224,72 @@ TAKES_LIST = {
         + ["paw.Own unlock_aura", "paw.Ever 1000000000", "paw.Travel 8", "paw.Do paw.Cheat.Speed 5"] + wait(6)
         + ["paw.Do paw.Cheat.Speed 1", "paw.Steer glide 380", "paw.Camera 1.6"] + wait(0.5),
         during=[]),
+    # 2026-12-05 (the designer: "The pounce video has too much dead time"): Pounce's cooldown is 5 s
+    # (combat_constants.pounce_cooldown_sec), so a 10 s take holds two. A long take, the key pressed every 0.3 s so each
+    # Pounce fires the frame its cooldown ends; the social cut keeps the second round each one (PAW_FIELD kills).
+    "pounce_long": dict(
+        what="City Rooftops: Pounce every time its cooldown ends, for a cut of the Pounces alone",
+        ui=False, seconds=32,
+        pre=FIELD + LATE + ["paw.Own unlock_pounce", "paw.Own pounce 3", "paw.Travel 4", "paw.Do paw.Cheat.Speed 5"] + wait(6)
+        + ["paw.Do paw.Cheat.Speed 1", GLIDE, "paw.Camera 1.6"] + wait(0.5),
+        during=(wait(0.3) + ["paw.Pounce"]) * 105),
+    # 2026-12-05 (the designer: "a video where we show different reawakens one after another"): four Reawakens in a row,
+    # each from a different realm with a bigger run behind it (more Catnip granted first, so the payout grows), the
+    # ceremony, a moment of the spend step, then back to the field (leaving it opens "Choose your job": Enter takes the
+# focused one).
+    "reawaken_chain": dict(
+        what="four Reawakens one after another, each from another realm: the ceremony, the spend step, back to the field",
+        ui=True, seconds=26,
+        pre=["paw.AutoPick", "paw.Do paw.Cheat.UnlockStages", "paw.Travel 2", "paw.Do paw.Cheat.MaxUpgrades", GLIDE,
+             "paw.Tab 2"] + wait(3),
+        during=[s for realm, nip in ((5, "1e13"), (8, "1e15"), (12, "1e18"))
+                for s in wait(1.0) + ["paw.Do paw.Cheat.Catnip %s" % nip, "paw.Reawaken jobs"] + wait(4.0)
+                + ["paw.Leave"] + wait(0.8) + ["paw.Press Enter"] + wait(0.4) + ["paw.Travel %d" % realm, "paw.Do paw.Cheat.MaxUpgrades"] + wait(0.6)]
+        + wait(1.0) + ["paw.Do paw.Cheat.Catnip 1e21", "paw.Reawaken jobs"] + wait(4.0)),
+    # 2026-12-05 (the social posts lead with what only this game has): the cat through all seven stages, Tiny Kitten to The
+    # Last Unicorn, one boss's worth (paw.Cheat.AdvanceStage) every 1.6 s, the camera close on the cat.
+    "evolve_v": dict(
+        what="the cat through all seven evolution stages, one every 1.6 s (vertical cut: PAW_CAM)",
+        ui=False, seconds=11.5,
+        pre=FIELD + STARTER + ["paw.Do paw.Cheat.Speed 5"] + wait(4) + ["paw.Do paw.Cheat.Speed 1", "paw.Steer glide 300",
+                                                                      "paw.Camera 2.0"] + wait(0.5),
+        during=(wait(1.6) + ["paw.Do paw.Cheat.AdvanceStage"]) * 6),
+    # The unicorn's Rainbow Poop (cooldown 8 s, 3 s puddles: combat_constants). Without a Reawaken multiplier the puddle
+    # killed almost nothing in realm 8 (2026-12-05); with paw.Ever 1e9 (as rider) it clears where it lands.
+    "poop_v": dict(
+        what="the Mythic Realm on the unicorn with Rainbow Poop (vertical cut: PAW_CAM)",
+        ui=False, seconds=16,
+        pre=FIELD + ["paw.Do paw.Cheat.UnlockStages"] + [x for x in STARTER if x != "paw.Row 8"]
+        + ["paw.Own unlock_unicorn", "paw.Own unlock_poop", "paw.Own unicorn 3", "paw.Ever 1000000000", "paw.Travel 8",
+           "paw.Do paw.Cheat.Speed 5"]
+        + wait(6) + ["paw.Do paw.Cheat.Speed 1", "paw.Steer glide 380", "paw.Camera 1.6"] + wait(0.5),
+        during=[]),
+    # 2026-12-05 (the designer: "We should create a reawaken, buy upgrades and go back to the game"): one Reawaken whole,
+    # the ceremony, the spend step's buys, leaving it (Choose your job: Enter) and the new run on the field.
+    "reawaken_flow": dict(
+        what="a Reawaken start to end: the ceremony, skills bought, back to the field",
+        ui=True, seconds=22,
+        pre=["paw.AutoPick", "paw.Do paw.Cheat.UnlockStages", "paw.Travel 3", "paw.Do paw.Cheat.MaxUpgrades", GLIDE,
+             "paw.Tab 2"] + wait(3),
+        during=wait(1.0) + ["paw.Reawaken jobs"] + wait(4.4) + ["paw.Zoom 0.4"] + wait(0.4)
+        + [s for b in ("claws", "instinct", "unlock_aura", "aura_damage", "fortune", "unlock_pounce")
+           for s in ["paw.Buy %s" % b] + wait(0.35)]
+        + wait(0.5) + ["paw.Leave"] + wait(0.8) + ["paw.Press Enter"] + wait(4)),
+    # 2026-12-05 (the designer: the cards video "stops at 3 seconds"): four level ups in a row instead of one hand held still.
+    "cards_chain": dict(
+        what="four level ups in a row: a hand of three, the keys moving, one taken",
+        ui=True, seconds=20,
+        pre=STARTER + [GLIDE, "paw.Do paw.Cheat.Speed 5"] + wait(10) + ["paw.Do paw.Cheat.Speed 1"] + CLEAR,
+        during=(["paw.Hand"] + wait(0.9) + ["paw.Press Right", "paw.Press Right", "paw.Press Left"] + wait(0.2)
+                + ["paw.Press Enter", "paw.Tab 3"] + wait(0.8)) * 4),
+    # The Litter King died 2.6 s into boss2 (8e15 ever); his kill wins the game and freezes the field, so a weaker cat
+    # (1e15) for a longer fight, the cut ending on the kill (PAW_BOSS down).
+    "boss2_long": dict(
+        what="the Litterbox Dimension: the Litter King, a longer fight (vertical cut: PAW_CAM)",
+        ui=False, seconds=16,
+        pre=FIELD + ["paw.Travel 12"] + wait(1) + ["paw.Do paw.Cheat.MaxUpgrades", "paw.Ever 1e15"] + CLEAR
+        + ["paw.Steer boss 900", "paw.Camera 1.25", "paw.Boss"] + wait(0.1),
+        during=[]),
     # The trailer's takes with the widgets: what makes it read as an idle game at a glance.
     "upgrades_ui": dict(
         what="the dock's Upgrades page: levels bought while the cat hunts",
@@ -282,6 +348,11 @@ TAKES_LIST = {
         pre=TREE_OPEN + zoom_in(0.3, 0.5) + wait(0.6),
         during=wait(0.2) + [s for b in ("unlock_snare", "instinct", "unlock_aura") for s in hold(b, 3 * BEAT - 1.0)]),
 }
+
+# 2026-12-05: the social cuts' vertical versions. The same takes recorded again so their logs carry PAW_CAM (where the cat is
+# on screen, each frame): the 9:16 cut's square follows the cat. The store's own takes stay as they were.
+for _n in ("hunt", "kittens", "rider", "aura", "boss", "boss2"):
+    TAKES_LIST[_n + "_v"] = dict(TAKES_LIST[_n], what=TAKES_LIST[_n]["what"] + " (vertical cut: PAW_CAM)")
 
 # GIFs (2026-12-01; the designer: "All their gifs are much thinner... the height should be lower"; "our gifs are low
 # resolution compared to them"). Cut GIF_W wide (1170: the reference pages' width, shown at 780 in the About column: 1.5x

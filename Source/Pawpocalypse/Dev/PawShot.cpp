@@ -178,6 +178,10 @@ namespace
 		bool bUi = false;
 	};
 	FClip GClip;
+	// The take frame recorded this tick (-1: none). CameraFrame logs where the cat is on screen in it (PAW_CAM, 2026-12-05):
+	// a vertical cut of a landscape take follows the cat with it (the camera eases after the cat and stops at the field's
+	// edges, so the cat is not always in the middle of the frame).
+	int32 GCamLogFrame = -1;
 	enum class ESteerMode
 	{
 		Off,
@@ -224,6 +228,7 @@ namespace
 		{
 			return;
 		}
+		GCamLogFrame = GClip.Index;
 		const FString Path = GClip.Dir / FString::Printf(TEXT("f_%05d.bmp"), GClip.Index++);
 		FScreenshotRequest::RequestScreenshot(Path, GClip.bUi, false);
 		if (--GClip.Left == 0)
@@ -325,6 +330,12 @@ namespace
 		// Field (x right, y down) -> world (screen up = +X, screen right = +Y), the field's centre at the view's origin
 		// (UPawSpriteRenderer::FieldToWorld).
 		Rig->SetActorLocation(View->GetActorLocation() + FVector(H * 0.5 - GCamPos.Y, GCamPos.X - W * 0.5, 0.0));
+		if (GCamLogFrame >= 0)
+		{
+			UE_LOG(LogPaw, Display, TEXT("PAW_CAM %d %.4f %.4f"), GCamLogFrame, 0.5 + (F.CatX - GCamPos.X) * Zoom / W,
+				0.5 + (F.CatY - GCamPos.Y) * Zoom / H);
+			GCamLogFrame = -1;
+		}
 		if (PC->GetViewTarget() != Rig)
 		{
 			PC->SetViewTarget(Rig);

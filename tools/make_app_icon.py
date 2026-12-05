@@ -1,9 +1,9 @@
 """The game's Windows icon (the exe, its taskbar button and window): SourceArt/icon/Pawpocalypse.ico, every size Windows asks
-for, from the key art's square icon (D26: the first try's key art; tools/store_art.py writes it as upload/shortcut_icon.png,
-the same picture as Steam's client icon). Source/Pawpocalypse.Target.cs points UBT at the .ico (WindowsPlatform.
+for, from the game-art set's square icon (tools/store_art_game.py writes it as upload/shortcut_icon.png, the same picture
+as Steam's client icon). Until 2026-12-05 it came from the Gemini key art (AI); swapped so nothing AI-made ships. Source/Pawpocalypse.Target.cs points UBT at the .ico (WindowsPlatform.
 ApplicationIcon): without it a build wears the engine's Default.ico (playtest 2026-11-26, note 2).
 
-Usage:  py tools/make_app_icon.py [--src PNG]   # writes SourceArt/icon/Pawpocalypse.ico (default source: build/steam/store_art/upload/shortcut_icon.png)
+Usage:  py tools/make_app_icon.py [--src PNG]   # writes SourceArt/icon/Pawpocalypse.ico (default source: build/steam/store_art_game/upload/shortcut_icon.png)
         py tools/make_app_icon.py --check       # the .ico is there and holds every size, the largest 256 px
         py tools/make_app_icon.py --self-test   # the check fails on an icon missing a size and on a missing file
 
@@ -21,7 +21,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 ICON = ROOT / "SourceArt" / "icon" / "Pawpocalypse.ico"
-SOURCE = ROOT / "build" / "steam" / "store_art" / "upload" / "shortcut_icon.png"
+SOURCE = ROOT / "build" / "steam" / "store_art_game" / "upload" / "shortcut_icon.png"
 SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256]
 
 

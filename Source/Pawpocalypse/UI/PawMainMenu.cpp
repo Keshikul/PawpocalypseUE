@@ -55,7 +55,7 @@
 // game's Discord (an invite set never to expire). Links, not words: never translated. Opened in the Steam overlay under
 // Steam (UPawPlatformSubsystem::OpenWebPage), else the browser.
 const TCHAR* UPawMainMenu::BugReportUrl = TEXT("https://steamcommunity.com/app/5720010/discussions/");
-const TCHAR* UPawMainMenu::DiscordUrl = TEXT("https://discord.gg/ETASJXDZgY");
+const TCHAR* UPawMainMenu::DiscordUrl = TEXT("https://discord.gg/dhHmMHqKj6");
 
 namespace
 {

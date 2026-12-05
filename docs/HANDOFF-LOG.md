@@ -8,6 +8,131 @@ in whichever file holds it.
 
 ---
 
+## 2026-12-05 (188) - Weekend marketing push: plan, two vertical clips, TikTok repost
+
+**Where it is.** No game code changed. `../reports/Weekend push 2026-12-05.md` is the plan for Sat 5 / Sun 6 Dec. Reddit:
+r/IndieDev and r/IndieGaming Saturday, r/Games Indie Sunday (only if it still runs) and r/indiegames Sunday, all from the
+designer's own account. Also two TikTok/Shorts clips, UTM links and ready-to-paste text. r/incremental_games waits for
+something playable (its Rule 4).
+
+**What happened.**
+- Each of the weekend's 10 posts shows a different mechanic and has its own video, all in
+  `build/social/weekend/` (contact sheet `weekend_videos_sheet.png`). There are four vertical clips (kitten army, pounce,
+  unicorn, cards) and five landscape ones (Discord: upgrades, reawaken; Reddit: hunt, realms, boss). The landscape ones
+  have one Sticker Box caption plate and no logo. The schedule and text are in the plan.
+- The first two clips, made from the raw takes `build/steam/clips/takes/{kittens,rider}.mkv`
+  with the CC0 trailer music: `build/social/weekend/kitten_army_vertical.mp4` and `unicorn_vertical.mp4`. Not posted;
+  waiting for the designer's yes.
+- TikTok: the "page live" video was posted again without "Disclose post content" (so no "Promotional content" label). The
+  old labelled post was deleted (it had 0 views).
+- Corrections from 2026-12-04: Brine Time is single-player (co-op is only planned), so the Discord posts no longer mention co-op,
+  and #brine-lfg and the co-op voice channel are hidden. The rejected TikTok item was a paid Promote order, which I didn't create.
+- The Steam "page is live" announcement draft is at the end of the plan. Nothing is posted yet. Posting it needs a Steam
+  Community sign-in by the designer.
+
+- **v2 after the designer's notes (Sat 5 Dec):**
+  - Posts lead with what only this game has and are written in first person.
+  - Landscape videos are pure gameplay. Vertical videos use a new layout: the logo and a title, then a 1080x1080 gameplay
+    square that follows the cat. No rainbow, no text card.
+  - New takes in `tools/store_clips.py`: `pounce_long`, `reawaken_chain` (three ceremonies; "Choose your job" is answered
+    with Enter), `evolve_v` (all seven stages, paw.Cheat.AdvanceStage), `poop_v` (Rainbow Poop with paw.Ever 1e9), and
+    `*_v` copies of the field takes. The store's own takes are unchanged.
+  - `Dev/PawShot.cpp` logs `PAW_CAM <frame> <u> <v>` (where the cat is on screen in each recorded frame) when paw.Camera is
+    set. Dev tool only; the editor target is built.
+  - Videos are in `build/social/weekend2/`. Nothing is committed.
+  - Rainbow Poop's puddle reads as a grey disc with a colour-cycling rim. Ask the designer whether it should look more like
+    a rainbow.
+- **Second round of notes:**
+  - New takes: `reawaken_flow` (one Reawaken end to end: ceremony, `paw.Buy` in the tree, Leave, job, back on the
+    field), `cards_chain` (several hands in a row) and `boss2_long` (the Litter King with Ever 1e15, so the fight lasts
+    7 s). His defeat ends the game and freezes the field, so cuts must stop at `PAW_BOSS down`.
+  - Vertical titles are plain facts. Discord gets no promotional clips. The Steam announcement "The Pawpocalypse Steam
+    page is live" was published on Sat 5 Dec.
+- **Scheduled and posted (Sat 5 Dec), all checked in each platform's list:**
+  - TikTok, YouTube Shorts and Instagram Reels (Meta Business Suite; the account is now a business account), the same four
+    vertical videos at the same times, GMT+3: Sat 16:30 Evolution, Sat 22:00 Kitten army, Sun 16:30 Rainbow Poop, Sun 22:00
+    Cards. No disclosure, no AI label, no boost. The platforms post them; the PC can be off.
+  - Discord #paw-news: "The Pawpocalypse Steam page is live!" (news, not a clip; text in `../reports/Discord first posts.md` 4b).
+  - The Steam announcement (published 12:58) and the Instagram bio link (`utm_source=instagram`, set by the designer).
+  - The designer: the Steam page has no AI disclosure. The exe icon was the last AI-made art in the game: swapped (the
+    designer's word) for the game-art set's square icon, the same as Steam's client icon. `tools/make_app_icon.py` now
+    reads `build/steam/store_art_game/upload/shortcut_icon.png`; `SourceArt/icon/Pawpocalypse.ico` rewritten, `--check` and
+    `--self-test` PASS, the 256 px frame matches the PNG pixel for pixel. Shows in the next build.
+- **Shelved:** the Reawaken post (`reddit_indiedev_reawaken.mp4`): the ceremony needs work first.
+- **Saved:** the plan and the Discord posts are in `../reports/` and copied to Drive (`Promotional/`); the weekend's videos
+  (gitignored `build/social/weekend2/`) are copied to Drive `Promotional/Social/weekend-2026-12-05/`. The clip-tool and
+  Discord-link code and the new exe icon are committed and pushed (the designer's word).
+
+**Open.**
+- Reddit is the designer's: r/IndieGaming Sat 21:00, r/Games Indie Sunday Sun 16:00, r/indiegames Sun 20:00 (text with links
+  in the plan).
+- Thu 10 Dec: the weekend's UTM wishlists are final (Steamworks > Marketing & Visibility > UTM Analytics); write up what worked.
+- Music for the next videos: the CC0 shortlist waits for the designer's pick (downloads need a yes).
+- Game: the Reawaken ceremony (payout count-up, the cat changing, length), Rainbow Poop's puddle look, Pounce's weak hit
+  ring. A build with the new Discord link and the new exe icon.
+- Next Fest June 2027 or launch without it: the plan asks for the choice by 2027-01-22.
+
+**Next step.** Sunday night: note wishlists, followers and each post's numbers. Then the Thursday UTM review.
+
+---
+
+## 2026-12-04 (187) - The title's Discord button points at the new studio server
+
+**Where it is.** The studio's Discord server (PugtatoGames) is built and set up: channels, forum guidelines and tags,
+the five first posts (approved by the designer), onboarding (game picker, ping roles, welcome sign, two to-dos), AutoMod
+(spam, flagged words, other servers' invites; alerts to #mod-log), verification Medium, @everyone can't create invites.
+Its plan and invites are in `../reports/Discord server plan.md` (section 7); the posts are in `../reports/Discord first posts.md`.
+
+**What changed.** `UPawMainMenu::DiscordUrl` (`Source/Pawpocalypse/UI/PawMainMenu.cpp:58`) is now `https://discord.gg/dhHmMHqKj6`
+(the in-game invite: never expires, lands in #announcements, gives the Pawpocalypse role). The old link was `ETASJXDZgY`.
+`check_all` passed (exit 0). Not committed.
+
+**Open.**
+- Steam store pages: Pawpocalypse's page is published with the Discord link (`pfpTNxVW3X`). Brine Time's (`BVgvwvnGFK`)
+  is saved in its draft and goes out with its first publish after Valve's review.
+- Brine Time's main menu: no Discord button yet. The designer chose "not yet" (2026-12-04).
+- Server art (icon, banners): to be designed with the art skills and shown to the designer before upload.
+- Optional: the server owner can turn on "Require 2FA for moderator actions" after enabling 2FA on the account.
+
+**Next step.** Ship a build with the new Discord link; design the server icon for approval.
+
+---
+
+## 2026-12-04 (186) - Marketing: research, the plan, the first posts (no code changed)
+
+### Where things are
+The Steam page is live (App 5720010). Marketing research and a plan are in `C:\Games\PawpocalypseUE\reports\`
+(outside this repo): `Indie game marketing research.md`, `Indie game marketing deep dive.md`,
+`Pawpocalypse marketing plan.md`. General findings also went to the knowledge base (`C:\Games\Knowledge\Marketing\`).
+The designer's limits: $0 paid budget, 5-10 h a week; June 2027 Next Fest vs an earlier launch is still open (the plan
+covers both and asks for the choice by 2027-01-22).
+
+### What happened
+- Posted with the designer's approval of the words: the 35 s trailer on YouTube (https://youtu.be/FIFMATMQC18, Steam link
+  with UTM), a vertical Short (https://youtube.com/shorts/OvrsXurf-UE), and the same vertical video on TikTok ("Your
+  brand" disclosure on; in TikTok's review at posting).
+- The vertical video: `build/social/` (overlay.png from a scratch script + ffmpeg from imageio_ffmpeg; `*_upload.mp4`
+  are the under-10 MB copies the browser tool can upload).
+- Same day, the designer's rule: art assets are designed with the art skills and shown first, never set live unasked.
+  A Sticker Box redesign (`build/social/v2/`: base.png from library_hero.psd's layers without the rider, the rider as a
+  die-cut sticker over the trailer card, cream card-stock plates, the yellow Wishlist button; words inside TikTok/Shorts
+  safe zones) was approved and posted: a second Short (https://youtube.com/shorts/Bktle1Wcy-E, UTM campaign
+  page_live_v2); the first Short stays up (202 views in its first hour, the designer's call). On TikTok the old post was
+  deleted (0 views) and v2 posted ("Your brand" on; posts with commercial content can be edited only in the TikTok app).
+
+### Open
+- YouTube needs the designer's one-time phone verification before the Short can link to the trailer (Related video)
+  and before custom thumbnails.
+- TikTok account type: stay Personal for now (research in the session; Business hides trending sounds, and its early
+  bio link needs business verification).
+- Instagram: the PC login fails; post Reels from the phone app or Meta Business Suite.
+- December festival forms: Spring into Love (Dec 12), GAMES.GG Indie Growth Program (Dec 31).
+
+### Next step
+The designer reads the plan's "this week" list and the decisions due Dec 11 (demo scope, store text v5).
+
+---
+
 ## 2026-12-02 (185) - (181)-(184) committed and pushed; 0.1.9 packaged (Development) and on Drive
 
 **Where the project is.** Everything of (180)-(184) is committed on `phase8-pace-media-bosses` and pushed, with this

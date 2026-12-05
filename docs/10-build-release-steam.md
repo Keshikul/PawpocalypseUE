@@ -174,7 +174,7 @@ Override: the team's accounts own and play it before release), 1968923 Beta Test
   files can be made and agree with the game.
 - **Report a bug** opens `https://steamcommunity.com/app/5720010/discussions/` (playtest 2026-11-26, note 5), in the Steam
   overlay while Steam runs (`UPawPlatformSubsystem::OpenWebPage`), else the browser.
-- **The exe's icon**: `SourceArt/icon/Pawpocalypse.ico` (`tools/make_app_icon.py`, from the key art's square icon, D26),
+- **The exe's icon**: `SourceArt/icon/Pawpocalypse.ico` (`tools/make_app_icon.py`, from the game-art set's square icon since 2026-12-05, the same picture as Steam's client icon; before that the Gemini key art's, D26),
   set in `Source/Pawpocalypse.Target.cs` (`WindowsPlatform.ApplicationIcon`; not `Build/Windows/Application.ico`, which is
   the gitignored `build/` on Windows). Steam's own client and library icons are uploaded in Steamworks.
 - **Not done**: the pad type and the overlay pause are untested on real hardware (no pad and no Steam run in a gate).

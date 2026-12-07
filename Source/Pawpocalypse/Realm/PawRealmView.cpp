@@ -335,6 +335,7 @@ bool APawRealmView::MakeVfxContext(FPawVfx::FContext& C, double Dt) const
 	const UPawSettingsSubsystem* S = GI ? GI->GetSubsystem<UPawSettingsSubsystem>() : nullptr;
 	C.Budget = S ? S->EffectBudget() : 1.0;
 	C.Dt = Dt;
+	C.bCatFlip = bCatFlip;
 	return true;
 }
 

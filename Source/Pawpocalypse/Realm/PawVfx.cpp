@@ -67,9 +67,8 @@ namespace
 	constexpr double RainbowArcSpan = 0.55;
 	constexpr int32 RainbowArcCount = 12;
 	constexpr double AuraPollSec = 0.15;
-	// poop_zone_visual.gd
-	constexpr int32 PoopSegments = 48, PoopBands = 5;
-	constexpr double PoopHueCycle = 0.5, PoopRingWidth = 4.0;
+	// Rainbow Poop's ring (2026-12-05): its look is PawFxLook's (tools/art/fx_look.py).
+	constexpr int32 PoopSegments = 120;
 	// damage_zone_field.gd
 	constexpr int32 ZoneBands = 3, ZoneSegments = 28;
 	constexpr double ZoneRingWidth = 3.0;
@@ -490,6 +489,10 @@ void FPawVfx::OnFrameEvents(const FContext& C)
 			PoopDuration = FMath::Max(E.ToX, 0.01);
 			PoopLeft = PoopDuration;
 			PoopTime = 0.0;
+			// The swirl drops from under the unicorn's tail: the drawing faces left, so its back is +X unless it is turned.
+			PoopBack = C.bCatFlip ? -1.0 : 1.0;
+			PoopFrom = At + FVector2D(PoopBack * PawFxLook::PoopFromX, PawFxLook::PoopFromY) * PawLook::CatPx;
+			PoopLand = At + FVector2D(PoopBack * PawFxLook::PoopLandX, PawFxLook::PoopLandY) * PawLook::CatPx;
 			break;
 		case K::AddSpawned:
 			Burst(C, At, FColorG(0.75f, 0.45f, 1.0f, 0.9f), 70.0, 0.35, 3.0);
@@ -879,6 +882,122 @@ void FPawVfx::DrawEffect(const FFx& E, const FContext& C, FPawFxCanvas& Out) con
 	}
 }
 
+void FPawVfx::DrawPoopRing(FPawFxCanvas& Out) const
+{
+	using namespace PawFxLook;
+	// Rainbow Poop (designer, 2026-12-05: "a rainbow poop should appear at the end on the horse and the effect ring should
+	// have a rainbow"). The ring at the zone's true reach (where the cat stood: the damage's centre), on the ground, growing
+	// out on the drop and fading at the end; the swirl (DrawPoopSwirl) falls from under the tail to behind it.
+	const double Fade = FMath::Clamp(PoopLeft / RingFadeSec, 0.0, 1.0);
+	const double Grow = 1.0 - FMath::Pow(1.0 - FMath::Clamp(PoopTime / RingGrowSec, 0.0, 1.0), 3.0);
+	const double R = PoopRadius * Grow;
+	const double Bands = 6.0 * RingBandPx;
+	const double Inner = R - RingInkPx * 2.0 - Bands;
+	// Inside: the six colours as faint rings side by side (never stacked, so they stay colours), flowing outward.
+	if (Inner > 1.0)
+	{
+		const double Width = Inner / 6.0;
+		const double Flow = PoopTime * RingFlow;
+		const int32 Cycle = FMath::FloorToInt32(Flow);
+		const double Phase = Flow - Cycle;
+		for (int32 K = 0; K <= 6; ++K)
+		{
+			const double Lo = FMath::Max(0.0, (K - 1 + Phase) * Width);
+			const double Hi = FMath::Min(Inner, (K + Phase) * Width);
+			if (Hi <= Lo)
+			{
+				continue;
+			}
+			// Red outermost, as the bands: a ring keeps its colour as it moves out (the index follows K - Cycle).
+			const int32 Index = 5 - (((K - Cycle) % 6) + 6) % 6;
+			const FColorG Col = WithAlpha(Rainbow[Index], RingFillAlpha * Fade);
+			if (Lo < 0.5)
+			{
+				Out.Circle(PoopAt, Hi, Col);
+			}
+			else
+			{
+				Out.Arc(PoopAt, (Lo + Hi) * 0.5, 0.0, Tau, PoopSegments, Col, Hi - Lo);
+			}
+		}
+	}
+	// The rim: six solid bands, red outside to violet inside, between two ink lines.
+	if (R > Bands + RingInkPx * 2.0)
+	{
+		Out.Arc(PoopAt, R - RingInkPx * 0.5, 0.0, Tau, PoopSegments, WithAlpha(RingInk, RingAlpha * Fade), RingInkPx);
+		for (int32 I = 0; I < 6; ++I)
+		{
+			Out.Arc(PoopAt, R - RingInkPx - (I + 0.5) * RingBandPx, 0.0, Tau, PoopSegments, WithAlpha(Rainbow[I], RingAlpha * Fade),
+				RingBandPx + 0.6); // a hair wider: no gap between bands
+		}
+		Out.Arc(PoopAt, Inner + RingInkPx * 0.5, 0.0, Tau, PoopSegments, WithAlpha(RingInk, RingAlpha * Fade), RingInkPx);
+	}
+
+}
+
+void FPawVfx::DrawPoopSwirl(FPawFxCanvas& Out) const
+{
+	using namespace PawFxLook;
+	// The swirl: falls under gravity, growing; lands with a squash that springs back; shrinks away as the ring fades. Drawn
+	// over the creatures: the cat turns only by the stick (with the mouse it keeps facing left), so it often walks back over
+	// what it dropped, and a swirl on the ground hid under the unicorn (the take of 2026-12-05).
+	const double Fade = FMath::Clamp(PoopLeft / RingFadeSec, 0.0, 1.0);
+	FVector2D At = PoopLand;
+	double ScaleX = 1.0, ScaleY = 1.0;
+	if (PoopTime < PoopFallSec)
+	{
+		const double U = PoopTime / PoopFallSec;
+		At = FVector2D(FMath::Lerp(PoopFrom.X, PoopLand.X, U), FMath::Lerp(PoopFrom.Y, PoopLand.Y, U * U));
+		ScaleX = ScaleY = FMath::Lerp(PoopFallScale, 1.0, U);
+	}
+	else if (PoopTime < PoopFallSec + PoopSettleSec)
+	{
+		const double S = (PoopTime - PoopFallSec) / PoopSettleSec;
+		const double Squash = PoopSquash * (1.0 - S) * (1.0 - S) * FMath::Cos(S * Tau);
+		ScaleX = 1.0 + Squash;
+		ScaleY = 1.0 - Squash;
+	}
+	const double Away = Fade * Fade * (3.0 - 2.0 * Fade);
+	ScaleX *= Away * PoopBack;
+	ScaleY *= Away;
+	if (Away <= 0.0)
+	{
+		return;
+	}
+	TArray<FVector2D, TInlineAllocator<64>> Points;
+	for (const FPoopPart& Part : PoopParts)
+	{
+		Points.Reset();
+		for (int32 I = 0; I < Part.Count; ++I)
+		{
+			Points.Add(At + FVector2D(PoopPoints[Part.First + I][0] * ScaleX, PoopPoints[Part.First + I][1] * ScaleY));
+		}
+		Out.Polygon(Points, FColorG(Part.R / 255.0f, Part.G / 255.0f, Part.B / 255.0f, 1.0f));
+	}
+	// Sparkles round it once it has landed, each twinkling in turn.
+	if (PoopTime >= PoopFallSec)
+	{
+		static constexpr double Spots[3][2] = { { -0.55, -0.80 }, { 0.62, -0.95 }, { 0.70, -0.25 } }; // shares of PoopPx
+		for (int32 G = 0; G < FMath::Min(PoopGlints, 3); ++G)
+		{
+			const double Tw = FMath::Sin((PoopTime / PoopGlintSec + static_cast<double>(G) / PoopGlints) * Tau);
+			if (Tw <= 0.0)
+			{
+				continue;
+			}
+			const FVector2D C = PoopLand + FVector2D(Spots[G][0] * PoopBack, Spots[G][1]) * PoopPx * Away;
+			const double Size = PoopGlintPx * Tw * Away;
+			FVector2D Star[8];
+			for (int32 P = 0; P < 8; ++P)
+			{
+				const double A = P * Tau / 8.0 - Tau / 4.0;
+				Star[P] = C + FVector2D(FMath::Cos(A), FMath::Sin(A)) * (P % 2 == 0 ? Size : Size * 0.28);
+			}
+			Out.Fan(C, Star, PoopGlint);
+		}
+	}
+}
+
 void FPawVfx::DrawAura(const FContext& C, FPawFxCanvas& Out) const
 {
 	// 2026-12-01 ("make the aura effect much more visible"): a stronger fill that breathes, its edge feathered to clear (note
@@ -994,15 +1113,7 @@ void FPawVfx::Draw(const FContext& C, FPawFxCanvas& Ground, FPawFxCanvas& Under,
 	}
 	if (PoopLeft > 0.0 && PoopRadius > 0.0)
 	{
-		const double Life = FMath::Clamp(PoopLeft / PoopDuration, 0.0, 1.0);
-		for (int32 I = 0; I < PoopBands; ++I)
-		{
-			const double T = static_cast<double>(I) / PoopBands;
-			const double Hue = Fposmod(T + PoopTime * PoopHueCycle, 1.0);
-			Under.Circle(PoopAt, PoopRadius * (1.0 - T * 0.18), WithAlpha(FPawFxCanvas::FromHsv(Hue, 0.65, 1.0), 0.10 * Life));
-		}
-		Under.Arc(PoopAt, PoopRadius, 0.0, Tau, PoopSegments,
-			WithAlpha(FPawFxCanvas::FromHsv(Fposmod(PoopTime * PoopHueCycle, 1.0), 0.7, 1.0), 0.75 * Life), PoopRingWidth);
+		DrawPoopRing(Under);
 	}
 	for (const Pc::PcDamageZone& Z : F.Zones)
 	{
@@ -1045,6 +1156,12 @@ void FPawVfx::Draw(const FContext& C, FPawFxCanvas& Ground, FPawFxCanvas& Under,
 	{
 		Over.SetZ(UPawSpriteRenderer::BodyZ(Order(ZCat, 0.0) - 0.5));
 		DrawAura(C, Over);
+	}
+	// Rainbow Poop's swirl: over the cat's body (under its weapon and hat), over the creatures.
+	if (PoopLeft > 0.0 && PoopRadius > 0.0)
+	{
+		Over.SetZ(UPawSpriteRenderer::BodyZ(Order(ZCat, 900.0)));
+		DrawPoopSwirl(Over);
 	}
 	// The golden sparkles (z 2, children of the mice: after the cat in the tree), then the slams (z 2, spawned later still).
 	Over.SetZ(UPawSpriteRenderer::BodyZ(Order(ZCat, 1000.0)));

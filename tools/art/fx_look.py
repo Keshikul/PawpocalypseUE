@@ -86,3 +86,44 @@ STRIKE_SWOOSH_INNER = 0.60   # its inner edge, a share of the arc's radius
 STRIKE_CLAW_LENGTH = 32.0    # px (Godot's 26)
 STRIKE_CLAW_WIDTH = 6.0      # px (Godot's 4.5)
 STRIKE_CLAW_GAP = 11.0       # px (Godot's 9)
+
+# Rainbow Poop (designer, 2026-12-05: "a rainbow poop should appear at the end on the horse and the effect ring should have a
+# rainbow"). The first try's puddle was five translucent discs of different hues stacked on one another, which mixed to a
+# grey disc, under one colour-cycling rim. Now:
+#   the poop  the skill picture's soft-serve swirl (make_sweet_art K["rainbow_poop"]) in the unicorn's own rainbow (its mane
+#             and tail, sticker_colours rainbow0..5), one tier a colour, a violet curl on top, ink outline and white die-cut
+#             rim like every field sticker. It drops from under the unicorn's tail to the ground behind its hind legs, lands
+#             with a squash, sits there while the puddle lasts and shrinks away with it.
+#   the ring  six solid bands, red outside to violet inside, between two ink lines, at the zone's true radius (the damage
+#             reach: centred where the cat stood, as the rules have it); inside, the same six colours as faint rings that
+#             flow outward from the centre (rings side by side, never stacked: no grey). It grows out on the drop and fades
+#             at the end.
+RAINBOW = [PAL.STICKER_CREATURES["rainbow%d" % i] for i in range(6)]    # red, orange, yellow, green, blue, violet
+POOP_RIM = "#FFFDF6"         # pack_atlas.RIM_COLOUR: the die-cut rim every field sticker has
+POOP_PX = 60.0               # the drawing's 128-unit box in field px (the cat is 175): the swirl about 52 px wide
+POOP_INK_PX = 3.2            # its outline round the whole (the rider's is 3.7)
+POOP_SEAM_PX = 1.6           # the thinner line where one tier lies on the one below
+POOP_RIM_PX = 3.6            # its rim (the rider's is 4.4)
+# The swirl in the 128-unit box (y down): five tiers bottom to top, then the curl. The ground is the base tier's bottom.
+POOP_TIERS = [(64, 103, 48, 15), (65, 87, 40, 14), (63, 72, 33, 13), (65, 58, 26, 12), (64, 46, 19, 10.5)]
+POOP_CURL = [(55, 46), (58, 37), (63, 29), (69, 23), (74, 20), (75, 27), (74, 36), (74, 45)]   # a cone curling right
+POOP_GROUND_Y = 118          # the base tier's bottom: the drawing's foot
+# Where it comes from and lands, in shares of the cat's 175 px from the cat's centre, toward its back (the art faces left:
+# the tail is on the right unless the cat is turned). Measured on player_cat_stage_4..7: the tail's root at (0.24, 0.12),
+# the tail reaches x 0.48 in the game, the feet 0.47 (PawFieldLook FeetShare).
+POOP_FROM = (0.30, 0.16)     # under the tail's root
+POOP_LAND = (0.62, 0.50)     # its foot on the ground clear of the tail (0.46 landed under it: hidden in the take)
+POOP_FALL_SEC = 0.24         # the drop (falling under gravity, growing from POOP_FALL_SCALE)
+POOP_FALL_SCALE = 0.55
+POOP_SQUASH = 0.30           # on landing: this much wider and flatter, springing back over POOP_SETTLE_SEC
+POOP_SETTLE_SEC = 0.30
+POOP_GLINTS = 3              # white four-point sparkles twinkling round it
+POOP_GLINT_PX = 8.0
+POOP_GLINT_SEC = 1.2
+RING_BAND_PX = 5.0           # each of the six bands
+RING_ALPHA = 0.95
+RING_INK_PX = 2.5            # an ink line each side of the bands
+RING_FILL_ALPHA = 0.14       # the inner rings
+RING_FLOW = 0.5              # inner rings a second the colours move outward
+RING_GROW_SEC = 0.35         # from nothing to the full radius on the drop (ease out)
+RING_FADE_SEC = 0.45         # the last seconds: the ring fades and the poop shrinks away

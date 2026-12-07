@@ -37,6 +37,7 @@ public:
 		FVector2D Cat = FVector2D::ZeroVector; // the cat, interpolated
 		double Budget = 1.0;                   // SettingsManager.effect_budget()
 		double Dt = 0.0;                       // this frame's seconds of unpaused play
+		bool bCatFlip = false;                 // the cat is turned to face right (its drawing faces left)
 	};
 
 	enum class EKind : uint8
@@ -120,6 +121,8 @@ private:
 	FFx& Add(EKind Kind);
 	void DrawEffect(const FFx& E, const FContext& C, FPawFxCanvas& Out) const;
 	void DrawAura(const FContext& C, FPawFxCanvas& Out) const;
+	void DrawPoopRing(FPawFxCanvas& Out) const;
+	void DrawPoopSwirl(FPawFxCanvas& Out) const;
 	void SeedEmbers(double Budget);
 
 	TArray<FFx> Effects;
@@ -132,6 +135,8 @@ private:
 	bool bAuraRainbow = false, bAuraOwned = false;
 	FVector2D PoopAt = FVector2D::ZeroVector;
 	double PoopRadius = 0.0, PoopDuration = 1.0, PoopLeft = 0.0, PoopTime = 0.0;
+	FVector2D PoopFrom = FVector2D::ZeroVector, PoopLand = FVector2D::ZeroVector; // the swirl's drop (2026-12-05)
+	double PoopBack = 1.0; // +1: the cat's back was to the right when it dropped
 	double TelegraphTime = 0.0;
 	double EdgeTime = 0.0;
 	bool bEdgeFire = false;

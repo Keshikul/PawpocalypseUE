@@ -207,11 +207,54 @@ bool FPawVfxMappingTest::RunTest(const FString& Parameters)
 		Poop.ToX = 3.0;
 		W.Events(V, { Poop });
 		TestTrue(TEXT("the poop shows"), V.IsPoopShowing());
+		V.Tick(W.Context(1.0, 0.1)); // its ring grows out from nothing (2026-12-05)
 		FPawFxCanvas G, U, O;
 		V.Draw(W.Context(), G, U, O);
 		TestTrue(TEXT("the poop draws under the creatures"), !U.IsEmpty());
-		V.Tick(W.Context(1.0, 3.1));
+		V.Tick(W.Context(1.0, 3.0));
 		TestFalse(TEXT("gone after its duration"), V.IsPoopShowing());
+	}
+	{
+		// Rainbow Poop (designer, 2026-12-05): the swirl drops behind the unicorn (its drawing faces left, so behind is +X
+		// unless the cat is turned), over the creatures; the ring on the ground is the six rainbow colours.
+		for (const bool bFlip : { false, true })
+		{
+			FPawVfx V;
+			Pc::PcFieldEvent Poop = Event(K::PoopDropped, 0, 250.0);
+			Poop.ToX = 3.0;
+			W.Sim.FrameEvents.assign({ Poop });
+			FPawVfx::FContext C = W.Context();
+			C.bCatFlip = bFlip;
+			V.OnFrameEvents(C);
+			W.Sim.FrameEvents.clear();
+			V.Tick(W.Context(1.0, 1.0)); // landed and settled
+			FPawFxCanvas G, U, O;
+			V.Draw(W.Context(), G, U, O);
+			if (!TestTrue(TEXT("the swirl draws over the creatures"), O.Verts.Num() > 0))
+			{
+				continue;
+			}
+			double SumX = 0.0, SumY = 0.0;
+			for (const FVector& P : O.Verts)
+			{
+				SumX += P.X;
+				SumY += P.Y;
+			}
+			const double Back = (SumX / O.Verts.Num() - Poop.X) * (bFlip ? -1.0 : 1.0);
+			TestTrue(*FString::Printf(TEXT("the swirl lies behind the unicorn, clear of its tail (flip %d: %.0f px back)"), bFlip, Back),
+				Back > 0.48 * PawLook::CatPx && Back < 0.9 * PawLook::CatPx);
+			TestTrue(TEXT("the swirl sits on the ground below the cat's centre"), SumY / O.Verts.Num() > Poop.Y + 0.25 * PawLook::CatPx);
+			for (int32 I = 0; I < 6; ++I)
+			{
+				const FColor Want = PawFxLook::Rainbow[I].ToFColor(false);
+				const bool bFound = U.Colors.ContainsByPredicate([&](const FColor& Have)
+				{
+					return FMath::Abs(Have.R - Want.R) <= 1 && FMath::Abs(Have.G - Want.G) <= 1 && FMath::Abs(Have.B - Want.B) <= 1
+						&& Have.A > 200;
+				});
+				TestTrue(*FString::Printf(TEXT("the ring has rainbow band %d, solid"), I), bFound);
+			}
+		}
 	}
 	W.Close();
 	return true;

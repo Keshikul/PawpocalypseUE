@@ -8,6 +8,75 @@ in whichever file holds it.
 
 ---
 
+## 2026-12-07 (190) - 0.1.10 packaged (Development) with the new Rainbow Poop, on Drive; (189) committed
+
+**Where the project is.** Version **0.1.10** (Development package in `build/package`), committed on `phase8-pace-media-bosses`
+(not pushed). Steam still has 0.1.8 (BuildID 27086890).
+
+**What the designer said.** "Put the latest build in drive". 0.1.9 was already there, so they were asked; they chose a new
+0.1.10 **with** the Rainbow Poop effect of (189) (this counts as the yes on the after GIF) over 0.1.10 without it or 0.1.9.
+
+**What happened.**
+- `check_all` on the tree with (189): exit 0 (every gate PASS).
+- `py tools/package.py --bump` -> **0.1.10**, Development: UAT 99 s, audit PASS (404.3 MB), languages PASS, bench PASS
+  (game thread p99 2.883 ms, 44 draw calls), PSO PASS (0 misses). Log `build/package_Development_20261207_102526.log`;
+  symbols `build/symbols/20261207_102526-Development`.
+- 0.1.10 over 0.1.9: the Rainbow Poop swirl and six-band ring (189), the title's Discord button on the studio server's
+  invite (187), the exe icon from the game-art set (188).
+- **Drive**: `Builds/Pawpocalypse-0.1.10-dev-2026-12-07-playtest.zip` (228.7 MB, 24 files, the package without its Saved
+  folder, the same layout as 0.1.9's; the archive tested; the copy's SHA-256 equal to the local zip's, 71cb6336...). The
+  0.1.7 and 0.1.9 zips are still there (not asked to remove them). `Promotional/README.md` updated (Builds, the
+  rainbow-poop drafts approved).
+- Committed: (189)'s files, `tools/follow_gif.py`, the version line (`Config/DefaultGame.ini`), this log.
+
+**Not done.** No push (not asked). No Steam build or upload. No 5x soak and no `-Full` on 0.1.10.
+
+**Open.**
+- The weekend's `rainbow_poop_vertical.mp4` (scheduled for Sun 6 Dec 16:30) shows the old effect.
+- Drive `Builds/`: remove the 0.1.7 and 0.1.9 zips on the designer's word.
+- As (188)/(189): the Reawaken ceremony, Pounce's weak hit ring, the Thursday UTM review, Next Fest choice by 2027-01-22.
+
+**Next step.** On the designer's word: push, and a Steam build of 0.1.10 (`package.py --config Shipping --steam`, then
+`steam_upload.py`).
+
+---
+
+## 2026-12-05 (189) - Rainbow Poop's new effect: a rainbow swirl from the unicorn's rear, a six-band rainbow ring
+
+**Where it is.** Built in the editor target, tested, not committed, not packaged. The "after" GIF waits for the designer's yes.
+
+**What happened.**
+- The designer: "a rainbow poop should appear at the end on the horse and the effect ring should have a rainbow". The old
+  puddle was five translucent discs of different hues stacked on one another (they mixed to grey) under one colour-cycling rim.
+- **Before** (the take recorded this morning, `poop_v`) and **after** (the same take re-recorded) are on Drive
+  `Promotional/Research/drafts/rainbow-poop/`: `rainbow_poop_before.gif`, `rainbow_poop_after.gif`,
+  `rainbow_poop_before_after.gif` (side by side). New tool `tools/follow_gif.py TAKE START END OUT.gif`: a square GIF that
+  follows the cat through a take recorded with paw.Camera (its PAW_CAM lines). The before take is also kept in the scratchpad
+  only; to re-make "before" from code, the old drawing is in git (PawVfx.cpp before this entry).
+- The look lives in `tools/art/fx_look.py` (POOP_*, RING_*, RAINBOW = the unicorn's own rainbow, sticker_colours
+  rainbow0..5); `tools/gen_fx_look.py` turns the swirl into polygons in `Realm/PawFxLook.h` (as it does the strike paw):
+  five tiers red to blue and a violet curl, one ink outline and a die-cut rim round the whole, thin seams between tiers.
+- `FPawVfx` (`DrawPoopRing`, `DrawPoopSwirl`): the ring at the zone's true reach (centred where the cat stood: the rules
+  unchanged) grows out on the drop, six solid bands red outside to violet inside between two ink lines, the inside the six
+  colours as faint rings side by side flowing outward; fades over the last 0.45 s. The swirl falls from under the tail
+  (FContext::bCatFlip says which side the tail is) to the ground behind it, squashes on landing, twinkles, shrinks away.
+- **The swirl is drawn over the creatures**, not on the ground: the cat turns only by the stick (with the mouse it keeps
+  facing left), so in the take it walked backward over its drop and a ground-level swirl hid under the unicorn.
+- Test: `Pawpocalypse.Realm.Vfx.Mapping` asserts the swirl lies behind the unicorn on the tail's side (both facings), on the
+  ground line, over the creatures, and the ring has the six rainbow colours solid; the old check now looks 0.1 s in (the ring
+  starts at nothing). Sabotages `vfx_poop_ignores_facing`, `vfx_poop_under_the_unicorn`, `vfx_poop_ring_hue_cycle`: all
+  caught. `build/steam/clips/takes/poop_v.mkv` is now the after take.
+
+**Open.**
+- The designer's verdict on the after GIF (the inner rings' strength, the swirl's size, 52 px). Not to Steam or social until then.
+- Possible follow-ups to offer, not done: the cat facing the way it moves with the mouse (a behaviour change); the weekend's
+  `rainbow_poop_vertical.mp4` (posting Sun 16:30) shows the old effect.
+- Nothing committed (no word to commit).
+
+**Next step.** Show the designer the three GIFs; on a yes, commit the listed files and include it in the next build.
+
+---
+
 ## 2026-12-05 (188) - Weekend marketing push: plan, two vertical clips, TikTok repost
 
 **Where it is.** No game code changed. `../reports/Weekend push 2026-12-05.md` is the plan for Sat 5 / Sun 6 Dec. Reddit:

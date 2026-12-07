@@ -44,6 +44,59 @@ def outline(p):
     raise SystemExit("the strike paw holds a %r shape; PawFxLook draws ellipses and triangles only" % p["k"])
 
 
+def ellipse_pts(cx, cy, rx, ry, n=32):
+    return [(cx + rx * math.cos(2 * math.pi * i / n), cy + ry * math.sin(2 * math.pi * i / n)) for i in range(n)]
+
+
+def grown(pts, d, steps=4):
+    """A convex polygon grown by d: each edge moved out by d, each corner rounded (steps segments)."""
+    n = len(pts)
+    area = sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))
+    sign = 1.0 if area > 0 else -1.0
+
+    def out_angle(a, b):   # the outward normal of edge a -> b, as an angle
+        return math.atan2(-sign * (b[0] - a[0]), sign * (b[1] - a[1]))
+
+    out = []
+    for i in range(n):
+        a0 = out_angle(pts[i - 1], pts[i])
+        a1 = out_angle(pts[i], pts[(i + 1) % n])
+        while a1 - a0 > math.pi:
+            a1 -= 2 * math.pi
+        while a0 - a1 > math.pi:
+            a1 += 2 * math.pi
+        for k in range(steps + 1):
+            a = a0 + (a1 - a0) * k / steps
+            out.append((pts[i][0] + d * math.cos(a), pts[i][1] + d * math.sin(a)))
+    return out
+
+
+def poop():
+    """The Rainbow Poop's swirl (fx_look.POOP_*) as filled convex polygons in draw order, in field px about its foot: every
+    shape's rim first, then every shape's ink (one die-cut rim and one outline round the whole), then tier by tier from
+    the bottom a thin seam of ink and its fill, so each tier lies on the one below it."""
+    k = FX.POOP_PX / S.SIZE
+    ink, rim = FX.POOP_INK_PX / k, FX.POOP_RIM_PX / k
+    shapes = [(FX.RAINBOW[i], ("ell", t)) for i, t in enumerate(FX.POOP_TIERS)]
+    shapes.append((FX.RAINBOW[5], ("poly", FX.POOP_CURL)))
+
+    def pts(shape, d):
+        kind, v = shape
+        if kind == "ell":
+            cx, cy, rx, ry = v
+            return ellipse_pts(cx, cy, rx + d, ry + d)
+        return grown(list(v), d) if d > 0 else list(v)
+
+    seam = FX.POOP_SEAM_PX / k
+    layers = [(FX.POOP_RIM, pts(s, ink + rim)) for _, s in shapes]
+    layers += [(S.INK, pts(s, ink)) for _, s in shapes]
+    for i, (colour, s) in enumerate(shapes):
+        if i > 0:
+            layers.append((S.INK, pts(s, seam)))
+        layers.append((colour, pts(s, 0.0)))
+    return [(c, [((x - S.SIZE / 2) * k, (y - FX.POOP_GROUND_Y) * k) for x, y in ps]) for c, ps in layers]
+
+
 def render():
     parts = ART._cursor_paw(True)
     points, rows = [], []
@@ -137,6 +190,43 @@ def render():
     for first, count, col, ol in rows:
         r, g, b = rgb(col)
         L.append("\t\t{ %d, %d, %d, %d, %d, %s }," % (first, count, r, g, b, "true" if ol else "false"))
+    L.append("\t};")
+    L.append("")
+    L.append("\t// Rainbow Poop (designer, 2026-12-05): the swirl dropped from under the unicorn's tail, and its rainbow ring.")
+    L.append("\tinline const FLinearColor Rainbow[6] = {")
+    for h in FX.RAINBOW:
+        L.append("\t\t%s," % godot(h))
+    L.append("\t};")
+    L.append("\tinline constexpr double PoopFromX = %.3f, PoopFromY = %.3f; // shares of the cat's size, toward its back" % FX.POOP_FROM)
+    L.append("\tinline constexpr double PoopLandX = %.3f, PoopLandY = %.3f;" % FX.POOP_LAND)
+    for name, key in (("PoopFallSec", "POOP_FALL_SEC"), ("PoopFallScale", "POOP_FALL_SCALE"), ("PoopSquash", "POOP_SQUASH"),
+                      ("PoopSettleSec", "POOP_SETTLE_SEC"), ("PoopGlintPx", "POOP_GLINT_PX"), ("PoopGlintSec", "POOP_GLINT_SEC"),
+                      ("PoopPx", "POOP_PX"), ("RingBandPx", "RING_BAND_PX"), ("RingAlpha", "RING_ALPHA"),
+                      ("RingInkPx", "RING_INK_PX"), ("RingFillAlpha", "RING_FILL_ALPHA"), ("RingFlow", "RING_FLOW"),
+                      ("RingGrowSec", "RING_GROW_SEC"), ("RingFadeSec", "RING_FADE_SEC")):
+        L.append("\tinline constexpr double %s = %.3f;" % (name, getattr(FX, key)))
+    L.append("\tinline constexpr int32 PoopGlints = %d;" % FX.POOP_GLINTS)
+    L.append("\tinline const FLinearColor PoopGlint = %s;" % godot(FX.POOP_RIM))
+    L.append("\tinline const FLinearColor RingInk = %s;" % godot(S.INK))
+    shapes = poop()
+    flat = [xy for _, ps in shapes for xy in ps]
+    L.append("\t// The swirl: filled convex polygons in draw order, field px about its foot (x toward the cat's back, y down).")
+    L.append("\tstruct FPoopPart")
+    L.append("\t{")
+    L.append("\t\tint32 First; // into PoopPoints")
+    L.append("\t\tint32 Count;")
+    L.append("\t\tuint8 R, G, B; // sRGB")
+    L.append("\t};")
+    L.append("\tinline constexpr double PoopPoints[][2] = {")
+    for i in range(0, len(flat), 4):
+        L.append("\t\t" + " ".join("{ %.3f, %.3f }," % xy for xy in flat[i:i + 4]))
+    L.append("\t};")
+    L.append("\tinline constexpr FPoopPart PoopParts[] = {")
+    first = 0
+    for col, ps in shapes:
+        r, g, b = rgb(col)
+        L.append("\t\t{ %d, %d, %d, %d, %d }," % (first, len(ps), r, g, b))
+        first += len(ps)
     L.append("\t};")
     L.append("}")
     return "\n".join(L) + "\n"

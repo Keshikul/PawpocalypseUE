@@ -342,7 +342,21 @@ bool UPawMainMenu::Initialize()
 		USizeBox* BadgeSize = T->ConstructWidget<USizeBox>(USizeBox::StaticClass(), TEXT("BobaSize"));
 		BadgeSize->SetWidthOverride(static_cast<float>(R4BobaWidth));
 		BadgeSize->SetHeightOverride(static_cast<float>(R4BobaHeight));
-		BadgeSize->SetContent(Badge);
+		// Steam's Full Controller Support review (2026-12-08): the card is pressed through a bare button laid over it (the
+		// ring its selection), so the keys and a pad reach it as the mouse does. The overlay holds both, the card under.
+		UOverlay* BadgePress = T->ConstructWidget<UOverlay>(UOverlay::StaticClass(), TEXT("BobaPress"));
+		BadgeSize->SetContent(BadgePress);
+		UOverlaySlot* CardSlot = BadgePress->AddChildToOverlay(Badge);
+		CardSlot->SetHorizontalAlignment(HAlign_Fill);
+		CardSlot->SetVerticalAlignment(VAlign_Fill);
+		BobaButton = T->ConstructWidget<UPawButton>(PawUi::Resolve<UPawButton>(), TEXT("BobaButton"));
+		BobaButton->SetBare(true);
+		BobaButton->SetToolTipText(PawText::Ui(TEXT("TITLE_boba_tooltip")));
+		BobaButton->SetRenderTransformPivot(FVector2D(0.5, 0.5));
+		BobaButton->SetRenderTransformAngle(static_cast<float>(R4BobaAngle)); // turned with the card
+		UOverlaySlot* PressSlot = BadgePress->AddChildToOverlay(BobaButton);
+		PressSlot->SetHorizontalAlignment(HAlign_Fill);
+		PressSlot->SetVerticalAlignment(VAlign_Fill);
 		Room(T, Canvas, TEXT("BobaFit"), 1.0f, -R4BobaRight - R4BobaWidth, R4BobaWidth, R4BobaRoomTop, R4BobaBottom, HAlign_Right,
 			VAlign_Bottom, BadgeSize);
 		UVerticalBox* BadgeColumn = T->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("BobaColumn"));
@@ -383,7 +397,8 @@ bool UPawMainMenu::Initialize()
 			BadgeColumn->AddChildToVerticalBox(Line)->SetHorizontalAlignment(HAlign_Center);
 		}
 
-		// The cluster: Report a bug, Discord, Language, square plates right of the badge, bottom-aligned with it. Mouse only.
+		// The cluster: Report a bug, Discord, Language, square plates right of the badge, bottom-aligned with it. The keys and a
+		// pad select them too (the menu layer's last row: Steam's Full Controller Support review, 2026-12-08).
 		UHorizontalBox* Cluster = T->ConstructWidget<UHorizontalBox>();
 		// R4c: bottom right (Godot: right of the badge, bottom left).
 		const double ClusterWidth = 3.0 * ClusterButtonSize + 2.0 * ClusterGap;
@@ -396,7 +411,6 @@ bool UPawMainMenu::Initialize()
 			B->SetStyle(PawUi::Resolve(UPawPlateButtonStyle::StaticClass()));
 			B->SetMinDimensions(static_cast<int32>(ClusterButtonSize), static_cast<int32>(ClusterButtonSize));
 			B->SetToolTipText(PawText::Ui(ClusterKeys[I]));
-			B->SetIsFocusable(false);
 			USizeBox* Square = T->ConstructWidget<USizeBox>();
 			Square->SetWidthOverride(static_cast<float>(ClusterButtonSize));
 			Square->SetHeightOverride(static_cast<float>(ClusterButtonSize));
@@ -627,7 +641,13 @@ void UPawMainMenu::OnLayoutReady()
 		{
 			ClusterButtons[I]->SetIcon(ClusterIcons[I], ClusterButtonSize - 2.0 * ClusterPad);
 			Juice.Hover(ClusterButtons[I], this); // UiJuice.hover(btn)
+			// The asset was baked when the cluster was mouse-only (it saved false): the keys and a pad select them now.
+			ClusterButtons[I]->SetIsFocusable(true);
 		}
+	}
+	if (BobaButton)
+	{
+		BobaButton->SetIsFocusable(true);
 	}
 	PawUi::CollectNamed(WidgetTree, TEXT("SlotCard"), SlotCount, SlotCards);
 	PawUi::CollectNamed(WidgetTree, TEXT("SlotDelete"), SlotCount, SlotDeletes);
@@ -656,6 +676,7 @@ void UPawMainMenu::OnLayoutReady()
 	{
 		Click(ClusterButtons[I], [this, I]() { PressCluster(I); });
 	}
+	Click(BobaButton, [this]() { PressBobaButton(); });
 	for (int32 I = 0; I < SlotCount; ++I)
 	{
 		Click(SlotCards[I], [this, I]() { PressSlot(I); });
@@ -771,6 +792,12 @@ bool UPawMainMenu::PressBoba()
 {
 	UPawBobaSubsystem* Boba = UPawBobaSubsystem::Of(this);
 	return Boba && Boba->Force();
+}
+
+bool UPawMainMenu::PressBobaButton()
+{
+	// The card answers while the menu itself is on top, as the click on the plate did (P4.3); under a layer it is covered.
+	return GetTopLayer() == ELayer::Menu && PressBoba();
 }
 
 UImage* UPawMainMenu::GetBobaPhoto() const
@@ -1016,6 +1043,10 @@ void UPawMainMenu::FocusTop()
 				Rows.Add({ B });
 			}
 		}
+		// Steam's Full Controller Support review (2026-12-08): Boba's card, then the cluster, under the menu (they sit at the
+		// foot, right; the rows wrap, so Up from the first door reaches them too).
+		Rows.Add({ BobaButton.Get() });
+		Rows.Add({ GetClusterButton(0), GetClusterButton(1), GetClusterButton(2) });
 		break;
 	}
 	Wired = WireRows(Rows);
@@ -1268,6 +1299,7 @@ void UPawMainMenu::PressCluster(int32 Index)
 		}
 		else
 		{
+			MenuReturn = GetClusterButton(2); // the list closes back onto Language (a pad opened it there)
 			OpenLanguageMenu();
 		}
 	}
@@ -1406,13 +1438,7 @@ FReply UPawMainMenu::NativeOnMouseButtonDown(const FGeometry& Geometry, const FP
 	{
 		return FReply::Handled();
 	}
-	// P4.3: a click on Boba's card brings her over (the card is a plate, not a button: mouse only, as the cluster is).
-	if (const UWidget* Card = GetBobaCard(); Card && !IsLayerShown(ELayer::Slots) && !IsLayerShown(ELayer::Leaderboard) && !IsLayerShown(ELayer::Credits)
-		&& !IsLayerShown(ELayer::Confirm) && Card->GetCachedGeometry().IsUnderLocation(MouseEvent.GetScreenSpacePosition()))
-	{
-		PressBoba();
-		return FReply::Handled();
-	}
+	// Boba's card is pressed through BobaButton (PressBobaButton), for the mouse as for the keys and a pad.
 	return Super::NativeOnMouseButtonDown(Geometry, MouseEvent);
 }
 

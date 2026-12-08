@@ -16,6 +16,7 @@
 #include "Engine/World.h"
 #include "Save/PawSettingsSubsystem.h"
 #include "UI/PawBoba.h"
+#include "UI/PawButton.h"
 #include "UI/PawMainMenu.h"
 #include "UI/PawWidgets.h"
 
@@ -235,7 +236,18 @@ bool FPawBobaTitleTest::RunTest(const FString& Parameters)
 		UPawBobaSubsystem::PhotoSize(W.Boba->GetPhoto(0)).X / UPawBobaSubsystem::PhotoSize(W.Boba->GetPhoto(0)).Y, 0.01));
 	const UWidget* Card = Menu->GetBobaCard();
 	TestTrue(TEXT("the card is straight (playtest note 3)"), Card && FMath::IsNearlyZero(Card->GetRenderTransformAngle()));
-	TestTrue(TEXT("a click brings her"), Menu->PressBoba());
+	// Steam's Full Controller Support review (2026-12-08): the card is a button (a click, A or Enter); under a layer it is
+	// covered and answers nothing.
+	Menu->PressCredits();
+	TestFalse(TEXT("under the credits the card answers nothing"), Menu->PressBobaButton());
+	TestFalse(TEXT("nobody came"), W.Boba->IsShowing());
+	Menu->PressClose();
+	if (!TestNotNull(TEXT("the card's button"), Menu->GetBobaButton()))
+	{
+		W.Close();
+		return false;
+	}
+	Menu->GetBobaButton()->OnClicked().Broadcast(); // a click, A or Enter on it
 	TestTrue(TEXT("she is up"), W.Boba->IsShowing());
 	TestEqual(TEXT("boba_cameo played"), W.Plays(), 1);
 	TestFalse(TEXT("one at a time"), Menu->PressBoba());

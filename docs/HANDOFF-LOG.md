@@ -8,6 +8,91 @@ in whichever file holds it.
 
 ---
 
+## 2026-12-08 (192) - Steam's build review failed Full Controller Support: every title-screen door now works with a pad
+
+**Where it is.** Fixed, tested, committed (not pushed) and packaged as **0.1.11** (the designer: "Yes please" to commit,
+the Steam build and the upload). Steam's review failed 0.1.8 (BuildID 27086890).
+
+**Builds.** `package.py --config Shipping --steam --bump` -> **0.1.11** (UAT 210 s, 268.6 MB, audit PASS; Shipping runs no
+packaged gates), then the same sources as Development (`package.py`): audit PASS, languages PASS, bench PASS (game thread
+p99 3.753 ms), PSO: 0 misses, but its route FAILED once (the field not full, min 227 mice; p99 4.431 ms under validation);
+run again alone: PASS (0 misses). Both benches drew ~49 draw calls where 0.1.10's drew 44 yesterday: **0.1.10's own zip
+benched now draws the same 49** (A/B one after the other: 48.95 and 48.90, both PASS), so it is today's PC, not this change:
+the screenshot shows the dock's focused row with its tooltip (no pointer moved over the window this run). The draw budget
+is 50.
+
+**What Valve said** (the designer forwarded it): "Your build has failed our review because the 'Full Controller Support'
+category appears on the store page, but the game does not appear to fully support the controller. [...] The user is unable to
+interact with the 'Boba, CEO & General Manager', 'Report a bug', 'Discord', and 'Language' buttons in the Main Menu using only
+the controller." Valve's alternative: remove Controller Support (Basic Info > Supported Features) until it works.
+
+**Cause.** Godot's title kept the cluster (Report a bug, Discord, Language) at focus_mode NONE and Boba's card was a plate
+clicked through the screen's `NativeOnMouseButtonDown`; `FocusTop` wired only the seven menu doors. Nothing else in the game
+is mouse-only without a pad route (checked: the quick bar has Start's pause menu and Y; the tree's zoom the triggers and close
+B; a card's face its Take; the tutorial takes no input).
+
+**What changed.**
+- `UPawMainMenu`: the cluster plates are focusable (the asset had saved them non-focusable: `OnLayoutReady` turns them on);
+  Boba's card sits in a new overlay `BobaPress` under a bare `UPawButton` `BobaButton` (the ring its selection, the card's
+  tooltip), whose click is `PressBobaButton` (Boba while the menu itself is on top, as the old click). The menu layer's rows:
+  the enabled doors, Boba, the cluster (they wrap). Opening Language sets `MenuReturn`, so the list closes back onto Language.
+  The old mouse-down branch for the card is gone.
+- `WBP_MainMenu`: grafted (`bake_widgets.py --graft "PawMainMenu=wrap:BobaCard>BobaPress;add:BobaButton"`); nothing else of
+  the designer's layout changed. `Widgets.Parity` passes.
+- Tests: `Title.Look` (every plate and the card focusable; 9 wired; every rule between Exit, Boba and the cluster and back),
+  `Title.Language` (closes back onto Language), `Boba.Title` (the button's `OnClicked` brings her; under the credits nothing).
+  Sabotages in `sabotage_realm.py` (`title_cluster_mouse_only`, `title_boba_button_unfocusable`, `title_boba_not_in_rows`,
+  `title_cluster_not_in_rows`, `title_boba_button_unwired`, `title_boba_under_a_layer`, `title_language_closes_elsewhere`):
+  all 7 CAUGHT, the clean build PASS.
+- The pad-only playthrough (`Dev/PawPadPlay.cpp`, `tools/padplay_tour.py`, a real window, pad events through Slate) now walks
+  the title to Boba (A: she comes), Discord, Report a bug (A on each: the link, caught through `OnOpenUrl`, never opened) and
+  Language (A: the list, a row selected; B: closed, back on Language): **58 checks PASS**.
+- `check_all`: exit 0. Docs: `docs/05` §6.3 (the title), the header comment. KB: Steam/03 (the review), U/08 §3.3 (the
+  technique), the indexes and the symptom row.
+
+**Open (the designer's).**
+- Steamworks: set the 0.1.11 build live on the default branch (Builds > Preview Change > Set Build Live Now, the account's
+  confirmation code), then resubmit the build for review.
+- The bench's tooltip: whether a run shows the dock's tooltip depends on the pointer (5 draw calls of a 50 budget); the
+  bench could fix the input state so its draw count does not move with the PC.
+- Valve's reviewer may try any screen with a controller: the pad playthrough covers the title, the shop, the cards, the
+  realms, a boss, Reawaken, the tree, the pause menu, Settings and quitting to the title.
+
+**Next step.** The designer sets 0.1.11 live on default and resubmits it for review.
+
+---
+
+## 2026-12-07 (191) - Drive cleaned: unused builds, docs and files deleted (no code changed)
+
+**Where it is.** Drive `G:\My Drive\Games\Pawpocalypse` holds 148 files (641 MB), down from 210. Deleted files are in Drive's
+trash (30 days). Not committed (this entry and `docs/00-START-HERE.md`'s Drive line).
+
+**What the designer said.** "Delete all unused builds,docs and files in drive". The clearly unused went first; the rest
+was asked as four groups, and three were chosen (the weekend's posted videos and plan stay).
+
+**Deleted.**
+- `Builds/` 0.1.7 and 0.1.9 zips (0.1.10 alone now); `Logs/Pawpocalypse-logs-20261202.zip` (the 0.1.7 night: `Logs/` is empty).
+- `Promotional/Steam/store-images/key-art/` (the Gemini set, its PSDs and `source/` layers) and `Logo/gemini/`: AI art, not
+  on Steam, not in the game. **`tools/store_art.py` (its `SRC`) and `store_art_game.py --logo original` now have no input**;
+  the default `--logo recreated` still works. Not changed in the repo (not asked): remove or re-point them on a word.
+- `Steam/text/`: version 4 (`description.md`), its 23 languages, the version 5 draft. In their place the final **version 6**
+  (from `build/steam/localization/v6`, gitignored): `description-v6.md` (the English short + About as saved on Steam),
+  `localization/storepage_v6.json` (byte-identical to the uploaded file) and `readable/` (23). The old page notes (tags,
+  content survey, number sources) stay in the repo: `docs/STEAM-PAGE-DRAFT-2026-11-18.md`.
+- Review images: `game-art/checks/`, the logo comparisons (`compare`, `lineup`, `recipe_card`, `recreated_on_purple`).
+- The Rainbow Poop before/after drafts (decided in (190)), `Research/drafts/tear_board.*`, the shelved
+  `reddit_indiedev_reawaken.mp4`, the TikTok clip with the old cursor line, `Logo/recreated/source/__pycache__`.
+- The READMEs (`Promotional/README.md`, `Steam/README.md`, `LOGO-RECIPE.md`, `FONTS-AND-COLORS.md`) say what went and where.
+
+**Open.**
+- The live page's v6 short description still opens "Your cat follows your cursor and swats every enemy it touches": the
+  line the designer ruled out for promo text on 2026-12-05 (v6 was saved 2026-12-02). The designer's call.
+- `tools/store_art.py`: delete or keep (its input is gone).
+
+**Next step.** As (190).
+
+---
+
 ## 2026-12-07 (190) - 0.1.10 packaged (Development) with the new Rainbow Poop, on Drive; (189) committed
 
 **Where the project is.** Version **0.1.10** (Development package in `build/package`), committed on `phase8-pace-media-bosses`

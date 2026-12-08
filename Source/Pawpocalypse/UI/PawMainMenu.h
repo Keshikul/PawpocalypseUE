@@ -25,6 +25,12 @@
 // while it is up, the selection starting on the language shown. The concept draws only the button: the list follows the
 // kit (a card, rows, the yellow "you are here").
 //
+// FULL CONTROLLER SUPPORT (Steam's review, 2026-12-08: "The user is unable to interact with the 'Boba, CEO & General
+// Manager', 'Report a bug', 'Discord', and 'Language' buttons in the Main Menu using only the controller"): every door on
+// this screen takes the selection. The menu layer's rows are the menu, then Boba's card (BobaButton: a bare button over the
+// card, the ring its selection), then the cluster (Report a bug, Discord, Language, left to right); the rows wrap. Godot
+// kept the cluster and the card mouse-only; that is gone. Closing the language list brings the selection back to Language.
+//
 // A WIDGET BLUEPRINT (PawWidgets.h): WBP_MainMenu owns the layout; the parts below are bound by name (the repeated ones as
 // MenuButton0..6, ClusterButton0..2, SlotCard0..4, SlotDelete0..4, SlotText0..4, SlotNumber0..4, SlotSize0..4,
 // SlotColumn0..4). OnLayoutReady wires them and fills what is formatted (the version, the hint, the slot numbers).
@@ -50,7 +56,8 @@ class UTextBlock;
 class UVerticalBox;
 
 // The cluster's square plates: paper, an ink frame, the band tone on hover, the slot tone pressed (main_menu.gd
-// _build_cluster). Never selected: the cluster is mouse-only (focus_mode NONE).
+// _build_cluster). Selected by the keys and a pad like every button (the ring); Godot's focus_mode NONE failed Steam's
+// Full Controller Support review (2026-12-08).
 UCLASS()
 class PAWPOCALYPSE_API UPawPlateButtonStyle : public UCommonButtonStyle
 {
@@ -118,6 +125,9 @@ public:
 	bool IsLayerShown(ELayer Layer) const;
 	// P4.3: Boba's card: a click brings her over (the tests press it); its photo, the card itself.
 	bool PressBoba();
+	// The card's button (a click, or A / Enter on it): Boba, while the menu itself is on top. False when nothing came.
+	bool PressBobaButton();
+	UPawButton* GetBobaButton() const { return BobaButton; }
 	void ShowBobaPhoto();
 	UImage* GetBobaPhoto() const;
 	UWidget* GetBobaCard() const;
@@ -163,6 +173,7 @@ protected:
 	virtual void NativeTick(const FGeometry& Geometry, float DeltaSeconds) override;
 	virtual FReply NativeOnPreviewKeyDown(const FGeometry& Geometry, const FKeyEvent& KeyEvent) override;
 	// The clear scrim behind the language list: a press anywhere off the list closes it (Godot's LanguageScrim).
+	// (Boba's card is a button now: its clicks never reach here.)
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& MouseEvent) override;
 
 private:
@@ -200,6 +211,9 @@ private:
 	TArray<TObjectPtr<UPawButton>> MenuButtons;
 	UPROPERTY()
 	TArray<TObjectPtr<UPawButton>> ClusterButtons;
+	// Over Boba's card in its overlay (BobaPress): the card's press and selection for the mouse, the keys and a pad.
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UPawButton> BobaButton;
 	FPawJuice Juice;
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UBorder> SlotsLayer;

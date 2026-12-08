@@ -33,6 +33,7 @@
 #include "PcStats.h"
 #include "Realm/PawRealmSubsystem.h"
 #include "Save/PawSaveSubsystem.h"
+#include "UI/PawBoba.h"
 #include "UI/PawButton.h"
 #include "UI/PawCardPickScreen.h"
 #include "UI/PawHudScreen.h"
@@ -146,6 +147,7 @@ namespace
 		double HeldSeconds = 0.0;
 		double HoldStarted = 0.0; // the tree's hold to buy (D39): when A went down
 		std::string Biome;
+		TArray<FString> Urls; // the title's links, caught instead of opened (its OnOpenUrl seam)
 
 		void Check(const FString& Label, bool bOk, const FString& Detail = FString())
 		{
@@ -317,6 +319,42 @@ namespace
 		});
 		Expect(TEXT("the title opens on New Game (no save yet)"), []() { return Title() && Focused(Title()->GetMenuButton(1)); });
 		FocusTour(TEXT("the title"), []() { return Title() && Title()->IsActivated(); });
+		// Steam's Full Controller Support review (2026-12-08) failed 0.1.8 on these four: "The user is unable to interact
+		// with the 'Boba, CEO & General Manager', 'Report a bug', 'Discord', and 'Language' buttons in the Main Menu using
+		// only the controller". Each reached with the D-pad and pressed with A; the links are caught, never opened.
+		Do(TEXT("catch the title's links"), [this]()
+		{
+			if (UPawMainMenu* M = Title())
+			{
+				M->OnOpenUrl = [this](const FString& Url) { Urls.Add(Url); };
+			}
+		}, 0);
+		WalkTo(TEXT("the D-pad reaches Boba's card"), []() -> UWidget* { return Title() ? Title()->GetBobaButton() : nullptr; }, EKeys::Gamepad_DPad_Down, 10);
+		Press(EKeys::Gamepad_FaceButton_Bottom);
+		Expect(TEXT("A on Boba's card brings her"), []() { const UPawBobaSubsystem* B = UPawBobaSubsystem::Of(Title()); return B && B->IsShowing(); });
+		// Down from the card lands on the cluster's middle plate (PawUi::WireRows: the nearest by share), Discord.
+		WalkTo(TEXT("down from Boba's card: Discord"), []() -> UWidget* { return Title() ? Title()->GetClusterButton(1) : nullptr; }, EKeys::Gamepad_DPad_Down, 1);
+		Press(EKeys::Gamepad_FaceButton_Bottom);
+		Expect(TEXT("A on Discord opens the Discord invite"), [this]() { return Urls.Num() == 1 && Urls[0] == UPawMainMenu::DiscordUrl; },
+			[this]() { return FString::Join(Urls, TEXT(", ")); });
+		WalkTo(TEXT("the D-pad reaches Report a bug"), []() -> UWidget* { return Title() ? Title()->GetClusterButton(0) : nullptr; }, EKeys::Gamepad_DPad_Left, 1);
+		Press(EKeys::Gamepad_FaceButton_Bottom);
+		Expect(TEXT("A on Report a bug opens the bug page"), [this]() { return Urls.Num() == 2 && Urls[1] == UPawMainMenu::BugReportUrl; },
+			[this]() { return FString::Join(Urls, TEXT(", ")); });
+		WalkTo(TEXT("the D-pad reaches Language"), []() -> UWidget* { return Title() ? Title()->GetClusterButton(2) : nullptr; }, EKeys::Gamepad_DPad_Right, 2);
+		Press(EKeys::Gamepad_FaceButton_Bottom);
+		Expect(TEXT("A on Language opens the list, a row selected"), []()
+		{
+			UPawMainMenu* M = Title();
+			return M && M->GetTopLayer() == UPawMainMenu::ELayer::Language && M->GetLanguageRows().ContainsByPredicate([](const TObjectPtr<UPawButton>& R) { return Focused(R); });
+		});
+		Press(EKeys::Gamepad_DPad_Down);
+		Press(EKeys::Gamepad_FaceButton_Right);
+		Expect(TEXT("B closes the list, back on Language"), []()
+		{
+			UPawMainMenu* M = Title();
+			return M && M->GetTopLayer() == UPawMainMenu::ELayer::Menu && Focused(M->GetClusterButton(2));
+		});
 		WalkTo(TEXT("back to New Game"), []() -> UWidget* { return Title() ? Title()->GetMenuButton(1) : nullptr; }, EKeys::Gamepad_DPad_Up, 8);
 		Press(EKeys::Gamepad_FaceButton_Bottom);
 		Expect(TEXT("A on New Game opens the save slots"), []() { return Title() && Title()->IsLayerShown(UPawMainMenu::ELayer::Slots); });

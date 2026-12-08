@@ -29,6 +29,7 @@
 #include "UI/PawTokens.h"
 #include "UI/PawWidgets.h"
 #include "UI/PawGarden.h"
+#include "Blueprint/WidgetNavigation.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
 #include "Components/BorderSlot.h"
@@ -155,6 +156,19 @@ namespace
 	};
 
 	FString S(const FText& T) { return T.ToString(); }
+
+	// Where an explicit rule sends the selection from W (PawUi::WireRows sets them all explicit), else null.
+	UWidget* Nav(const UWidget* W, EUINavigation Dir)
+	{
+		const UWidgetNavigation* N = W ? W->Navigation.Get() : nullptr;
+		if (!N)
+		{
+			return nullptr;
+		}
+		const FWidgetNavigationData& Data = Dir == EUINavigation::Up ? N->Up : Dir == EUINavigation::Down ? N->Down
+			: Dir == EUINavigation::Left ? N->Left : N->Right;
+		return Data.Rule == EUINavigationRule::Explicit ? Data.Widget.Get() : nullptr;
+	}
 
 	FString Unescape(const FString& In)
 	{
@@ -336,7 +350,22 @@ bool FPawTitleLookTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Report a bug is live"), M->GetClusterButton(0)->GetIsEnabled());
 	TestTrue(TEXT("Discord is live"), M->GetClusterButton(1)->GetIsEnabled());
 	TestTrue(TEXT("Language opens the language list (phase 7)"), M->GetClusterButton(2)->GetIsEnabled());
-	TestFalse(TEXT("the cluster is mouse only"), M->GetClusterButton(0)->GetIsFocusable());
+	// Steam's Full Controller Support review (2026-12-08): every door here takes the selection, the cluster and Boba's card too.
+	for (int32 I = 0; I < 3; ++I)
+	{
+		TestTrue(FString::Printf(TEXT("cluster plate %d takes the keys' and a pad's selection"), I), M->GetClusterButton(I)->GetIsFocusable());
+	}
+	UPawButton* BobaButton = M->GetBobaButton();
+	if (!TestNotNull(TEXT("Boba's card has its button (WBP_MainMenu: graft wrap:BobaCard>BobaPress;add:BobaButton)"), BobaButton))
+	{
+		W.Close();
+		return false;
+	}
+	TestTrue(TEXT("Boba's button takes the selection"), BobaButton->GetIsFocusable());
+	TestTrue(TEXT("it lies over the card, in the card's overlay"), BobaButton->GetParent() && M->GetBobaCard()
+		&& BobaButton->GetParent() == M->GetBobaCard()->GetParent());
+	TestTrue(TEXT("bare: the card shows through, the ring is its selection"), BobaButton->bBareLook && BobaButton->GetLabel().IsEmpty());
+	TestFalse(TEXT("its name is the tooltip"), BobaButton->GetToolTipText().IsEmpty());
 	// Phase 6 slice 5b: the plates wear main_menu.gd's icons (Art.texture), no words; the name is the tooltip.
 	const TCHAR* ClusterIcons[] = { TEXT("ui_menu_bug"), TEXT("ui_menu_discord"), TEXT("ui_menu_language") };
 	for (int32 I = 0; I < 3; ++I)
@@ -352,7 +381,24 @@ bool FPawTitleLookTest::RunTest(const FString& Parameters)
 	M->PressNewGame();
 	TestEqual(TEXT("the slots are wired: five cards, no Delete, Back"), M->GetWired().Num(), 6);
 	M->PressSlotsBack();
-	TestEqual(TEXT("the menu is wired without the disabled rows (New Game, Leaderboard, Settings, Credits, Exit)"), M->GetWired().Num(), 5);
+	TestEqual(TEXT("the menu is wired without the disabled rows (New Game, Leaderboard, Settings, Credits, Exit), then Boba, then the cluster's three"),
+		M->GetWired().Num(), 9);
+	// The pad's way round (the rows wrap): down the doors to Exit, Boba's card, the cluster (left and right along it), back
+	// to the first door; up from the first door to the cluster.
+	UPawButton* Exit = M->GetMenuButton(6);
+	UPawButton* Bug = M->GetClusterButton(0);
+	UPawButton* Discord = M->GetClusterButton(1);
+	UPawButton* Language = M->GetClusterButton(2);
+	TestTrue(TEXT("down from Exit: Boba's card"), Nav(Exit, EUINavigation::Down) == BobaButton);
+	TestTrue(TEXT("up from Boba's card: Exit"), Nav(BobaButton, EUINavigation::Up) == Exit);
+	UWidget* Below = Nav(BobaButton, EUINavigation::Down);
+	TestTrue(TEXT("down from Boba's card: the cluster"), Below == Bug || Below == Discord || Below == Language);
+	TestTrue(TEXT("along the cluster to the right"), Nav(Bug, EUINavigation::Right) == Discord && Nav(Discord, EUINavigation::Right) == Language
+		&& Nav(Language, EUINavigation::Right) == Bug);
+	TestTrue(TEXT("and to the left"), Nav(Language, EUINavigation::Left) == Discord && Nav(Discord, EUINavigation::Left) == Bug);
+	TestTrue(TEXT("up from the cluster: Boba's card"), Nav(Language, EUINavigation::Up) == BobaButton && Nav(Bug, EUINavigation::Up) == BobaButton);
+	TestTrue(TEXT("down from the cluster: the first door (New Game on a fresh install)"), Nav(Discord, EUINavigation::Down) == M->GetMenuButton(1));
+	TestTrue(TEXT("up from the first door: the cluster"), [&]() { UWidget* U = Nav(M->GetMenuButton(1), EUINavigation::Up); return U == Bug || U == Discord || U == Language; }());
 	M->PressContinue();
 	TestEqual(TEXT("a disabled Continue plays nothing"), W.Plays, 0);
 	W.Close();
@@ -921,6 +967,7 @@ bool FPawTitleLanguageTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("its rows are the keys' rows"), M->GetWired().Num(), Codes.Num());
 	M->Back();
 	TestTrue(TEXT("Back closes it"), M->GetTopLayer() == ELayer::Menu);
+	TestTrue(TEXT("the selection comes back to Language (a pad opened the list there)"), M->GetTopDefault() == M->GetClusterButton(2));
 
 	// A press off the list closes it (Godot's scrim); with the list down it is not the list's.
 	M->PressCluster(2);

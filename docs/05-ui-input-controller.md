@@ -581,6 +581,16 @@ swaying (doc 04 §5.1). **Not yet, each with its phase**: Boba's photo and the c
 disabled). Since built: Settings (the dialog over the title), the last slot used (kept in the settings, `UPawSaveSubsystem::StartOnLastSlot`),
 the cluster's icons (phase 6 slice 5b: no words on the plates) and their hover pop (slice 5c). The slot cards swell by size (1.10,
 0.12 s, the column with them, so neighbours move) on hover or selection; linear where Godot's tween is cubic ease-out.
+**Full Controller Support (2026-12-08, Steam's review of 0.1.8 failed it):** "The user is unable to interact with the 'Boba,
+CEO & General Manager', 'Report a bug', 'Discord', and 'Language' buttons in the Main Menu using only the controller."
+Godot kept the cluster and Boba's card mouse-only; now every door on the title takes the selection. The menu layer's rows
+are the enabled doors, then Boba's card (`BobaButton`: a bare `UPawButton` over the card in the overlay `BobaPress`, the
+ring its selection; a click, A or Enter brings Boba while the menu itself is on top), then the cluster (Report a bug,
+Discord, Language, left to right); the rows wrap. Language's list closes back onto Language. The asset saved the plates as
+non-focusable, so `OnLayoutReady` makes them focusable. Test: `Pawpocalypse.UI.Title.Look` (the rows and every rule
+between them), `Pawpocalypse.UI.Boba.Title` (the card's button; covered under a layer). Elsewhere a mouse-only control
+keeps a pad route of its own: the HUD's quick bar (Start: the pause menu's Save, Settings, Back to Main Menu, Quit; Y: the
+tree), the tree's zoom (the triggers) and close (B), a card's face (its Take button).
 
 **The pause menu, 2026-11-04 (HANDOFF-LOG (39); phase 4)**. **`UPawPauseMenu`** (pause_menu.tscn / pause_menu.gd), a Widget
 Blueprint from its first build (`WBP_PauseMenu`), on the Menu stack, pause holder "pause". Its rules are `PcPause` (exact

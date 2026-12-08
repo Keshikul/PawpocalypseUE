@@ -11,7 +11,8 @@ in whichever file holds it.
 ## 2026-12-08 (192) - Steam's build review failed Full Controller Support: every title-screen door now works with a pad
 
 **Where it is.** Fixed, tested, committed (not pushed) and packaged as **0.1.11** (the designer: "Yes please" to commit,
-the Steam build and the upload). Steam's review failed 0.1.8 (BuildID 27086890).
+the Steam build and the upload). Steam's review failed 0.1.8 (BuildID 27086890). **Uploaded: `steam_upload.py` -> BuildID
+27226708** ("0.1.11 Shipping, f98247a, 2026-12-08"), live nowhere yet.
 
 **Builds.** `package.py --config Shipping --steam --bump` -> **0.1.11** (UAT 210 s, 268.6 MB, audit PASS; Shipping runs no
 packaged gates), then the same sources as Development (`package.py`): audit PASS, languages PASS, bench PASS (game thread

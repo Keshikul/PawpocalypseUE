@@ -21,6 +21,10 @@ run again alone: PASS (0 misses). Both benches drew ~49 draw calls where 0.1.10'
 benched now draws the same 49** (A/B one after the other: 48.95 and 48.90, both PASS), so it is today's PC, not this change:
 the screenshot shows the dock's focused row with its tooltip (no pointer moved over the window this run). The draw budget
 is 50.
+**Drive** (the designer: "Yes" to commit, push and Drive): `Builds/Pawpocalypse-0.1.11-dev-2026-12-08-playtest.zip`
+(228.7 MB, 24 files, Saved left out, tested, SHA-256 matched on Drive), from the Development package above; its README
+says "commit c2d6cd8+changes" (packaged before the commit: the same sources as f98247a). 0.1.10's zip was taken off Drive
+(one build there; `build/` keeps it).
 
 **What Valve said** (the designer forwarded it): "Your build has failed our review because the 'Full Controller Support'
 category appears on the store page, but the game does not appear to fully support the controller. [...] The user is unable to

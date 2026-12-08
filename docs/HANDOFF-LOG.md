@@ -12,7 +12,7 @@ in whichever file holds it.
 
 **Where it is.** Fixed, tested, committed (not pushed) and packaged as **0.1.11** (the designer: "Yes please" to commit,
 the Steam build and the upload). Steam's review failed 0.1.8 (BuildID 27086890). **Uploaded: `steam_upload.py` -> BuildID
-27226708** ("0.1.11 Shipping, f98247a, 2026-12-08"), live nowhere yet.
+27226708** ("0.1.11 Shipping, f98247a, 2026-12-08"); the designer set it **live on default** the same day.
 
 **Builds.** `package.py --config Shipping --steam --bump` -> **0.1.11** (UAT 210 s, 268.6 MB, audit PASS; Shipping runs no
 packaged gates), then the same sources as Development (`package.py`): audit PASS, languages PASS, bench PASS (game thread
@@ -52,14 +52,13 @@ B; a card's face its Take; the tutorial takes no input).
   technique), the indexes and the symptom row.
 
 **Open (the designer's).**
-- Steamworks: set the 0.1.11 build live on the default branch (Builds > Preview Change > Set Build Live Now, the account's
-  confirmation code), then resubmit the build for review.
+- Steamworks: resubmit the build for review (0.1.11 is live on default), if not done with setting it live.
 - The bench's tooltip: whether a run shows the dock's tooltip depends on the pointer (5 draw calls of a 50 budget); the
   bench could fix the input state so its draw count does not move with the PC.
 - Valve's reviewer may try any screen with a controller: the pad playthrough covers the title, the shop, the cards, the
   realms, a boss, Reawaken, the tree, the pause menu, Settings and quitting to the title.
 
-**Next step.** The designer sets 0.1.11 live on default and resubmits it for review.
+**Next step.** Valve's answer on the resubmitted build.
 
 ---
 

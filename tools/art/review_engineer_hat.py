@@ -21,7 +21,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 ART = ROOT / "tools" / "art"
-OUT = ROOT / "build" / "review" / "c4_engineer_hat.png"
+OUT = ROOT.parent / "build" / "review" / "c4_engineer_hat.png"
 
 JS = r"""
 const fs = require('fs'), path = require('path');

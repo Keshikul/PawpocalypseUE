@@ -38,7 +38,7 @@ LOCALES = ROOT / "Source" / "PawCore" / "Private" / "PcLocales.cpp"
 STEAM_H = ROOT / "Source" / "Pawpocalypse" / "Platform" / "PawSteam.h"
 TEXT_H = ROOT / "Source" / "Pawpocalypse" / "UI" / "PawText.h"
 PLATFORM_CPP = ROOT / "Source" / "Pawpocalypse" / "Platform" / "PawPlatformSubsystem.cpp"
-OUT = ROOT / "build" / "steam" / "steamworks"
+OUT = ROOT.parent / "build" / "steam" / "steamworks"
 ICON_PX = 256
 PANEL = (0xFF, 0xF8, 0xEB)   # PawTokens UI_PANEL: the achievement plate
 FRAME = (0x2A, 0x21, 0x31)   # UI_PANEL_FRAME / UI_TEXT: the ink
@@ -83,7 +83,7 @@ def frozen(text_h=TEXT_H):
 
 
 def descriptions():
-    drafts = sorted((ROOT / "docs").glob("STEAM-ACHIEVEMENTS-DRAFT-*.csv"))
+    drafts = sorted((ROOT.parent / "docs").glob("STEAM-ACHIEVEMENTS-DRAFT-*.csv"))
     if not drafts:
         return {}, None
     return {r["id"]: r["description"] for r in read_csv(drafts[-1])}, drafts[-1]
@@ -92,7 +92,7 @@ def descriptions():
 def steam_l10n():
     """(achievement id, field) -> the row of the newest docs/STEAM-ACHIEVEMENTS-L10N-*.csv: id, field (name or description),
     english (the English it translates), then one column per Steam language."""
-    files = sorted((ROOT / "docs").glob("STEAM-ACHIEVEMENTS-L10N-*.csv"))
+    files = sorted((ROOT.parent / "docs").glob("STEAM-ACHIEVEMENTS-L10N-*.csv"))
     if not files:
         return {}
     return {(r["id"], r["field"]): r for r in read_csv(files[-1])}

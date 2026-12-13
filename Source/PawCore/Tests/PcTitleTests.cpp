@@ -264,7 +264,7 @@ TEST_CASE("Title: the menu, the slot cards, the leaderboard and the formatters m
 
 TEST_CASE("Title: the long suite runs all 3,000 title rows" * doctest::test_suite("long") * doctest::skip())
 {
-	const TitleResult R = RunTitleFixture(DataDir() + "/../build/title_godot_full.tsv");
+	const TitleResult R = RunTitleFixture(DataDir() + "/../../build/title_godot_full.tsv");
 	CHECK(R.Rows == 3000);
 }
 

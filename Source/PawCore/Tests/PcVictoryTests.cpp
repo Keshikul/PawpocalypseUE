@@ -175,7 +175,7 @@ TEST_CASE("PcHud DurationParts / PcProgress RaisesVictory match Godot's VictoryS
 
 TEST_CASE("Long: the victory rules match all 3,000 Godot rows" * doctest::test_suite("long") * doctest::skip())
 {
-	const VictoryResult R = RunVictoryFixture(VictoryDataDir() + "/../build/victory_godot_full.tsv");
+	const VictoryResult R = RunVictoryFixture(VictoryDataDir() + "/../../build/victory_godot_full.tsv");
 	CHECK(R.Rows == 3000);
 }
 

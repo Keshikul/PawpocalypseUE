@@ -63,9 +63,9 @@ UPROJECT = os.path.join(ROOT, "Pawpocalypse.uproject")
 GAME_INI = os.path.join(ROOT, "Config", "DefaultGame.ini")
 CONTENT = os.path.join(ROOT, "Content", "Pawpocalypse")
 # "Steam" is the Shipping build of the PawpocalypseSteam target (--steam).
-ARCHIVES = {"Development": os.path.join(ROOT, "build", "package"),
-            "Shipping": os.path.join(ROOT, "build", "package_shipping"),
-            "Steam": os.path.join(ROOT, "build", "package_steam")}
+ARCHIVES = {"Development": os.path.join(os.path.dirname(ROOT), "build", "package"),
+            "Shipping": os.path.join(os.path.dirname(ROOT), "build", "package_shipping"),
+            "Steam": os.path.join(os.path.dirname(ROOT), "build", "package_steam")}
 EXES = {"Development": "Pawpocalypse/Binaries/Win64/Pawpocalypse.exe",
         "Shipping": "Pawpocalypse/Binaries/Win64/Pawpocalypse-Win64-Shipping.exe",
         "Steam": "Pawpocalypse/Binaries/Win64/PawpocalypseSteam-Win64-Shipping.exe"}
@@ -193,7 +193,7 @@ def run_audit(archive, config):
     files = archive_files(archive)
     packages, loose = listing(utoc), listing(pak)
     fail, warn = audit(files, packages, loose, config, expected_cultures(), expected_cursors())
-    report = os.path.join(ROOT, "build", "package_audit_%s.txt" % config)
+    report = os.path.join(os.path.dirname(ROOT), "build", "package_audit_%s.txt" % config)
     os.makedirs(os.path.dirname(report), exist_ok=True)
     total = sum(files.values())
     exe = files.get(EXES[config], 0)
@@ -502,7 +502,7 @@ def package(config, gates, bump):
             return 2
         print("package: version %s" % version)
     stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-    log = os.path.join(ROOT, "build", "package_%s_%s.log" % (config, stamp))
+    log = os.path.join(os.path.dirname(ROOT), "build", "package_%s_%s.log" % (config, stamp))
     uat_config = "Shipping" if config == "Steam" else config
     target = " -target=%s" % (STEAM_TARGET if config == "Steam" else GAME_TARGET)
     cmd = ('"%s" BuildCookRun -project="%s" -noP4 -platform=Win64 -clientconfig=%s%s -build -cook -stage -pak -archive '
@@ -521,7 +521,7 @@ def package(config, gates, bump):
         return 1
     pdb = os.path.join(ROOT, "Binaries", "Win64", PDBS[config])
     if os.path.isfile(pdb):
-        symbols = os.path.join(ROOT, "build", "symbols", "%s-%s" % (stamp, config))
+        symbols = os.path.join(os.path.dirname(ROOT), "build", "symbols", "%s-%s" % (stamp, config))
         os.makedirs(symbols, exist_ok=True)
         shutil.copy2(pdb, symbols)
         shutil.copy2(exe, symbols)

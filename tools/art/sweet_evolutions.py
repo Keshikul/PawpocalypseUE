@@ -332,7 +332,7 @@ def main():
         d.text((cx + 12, cy + 150), "%s  right: %dpx" % (name, small), fill=PAL.INK)
     d.text((14, 8), "one cat, seven stages - each is the cat plus something",
            fill=PAL.INK)
-    out = pathlib.Path("build/sweet_evolutions.png")
+    out = pathlib.Path(__file__).resolve().parents[3] / "build" / "sweet_evolutions.png"
     out.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out)
     print("wrote %s (%dx%d)" % (out, sheet.width, sheet.height))

@@ -800,7 +800,7 @@ def as_dict():
 # --- the runtime mirror ------------------------------------------------------
 
 # PORT: palette.gd is written to build/art/ (tools/art/check_art.py compares it with the Godot repo's).
-GD_PATH = pathlib.Path(__file__).resolve().parent.parent.parent / "build" / "art" / "palette.gd"
+GD_PATH = pathlib.Path(__file__).resolve().parents[3] / "build" / "art" / "palette.gd"
 
 
 def _q(hex_colour: str) -> str:

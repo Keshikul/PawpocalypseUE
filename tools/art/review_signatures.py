@@ -20,7 +20,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 ATLAS = ROOT / "SourceArt" / "png" / "atlas"
-OUT = ROOT / "build" / "review" / "c3_signatures.png"
+OUT = ROOT.parent / "build" / "review" / "c3_signatures.png"
 
 INK = (42, 33, 49, 255)        # PawTokens INK #2A2131
 GOLD = (242, 193, 78, 255)

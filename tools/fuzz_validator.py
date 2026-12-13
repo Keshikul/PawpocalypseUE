@@ -33,8 +33,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "Data"
-WORK = ROOT / "build" / "fuzz"
-SIM = ROOT / "build" / "pawcore_tests" / "pawcore_sim.exe"
+WORK = ROOT.parent / "build" / "fuzz"
+SIM = ROOT.parent / "build" / "pawcore_tests" / "pawcore_sim.exe"
 ROWS_H = ROOT / "Source" / "PawCore" / "Public" / "PcDataRows.h"
 
 # Row struct -> CSV file (docs/06 §4: one CSV per Godot Resource class).

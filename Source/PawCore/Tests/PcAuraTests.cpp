@@ -221,7 +221,7 @@ TEST_CASE("Aura matches Godot: getters, aura cards, aura/poop/player DPS, apply_
 
 TEST_CASE("Long: aura matches all 3,000 Godot rows" * doctest::test_suite("long") * doctest::skip())
 {
-	const AuraResult R = RunAuraFixture(DataDir() + "/../build/aura_godot_full.tsv");
+	const AuraResult R = RunAuraFixture(DataDir() + "/../../build/aura_godot_full.tsv");
 	CHECK(R.Rows == 3000);
 }
 

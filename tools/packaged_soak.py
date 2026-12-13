@@ -22,7 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--build", default=os.path.join(ROOT, "build", "package"))
+    ap.add_argument("--build", default=os.path.join(os.path.dirname(ROOT), "build", "package"))
     ap.add_argument("--speed", type=float, default=5.0)
     ap.add_argument("--minutes", type=float, default=240.0, help="the game-minute limit")
     ap.add_argument("--fps", type=int, default=None, help="the frame cap (0 = none; default 60 up to 7x, else none: the "
@@ -67,7 +67,7 @@ def main():
         p.wait(timeout=120)
     except subprocess.TimeoutExpired:
         p.kill()
-    out = os.path.join(ROOT, "build", "soak")
+    out = os.path.join(os.path.dirname(ROOT), "build", "soak")
     os.makedirs(out, exist_ok=True)
     report = os.path.join(out, "%s-%gx.txt" % (datetime.datetime.now().strftime("%Y%m%d_%H%M%S"), args.speed))
     with open(report, "w", encoding="utf-8") as f:

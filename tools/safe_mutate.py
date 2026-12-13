@@ -33,7 +33,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-JOURNAL = ROOT / "build" / "mutation_journal"
+JOURNAL = ROOT.parent / "build" / "mutation_journal"
 STALE_TMP_SECONDS = 600  # a durable write takes milliseconds; an older .tmp was left by a run that died mid-write
 
 
@@ -203,7 +203,7 @@ def _die_holding(target, journal):
 
 
 def self_test():
-    work = ROOT / "build" / "safe_mutate_selftest"
+    work = ROOT.parent / "build" / "safe_mutate_selftest"
     shutil.rmtree(work, ignore_errors=True)
     journal = work / "journal"
     target = work / "Target.cpp"

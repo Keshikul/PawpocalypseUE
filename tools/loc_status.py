@@ -292,9 +292,9 @@ def write_todo(eng, only=None):
     game and the store page say Catnip, Stardust, Reawaken and the stage names the same way)."""
     import json
     comments = {t: {k: v[0] for k, v in read_csv(STRINGS / (t + ".csv"), "Key", ("Comment",)).items()} for t in TABLES}
-    glossary_path = ROOT / "build" / "steam" / "research" / "glossary.json"
+    glossary_path = ROOT.parent / "build" / "steam" / "research" / "glossary.json"
     glossary = json.loads(glossary_path.read_text(encoding="utf-8")) if glossary_path.exists() else {}
-    out_dir = ROOT / "build" / "loc" / "todo"
+    out_dir = ROOT.parent / "build" / "loc" / "todo"
     out_dir.mkdir(parents=True, exist_ok=True)
     for culture in CULTURES:
         if only and culture != only:
@@ -309,7 +309,7 @@ def write_todo(eng, only=None):
         path = out_dir / (culture + ".csv")
         held = unapplied(read_work(path), translations(culture)) if path.exists() else []
         if held:
-            print("%-8s kept %s: %d translations in it are not applied yet (--apply it first)" % (culture, path.relative_to(ROOT), len(held)))
+            print("%-8s kept %s: %d translations in it are not applied yet (--apply it first)" % (culture, path.relative_to(ROOT.parent), len(held)))
             continue
         with open(path, "w", encoding="utf-8", newline="") as f:
             w = csv.writer(f, quoting=csv.QUOTE_ALL, lineterminator="\n")
@@ -317,7 +317,7 @@ def write_todo(eng, only=None):
             for t, k, why, e, old in rows:
                 hits = ["%s = %s" % (en, tr) for en, tr in (terms.items() if isinstance(terms, dict) else []) if en.lower() in e.lower()]
                 w.writerow([t, k, why, e, old, comments[t].get(k, ""), "; ".join(hits), ""])
-        print("%-8s %4d lines -> %s" % (culture, len(rows), path.relative_to(ROOT)))
+        print("%-8s %4d lines -> %s" % (culture, len(rows), path.relative_to(ROOT.parent)))
     return 0
 
 

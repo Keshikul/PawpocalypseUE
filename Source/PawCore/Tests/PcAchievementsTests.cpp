@@ -383,7 +383,7 @@ TEST_CASE("PcAchievements matches Godot's AchievementManager on 1,000 random sta
 
 TEST_CASE("Long: PcAchievements matches all 3,000 Godot achievement rows" * doctest::test_suite("long") * doctest::skip())
 {
-	const AchievementsResult R = RunAchievementsFixture(DataDir() + "/../build/achievements_godot_full.tsv");
+	const AchievementsResult R = RunAchievementsFixture(DataDir() + "/../../build/achievements_godot_full.tsv");
 	CHECK(R.Rows == 3000);
 }
 

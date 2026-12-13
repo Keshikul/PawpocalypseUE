@@ -456,7 +456,7 @@ TEST_CASE("The card draw matches Godot's CardManager deal, card for card, on 1,0
 
 TEST_CASE("Long: the card draw matches all 3,000 Godot deal rows" * doctest::test_suite("long") * doctest::skip())
 {
-	const DrawResult R = RunDrawFixture(DataDir() + "/../build/draw_godot_full.tsv");
+	const DrawResult R = RunDrawFixture(DataDir() + "/../../build/draw_godot_full.tsv");
 	CHECK(R.Rows == 3000);
 }
 

@@ -231,7 +231,7 @@ TEST_CASE("Settings: every load and change matches the real settings_manager.gd 
 
 TEST_CASE("Settings: the long suite runs all 3,000 settings rows" * doctest::test_suite("long") * doctest::skip())
 {
-	const FResult R = RunSettingsFixture(DataDir() + "/../build/settings_godot_full.tsv");
+	const FResult R = RunSettingsFixture(DataDir() + "/../../build/settings_godot_full.tsv");
 	CHECK(R.Rows == 3000);
 }
 

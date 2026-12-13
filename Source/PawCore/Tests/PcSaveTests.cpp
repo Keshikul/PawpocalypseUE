@@ -622,7 +622,7 @@ TEST_CASE("Save: a damaged save loads safely and a new game forgets a Reawaken i
 
 TEST_CASE("Save: the long suite runs all 3,000 save rows" * doctest::test_suite("long") * doctest::skip())
 {
-	const SaveResult R = RunSaveFixture(DataDir() + "/../build/save_godot_full.tsv");
+	const SaveResult R = RunSaveFixture(DataDir() + "/../../build/save_godot_full.tsv");
 	CHECK(R.Rows == 3000);
 }
 

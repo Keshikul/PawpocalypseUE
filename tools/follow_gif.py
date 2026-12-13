@@ -15,7 +15,7 @@ import imageio_ffmpeg
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-TAKES = ROOT / "build" / "steam" / "clips" / "takes"
+TAKES = ROOT.parent / "build" / "steam" / "clips" / "takes"
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 TAKE_FPS = 60
 

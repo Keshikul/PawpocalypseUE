@@ -315,7 +315,7 @@ def main() -> int:
         build(OUT)
         return 0
     from PIL import Image
-    work = ROOT / "build" / "atlas_check"
+    work = ROOT.parent / "build" / "atlas_check"
     build(work)
     bad = []
     names = sorted(p.name for p in work.iterdir())

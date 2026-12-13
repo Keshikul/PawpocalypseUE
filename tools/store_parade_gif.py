@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import pack_atlas as PA  # noqa: E402
 
 SVG = ROOT / "SourceArt" / "svg"
-OUT = ROOT / "build" / "steam" / "clips" / "gif" / "enemy_parade.gif"
+OUT = ROOT.parent / "build" / "steam" / "clips" / "gif" / "enemy_parade.gif"
 FPS = 30
 SS = 2   # supersampling
 REALMS = ["backyard", "alley", "park", "rooftop", "sewer", "turf", "portal", "mythic", "kitchen", "vet", "factory",

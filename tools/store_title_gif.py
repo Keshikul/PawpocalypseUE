@@ -26,7 +26,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 LOGO_SRC = Path(r"G:\My Drive\Games\Pawpocalypse\Promotional\Logo\recreated\source")
-OUT = ROOT / "build" / "steam" / "clips" / "gif" / "title_dance.gif"
+OUT = ROOT.parent / "build" / "steam" / "clips" / "gif" / "title_dance.gif"
 FPS = 30
 LOOP_S = 2.4          # one loop: the hop runs along the word once, the rock swings twice
 HOP = 0.16            # a letter's hop, a share of the word's height

@@ -63,7 +63,7 @@ def main():
            "-nullrhi", "-unattended", "-nop4", "-SCCProvider=None", "-stdout", "-log", "-PawUsKeyboard"]
     r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     text = r.stdout + r.stderr
-    log = os.path.join(ROOT, "build", "automation_%s.log" % re.sub(r"[^\w.]", "_", filt))
+    log = os.path.join(os.path.dirname(ROOT), "build", "automation_%s.log" % re.sub(r"[^\w.]", "_", filt))
     os.makedirs(os.path.dirname(log), exist_ok=True)
     with open(log, "w", encoding="utf-8") as f:
         f.write(text)

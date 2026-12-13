@@ -494,5 +494,5 @@ if __name__ == "__main__":
                 print("%-8s %-6s x %.3f  y %.3f  width %.3f" % (group, what, x, y, w))
         print("paw pivot u %.3f  v %.3f" % paw_pivot())
         sys.exit(0)
-    for row in build(sys.argv[1] if len(sys.argv) > 1 else "build/sticker_art"):
+    for row in build(sys.argv[1] if len(sys.argv) > 1 else str(pathlib.Path(__file__).resolve().parents[3] / "build" / "sticker_art")):
         print("%-16s %-30s %3d parts, k %.3f" % row)

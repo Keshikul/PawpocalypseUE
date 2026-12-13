@@ -705,7 +705,7 @@ def main():
         d.text((cx + 14, cy + 150), "%s   right: %dpx" % (name, small), fill=PAL.INK)
     d.text((14, 8), "one dominant silhouette cue each - see the enemy shape bible",
            fill=PAL.INK)
-    out = pathlib.Path("build/sweet_shapes.png")
+    out = pathlib.Path(__file__).resolve().parents[3] / "build" / "sweet_shapes.png"
     out.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out)
     print("wrote %s (%dx%d)" % (out, sheet.width, sheet.height))

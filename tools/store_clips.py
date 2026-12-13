@@ -50,7 +50,7 @@ import unreal_procs  # noqa: E402
 EDITOR = r"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 GIFSICLE = Path("C:/Users/Keshi/tools/gifsicle/gifsicle.exe")
-OUT = ROOT / "build" / "steam" / "clips"
+OUT = ROOT.parent / "build" / "steam" / "clips"
 TAKES = OUT / "takes"
 SAVES = OUT / "saves"
 FRAMES = ROOT / "Saved" / "PawClips"

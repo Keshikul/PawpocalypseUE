@@ -122,7 +122,7 @@ def route_cmd(route, build):
         return ([sys.executable, os.path.join(ROOT, "tools", "packaged_soak.py"), "--build", build, "--speed", "20", "--arg=" + VALIDATION],
                 os.path.join(build, "Windows", "Pawpocalypse", "Saved", "Logs", "Pawpocalypse.log"))
     return ([sys.executable, os.path.join(ROOT, "tools", "packaged_bench.py"), "--build", build, "--runs", "1", "--no-budget",
-             "--arg=" + VALIDATION], os.path.join(ROOT, "build", "bench", "run1", "Pawpocalypse.log"))
+             "--arg=" + VALIDATION], os.path.join(os.path.dirname(ROOT), "build", "bench", "run1", "Pawpocalypse.log"))
 
 
 def self_test():
@@ -179,7 +179,7 @@ def self_test():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--route", choices=["soak", "bench"], default="soak")
-    ap.add_argument("--build", default=os.path.join(ROOT, "build", "package"))
+    ap.add_argument("--build", default=os.path.join(os.path.dirname(ROOT), "build", "package"))
     ap.add_argument("--log", help="judge an existing log instead of running")
     ap.add_argument("--self-test", action="store_true")
     args = ap.parse_args()
@@ -205,8 +205,8 @@ def main():
         return 1
     misses, news = parse(text)
     passed, out = judge(misses, news, project_materials(), route_ok)
-    os.makedirs(os.path.join(ROOT, "build", "pso"), exist_ok=True)
-    with open(os.path.join(ROOT, "build", "pso", "report.txt"), "w", encoding="utf-8") as f:
+    os.makedirs(os.path.join(os.path.dirname(ROOT), "build", "pso"), exist_ok=True)
+    with open(os.path.join(os.path.dirname(ROOT), "build", "pso", "report.txt"), "w", encoding="utf-8") as f:
         f.write("log: %s\nroute: %s\n" % (log, "existing log" if args.log else args.route) + "\n".join(out) + "\n")
     print("\n".join(out))
     return 0 if passed else 1

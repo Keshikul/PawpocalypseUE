@@ -291,7 +291,7 @@ TEST_CASE("PcJobs matches Godot's GameState job functions on 1,000 random states
 
 TEST_CASE("Long: PcJobs matches all 3,000 Godot job rows" * doctest::test_suite("long") * doctest::skip())
 {
-	const JobsResult R = RunJobsFixture(DataDir() + "/../build/jobs_godot_full.tsv");
+	const JobsResult R = RunJobsFixture(DataDir() + "/../../build/jobs_godot_full.tsv");
 	CHECK(R.Rows == 3000);
 }
 

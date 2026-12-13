@@ -33,7 +33,7 @@ from store_psd import Layers, psd_matches, save_psd  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = Path(r"G:\My Drive\Games\Pawpocalypse\Promotional\Steam\store-images\key-art\source")
-OUT = ROOT / "build" / "steam" / "store_art"
+OUT = ROOT.parent / "build" / "steam" / "store_art"
 
 SIZES = {
     "main_capsule": (1232, 706), "header_capsule": (920, 430), "library_header": (920, 430),

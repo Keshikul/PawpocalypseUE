@@ -110,7 +110,7 @@ def main() -> int:
         generate(DEST)
         print("build_art: %d files -> %s" % (len(tree(DEST)), DEST.relative_to(ROOT)))
         return 0
-    work = ROOT / "build" / "art" / "check"
+    work = ROOT.parent / "build" / "art" / "check"
     generate(work)
     got = tree(work)
     bad = compare("SourceArt/svg", tree(DEST), got)

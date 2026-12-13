@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[2]
 ATLAS = ROOT / "SourceArt" / "png" / "atlas"
 FONTS = ROOT / "SourceArt" / "fonts"
-OUT = ROOT / "build" / "review" / "c5_boss_summon.png"
+OUT = ROOT.parent / "build" / "review" / "c5_boss_summon.png"
 
 INK = (42, 33, 49, 255)
 PANEL = (255, 248, 235, 255)       # UI_PANEL

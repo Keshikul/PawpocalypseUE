@@ -26,8 +26,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLES = ROOT / "Content" / "Pawpocalypse" / "Localization" / "Strings"
-DRAFTS = max((ROOT / "docs").glob("TEXT-DRAFT-*.csv"), default=ROOT / "docs" / "TEXT-DRAFT-none.csv")  # the newest
-OUT = ROOT / "build" / "look"
+DRAFTS = max((ROOT.parent / "docs").glob("TEXT-DRAFT-*.csv"), default=ROOT.parent / "docs" / "TEXT-DRAFT-none.csv")  # the newest
+OUT = ROOT.parent / "build" / "look"
 
 LINE_CHARS = 60      # a line that does not wrap (labels, buttons, status lines)
 WRAP_CHARS = 120     # a description that wraps in its panel (descriptions, blurbs, notes, hints): the whole text

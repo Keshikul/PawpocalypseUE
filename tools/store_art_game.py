@@ -40,7 +40,7 @@ from store_psd import Layers, psd_matches, save_psd  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SVG = ROOT / "SourceArt" / "svg"
-OUT = ROOT / "build" / "steam" / "store_art_game"
+OUT = ROOT.parent / "build" / "steam" / "store_art_game"
 DRIVE = Path(r"G:\My Drive\Games\Pawpocalypse\Promotional")
 LOGOS = {"recreated": DRIVE / "Logo" / "recreated" / "pawpocalypse_logo_recreated.png",
          "original": DRIVE / "Logo" / "gemini" / "logo_3840.png"}

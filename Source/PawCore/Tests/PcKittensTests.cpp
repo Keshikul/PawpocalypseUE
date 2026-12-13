@@ -323,7 +323,7 @@ TEST_CASE("Kittens match Godot: getters, pool size, orbit slot, pick, overcrowdi
 
 TEST_CASE("Long: kittens match all 3,000 Godot rows" * doctest::test_suite("long") * doctest::skip())
 {
-	const KittensResult R = RunKittensFixture(DataDir() + "/../build/kittens_godot_full.tsv");
+	const KittensResult R = RunKittensFixture(DataDir() + "/../../build/kittens_godot_full.tsv");
 	CHECK(R.Rows == 3000);
 }
 

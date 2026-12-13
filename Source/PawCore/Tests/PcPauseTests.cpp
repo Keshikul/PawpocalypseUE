@@ -254,7 +254,7 @@ TEST_CASE("Pause: every press matches the real pause_menu.tscn")
 
 TEST_CASE("Pause: the long suite runs all 2,000 pause rows" * doctest::test_suite("long") * doctest::skip())
 {
-	const FResult R = RunPauseFixture(DataDir() + "/../build/pause_godot_full.tsv");
+	const FResult R = RunPauseFixture(DataDir() + "/../../build/pause_godot_full.tsv");
 	CHECK(R.Rows == 2000);
 }
 

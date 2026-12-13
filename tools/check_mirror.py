@@ -40,8 +40,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import pawsim  # noqa: E402
 
-SIM_EXE = ROOT / "build" / "pawcore_tests" / "pawcore_sim.exe"
-WORK = ROOT / "build" / "mirror"
+SIM_EXE = ROOT.parent / "build" / "pawcore_tests" / "pawcore_sim.exe"
+WORK = ROOT.parent / "build" / "mirror"
 REL_TOL = 1e-9
 
 # Must match FIXTURE / FIXTURE_BRANCHES in the Godot repo's ci/check_mirror.gd. Duplicated, not shared: the two sides

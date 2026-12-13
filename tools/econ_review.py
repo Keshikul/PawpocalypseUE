@@ -36,7 +36,7 @@ PROJ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJ / "tools"))
 import pawsim as P  # noqa: E402
 
-OUT = PROJ / "build" / "econ"
+OUT = PROJ.parent / "build" / "econ"
 
 STATE = None
 CLOCK = [0]

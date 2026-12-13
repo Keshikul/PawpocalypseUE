@@ -968,7 +968,7 @@ def main():
         img = S.to_image(parts, S.SIZE).resize((cell - 40, cell - 40), Image.LANCZOS)
         ps.paste(img, (cx + 20, cy + 6), img)
         pd.text((cx + 6, cy + cell - 28), name.replace("prop_", ""), fill=PAL.INK)
-    pp = ROOT / "build" / "sweet_props_all.png"
+    pp = ROOT.parent / "build" / "sweet_props_all.png"
     ps.save(pp)
     print("wrote %s (%dx%d)" % (pp, ps.width, ps.height))
 
@@ -988,7 +988,7 @@ def main():
         sheet.paste(quad.resize((cell - 16, cell - 40), Image.LANCZOS), (cx + 8, cy + 4))
         d.text((cx + 8, cy + cell - 32), "%s  %s" % (t, TIERS[t].split("_", 2)[2]),
                fill=PAL.INK)
-    p = ROOT / "build" / "sweet_floors.png"
+    p = ROOT.parent / "build" / "sweet_floors.png"
     p.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(p)
     print("wrote %s (%dx%d) - review before --write" % (p, sheet.width, sheet.height))

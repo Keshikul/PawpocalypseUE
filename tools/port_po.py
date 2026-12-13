@@ -42,7 +42,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 STRINGS = ROOT / "Content" / "Pawpocalypse" / "Localization" / "Strings"
 OUT = ROOT / "Content" / "Pawpocalypse" / "Localization" / "Translations"
-REPORT = ROOT / "build" / "loc" / "port_po.md"
+REPORT = ROOT.parent / "build" / "loc" / "port_po.md"
 TABLES = ("ST_UI", "ST_Data", "ST_Tree")
 
 # Godot's locale -> the Unreal culture (Steam's language in brackets). es_MX was Godot's Latin American Spanish: es-419.
@@ -272,7 +272,7 @@ def main():
         rows = sum(x for x, _ in t.values())
         total = sum(y for _, y in t.values())
         print("%-8s %4d / %d rows" % (culture, rows, total))
-    print("port_po: %d files -> %s; report %s" % (len(files), OUT.relative_to(ROOT), REPORT.relative_to(ROOT)))
+    print("port_po: %d files -> %s; report %s" % (len(files), OUT.relative_to(ROOT), REPORT.relative_to(ROOT.parent)))
     return 0
 
 

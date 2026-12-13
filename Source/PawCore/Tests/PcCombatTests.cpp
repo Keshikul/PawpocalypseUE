@@ -167,7 +167,7 @@ TEST_CASE("PcCombat matches Godot's CombatResolver bit for bit on 2,000 random s
 TEST_CASE("Long: PcCombat matches all 5,000 Godot CombatResolver rows" * doctest::test_suite("long") * doctest::skip())
 {
 	// build/combat_godot_full.tsv comes from `py tools/make_godot_fixtures.py` (the real Godot code; not in git).
-	const FixtureResult R = RunCombatFixture(DataDir() + "/../build/combat_godot_full.tsv");
+	const FixtureResult R = RunCombatFixture(DataDir() + "/../../build/combat_godot_full.tsv");
 	CHECK(R.Rows == 5000);
 	MESSAGE("overkill bounty rows within a few ulps (pow differs by C runtime): " << R.PowUlpRows);
 }

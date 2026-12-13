@@ -21,7 +21,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 ICON = ROOT / "SourceArt" / "icon" / "Pawpocalypse.ico"
-SOURCE = ROOT / "build" / "steam" / "store_art_game" / "upload" / "shortcut_icon.png"
+SOURCE = ROOT.parent / "build" / "steam" / "store_art_game" / "upload" / "shortcut_icon.png"
 SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256]
 
 

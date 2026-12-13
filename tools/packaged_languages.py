@@ -25,7 +25,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TRANSLATIONS = os.path.join(ROOT, "Content", "Pawpocalypse", "Localization", "Translations")
-OUT = os.path.join(ROOT, "build", "loc", "package")
+OUT = os.path.join(os.path.dirname(ROOT), "build", "loc", "package")
 
 
 def expected_cultures():
@@ -95,7 +95,7 @@ def sheet(cultures):
 def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # the lines hold every script
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--build", default=os.path.join(ROOT, "build", "package"))
+    ap.add_argument("--build", default=os.path.join(os.path.dirname(ROOT), "build", "package"))
     ap.add_argument("--start", default="ru", help="the culture the first run starts in (-culture=)")
     ap.add_argument("--timeout", type=float, default=300.0)
     args = ap.parse_args()

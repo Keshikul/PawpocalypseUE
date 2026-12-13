@@ -137,7 +137,7 @@ def run_editor(mode, data_dir):
     cmd = [EDITOR, UPROJECT, "-run=pythonscript", "-script=" + script, "-nullrhi", "-unattended", "-nop4",
            "-SCCProvider=None", "-stdout"]
     r = subprocess.run(cmd, capture_output=True, text=True, env=env, encoding="utf-8", errors="replace")
-    log = os.path.join(ROOT, "build", "import_data_%s.log" % mode)
+    log = os.path.join(os.path.dirname(ROOT), "build", "import_data_%s.log" % mode)
     os.makedirs(os.path.dirname(log), exist_ok=True)
     with open(log, "w", encoding="utf-8") as f:
         f.write(r.stdout + r.stderr)
@@ -164,7 +164,7 @@ def verdict(result):
 def self_test():
     """The parity check must catch one changed cell: a scratch copy of Data with one HP nudged, checked (not imported)."""
     import shutil
-    scratch = os.path.join(ROOT, "build", "import_data_selftest")
+    scratch = os.path.join(os.path.dirname(ROOT), "build", "import_data_selftest")
     shutil.rmtree(scratch, ignore_errors=True)
     shutil.copytree(DATA, scratch)
     p = os.path.join(scratch, "EnemyData.csv")

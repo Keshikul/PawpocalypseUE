@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 EDITOR = r"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"
 UPROJECT = ROOT / "Pawpocalypse.uproject"
-SAVES = ROOT / "build" / "padplay" / "saves"
+SAVES = ROOT.parent / "build" / "padplay" / "saves"
 LOG = ROOT / "Saved" / "Logs" / "PawPadPlay.log"
 
 

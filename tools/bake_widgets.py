@@ -97,7 +97,7 @@ def from_shell(argv):
         if not run_editor(dict(os.environ, PAW_GRAFTS="", PAW_COLOURS="1")):
             return 1
         rules, _ambiguous = gen_paw_tokens.ui_rules(gen_paw_tokens.WIDGETS_SNAPSHOT)
-        placed, _kept, unplaced = gen_paw_tokens.preflight(rules, ROOT / "build" / "widget_colours.tsv",
+        placed, _kept, unplaced = gen_paw_tokens.preflight(rules, ROOT.parent / "build" / "widget_colours.tsv",
                                                             gen_paw_tokens.WIDGETS_SNAPSHOT)
         if unplaced:
             print("bake_widgets: REFUSED, %d saved colours no rule places:" % len(unplaced))
@@ -135,7 +135,7 @@ def run_editor(env):
     for l in lines:
         print(l[l.index("BAKE "):])
     if not any("BAKE DONE" in l for l in lines):
-        log = ROOT / "build" / "bake_widgets.log"
+        log = ROOT.parent / "build" / "bake_widgets.log"
         log.parent.mkdir(exist_ok=True)
         log.write_text(r.stdout + "\n--- stderr ---\n" + r.stderr, encoding="utf-8")
         print("bake_widgets: FAILED (log: %s)" % log)

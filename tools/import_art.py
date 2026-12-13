@@ -307,7 +307,7 @@ def from_shell(groups):
     for l in lines:
         print(l)
     if not any(l == "IMPORT DONE" for l in lines):
-        log = ROOT / "build" / "import_art.log"
+        log = ROOT.parent / "build" / "import_art.log"
         log.parent.mkdir(exist_ok=True)
         log.write_text(r.stdout + "\n--- stderr ---\n" + r.stderr, encoding="utf-8")
         print("import_art: FAILED (log: %s)" % log)

@@ -3445,7 +3445,7 @@ def main():
             if code != 0 or not ran:
                 clean_ok = False
                 # Keep the evidence: run_automation reuses one log per filter, so the next run would overwrite it.
-                keep = ROOT / "build" / ("sabotage_realm_clean_fail_%s.log" % test.replace(".", "_"))
+                keep = ROOT.parent / "build" / ("sabotage_realm_clean_fail_%s.log" % test.replace(".", "_"))
                 keep.write_text(out, encoding="utf-8")
                 print("FAILS    clean build: %s (exit %d, ran %s; output kept in %s)" % (test, code, ran, keep))
                 for line in out.splitlines():

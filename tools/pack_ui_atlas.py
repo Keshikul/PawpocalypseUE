@@ -149,7 +149,7 @@ def main() -> int:
         build(OUT)
         return 0
     from PIL import Image
-    work = ROOT / "build" / "ui_atlas_check"
+    work = ROOT.parent / "build" / "ui_atlas_check"
     for old in work.glob("*") if work.exists() else []:
         old.unlink()
     build(work)

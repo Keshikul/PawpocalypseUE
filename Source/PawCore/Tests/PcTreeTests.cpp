@@ -218,7 +218,7 @@ TEST_CASE("PcTree matches Godot's SkillTreeManager on 1,000 random states")
 
 TEST_CASE("Long: PcTree matches all 3,000 Godot SkillTreeManager rows" * doctest::test_suite("long") * doctest::skip())
 {
-	const TreeResult R = RunTreeFixture(DataDir() + "/../build/tree_godot_full.tsv");
+	const TreeResult R = RunTreeFixture(DataDir() + "/../../build/tree_godot_full.tsv");
 	CHECK(R.Rows == 3000);
 }
 

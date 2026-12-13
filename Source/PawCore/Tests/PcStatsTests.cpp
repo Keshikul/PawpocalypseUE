@@ -189,7 +189,7 @@ TEST_CASE("PcStats matches Godot's GameState._rebuild_stats() on 1,000 random pr
 TEST_CASE("Long: PcStats matches all 3,000 Godot _rebuild_stats() rows" * doctest::test_suite("long") * doctest::skip())
 {
 	// build/stats_godot_full.tsv comes from `py tools/make_godot_fixtures.py` (the real Godot code; not in git).
-	const StatsFixtureResult R = RunStatsFixture(DataDir() + "/../build/stats_godot_full.tsv");
+	const StatsFixtureResult R = RunStatsFixture(DataDir() + "/../../build/stats_godot_full.tsv");
 	CHECK(R.Rows == 3000);
 	MESSAGE("fields equal bit for bit: " << R.ExactFields << ", within a few ulps (pow): " << R.UlpFields << ", worst " << R.WorstUlps << " ulps");
 }

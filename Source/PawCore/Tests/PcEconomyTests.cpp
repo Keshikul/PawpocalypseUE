@@ -261,7 +261,7 @@ TEST_CASE("PcEconomy matches Godot's GameState economy on 1,000 random states")
 TEST_CASE("Long: PcEconomy matches all 3,000 Godot economy rows" * doctest::test_suite("long") * doctest::skip())
 {
 	// build/economy_godot_full.tsv comes from `py tools/make_godot_fixtures.py` (the real Godot code; not in git).
-	const EconomyResult R = RunEconomyFixture(DataDir() + "/../build/economy_godot_full.tsv");
+	const EconomyResult R = RunEconomyFixture(DataDir() + "/../../build/economy_godot_full.tsv");
 	CHECK(R.Rows == 3000);
 	MESSAGE("exact fields " << R.Exact << ", pow-derived fields within 1e-13: " << R.PowFields << ", summons " << R.SummonsCompared);
 }

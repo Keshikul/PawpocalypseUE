@@ -22,7 +22,7 @@ import safe_mutate
 
 ROOT = Path(__file__).resolve().parent.parent
 PRIVATE = ROOT / "Source" / "PawCore" / "Private"
-EXE = ROOT / "build" / "pawcore_tests" / "pawcore_tests.exe"
+EXE = ROOT.parent / "build" / "pawcore_tests" / "pawcore_tests.exe"
 BUILD = ["powershell", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "tools" / "build_pawcore_tests.ps1"), "-NoRun", "-TestsOnly"]
 
 # (name, file, exact original text, sabotaged text, doctest test-case filter, long-test scale)

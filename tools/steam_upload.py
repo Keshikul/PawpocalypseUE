@@ -21,8 +21,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CONTENT = ROOT / "build" / "package_steam" / "Windows"
-OUT = ROOT / "build" / "steam" / "upload"
+CONTENT = ROOT.parent / "build" / "package_steam" / "Windows"
+OUT = ROOT.parent / "build" / "steam" / "upload"
 STEAM_H = ROOT / "Source" / "Pawpocalypse" / "Platform" / "PawSteam.h"
 GAME_INI = ROOT / "Config" / "DefaultGame.ini"
 STEAM_EXE = CONTENT / "Pawpocalypse" / "Binaries" / "Win64" / "PawpocalypseSteam-Win64-Shipping.exe"

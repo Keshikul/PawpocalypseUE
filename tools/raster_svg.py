@@ -135,7 +135,7 @@ def main() -> int:
     for group in args.group or sorted(GROUPS):
         png_out = png_dir(group)
         if args.check:
-            work = ROOT / "build" / "raster_check" / group
+            work = ROOT.parent / "build" / "raster_check" / group
             n = run(group, work / "png")
             diff = same_tree(png_out, work / "png", "*.png")
             print("%s: %d SVGs, %s" % (group, n, "identical" if not diff else "DIFFERENT: " + ", ".join(diff[:8])))

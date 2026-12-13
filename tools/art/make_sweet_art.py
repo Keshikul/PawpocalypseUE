@@ -2626,7 +2626,7 @@ def main():
         print("wrote %d assets for batch %r" % (len(items), args.batch))
         return 0
 
-    out = ROOT / "build" / ("sweet_batch_%s.png" % args.batch)
+    out = ROOT.parent / "build" / ("sweet_batch_%s.png" % args.batch)
     img = sheet(args.batch, items, out)
     print("wrote %s (%dx%d) - review before --write" % (out, img.width, img.height))
     return 0

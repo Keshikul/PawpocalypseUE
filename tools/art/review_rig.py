@@ -37,7 +37,7 @@ import resvg_py                # noqa: E402
 
 ROOT = HERE.parent.parent
 RIGS = ROOT / "SourceArt" / "svg" / "rigs"
-OUT = ROOT / "build" / "review"
+OUT = ROOT.parent / "build" / "review"
 SS = R.SS
 PLUM = PAL.PLUM
 LOOP = 2.5          # seconds: STEP_HZ 2, FLAP_HZ 3.2, LIFT_HZ 0.8, the gull's 2.4 all loop in it

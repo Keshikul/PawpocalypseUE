@@ -185,7 +185,7 @@ TEST_CASE("The boss matches Godot's Boss node: damage, the shield, Shield Pierce
 
 TEST_CASE("Long: the boss matches all 3,000 Godot rows" * doctest::test_suite("long") * doctest::skip())
 {
-	const BossResult R = RunBossFixture(DataDir() + "/../build/boss_godot_full.tsv");
+	const BossResult R = RunBossFixture(DataDir() + "/../../build/boss_godot_full.tsv");
 	CHECK(R.Rows == 3000);
 }
 

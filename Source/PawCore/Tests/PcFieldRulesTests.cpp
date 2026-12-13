@@ -334,7 +334,7 @@ TEST_CASE("D33 E1: the roster ladder (one common, the next biome's common rare, 
 
 TEST_CASE("Long: PcFieldRules matches all 3,000 Godot field-rules rows" * doctest::test_suite("long") * doctest::skip())
 {
-	const FieldRulesResult R = RunFieldRulesFixture(DataDir() + "/../build/field_rules_godot_full.tsv");
+	const FieldRulesResult R = RunFieldRulesFixture(DataDir() + "/../../build/field_rules_godot_full.tsv");
 	CHECK(R.Rows == 3000);
 }
 

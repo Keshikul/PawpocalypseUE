@@ -580,7 +580,7 @@ def shrink_eyes(text: str) -> str:
 
 def self_test(ok, where, known) -> int:
     """Each rule fails on one planted fault in a copy under build/look_lint; the copy, unplanted, passes."""
-    work = ROOT / "build" / "look_lint" / "selftest"
+    work = ROOT.parent / "build" / "look_lint" / "selftest"
     if work.exists():
         shutil.rmtree(work)
     for fam in FAMILIES + ("rigs",):

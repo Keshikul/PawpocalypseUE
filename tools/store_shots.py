@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import unreal_procs  # noqa: E402
 
 EDITOR = r"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"
-OUT = ROOT / "build" / "steam" / "shots"
+OUT = ROOT.parent / "build" / "steam" / "shots"
 SAVES = OUT / "saves"
 
 # Every level up deals a card hand and holds the game until a card is taken (the first run, 2026-11-18: six of nine shots

@@ -211,7 +211,7 @@ TEST_CASE("PcHud JobPicker / PickJob match Godot's JobPicker on 1,000 random sta
 
 TEST_CASE("Long: PcHud JobPicker matches all 3,000 Godot picker rows" * doctest::test_suite("long") * doctest::skip())
 {
-	const PickerResult R = RunPickerFixture(PickerDataDir() + "/../build/job_picker_godot_full.tsv");
+	const PickerResult R = RunPickerFixture(PickerDataDir() + "/../../build/job_picker_godot_full.tsv");
 	CHECK(R.Rows == 3000);
 }
 

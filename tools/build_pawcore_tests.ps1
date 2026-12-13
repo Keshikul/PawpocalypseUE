@@ -21,7 +21,7 @@ $ErrorActionPreference = 'Stop'
 
 $Root = Split-Path -Parent $PSScriptRoot
 $Core = Join-Path $Root 'Source\PawCore'
-$Out = Join-Path $Root 'build\pawcore_tests'
+$Out = Join-Path (Split-Path -Parent $Root) 'build\pawcore_tests'
 New-Item -ItemType Directory -Force $Out | Out-Null
 
 $VsWhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'

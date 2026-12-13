@@ -497,7 +497,7 @@ TEST_CASE("PcProgress matches Godot's GameState mutations on 1,000 random states
 
 TEST_CASE("Long: PcProgress matches all 3,000 Godot mutation rows" * doctest::test_suite("long") * doctest::skip())
 {
-	const ProgressResult R = RunProgressFixture(DataDir() + "/../build/progress_godot_full.tsv");
+	const ProgressResult R = RunProgressFixture(DataDir() + "/../../build/progress_godot_full.tsv");
 	CHECK(R.Rows == 3000);
 }
 

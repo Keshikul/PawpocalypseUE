@@ -45,7 +45,7 @@ def from_shell():
     for l in lines:
         print(l[l.index("INPUT "):])
     if not any("INPUT DONE" in l for l in lines):
-        log = ROOT / "build" / "create_input_assets.log"
+        log = ROOT.parent / "build" / "create_input_assets.log"
         log.parent.mkdir(exist_ok=True)
         log.write_text(r.stdout + "\n--- stderr ---\n" + r.stderr, encoding="utf-8")
         print("create_input_assets: FAILED (log: %s)" % log)

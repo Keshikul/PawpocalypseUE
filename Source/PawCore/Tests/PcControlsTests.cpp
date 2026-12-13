@@ -509,7 +509,7 @@ TEST_CASE("Controls: every move on the page matches the real controls_panel.gd")
 
 TEST_CASE("Controls: the long suite runs all 1,500 rows" * doctest::test_suite("long") * doctest::skip())
 {
-	const FResult R = Run(DataDir() + "/../build/controls_godot_full.tsv");
+	const FResult R = Run(DataDir() + "/../../build/controls_godot_full.tsv");
 	CHECK(R.Rows == 1500);
 }
 

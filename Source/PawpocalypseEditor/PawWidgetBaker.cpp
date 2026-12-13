@@ -1023,7 +1023,7 @@ FString UPawWidgetBaker::ColourReport()
 				});
 		}
 	}
-	const FString File = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("build/widget_colours.tsv"));
+	const FString File = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("../build/widget_colours.tsv"));
 	if (!FFileHelper::SaveStringArrayToFile(Rows, *File))
 	{
 		return TEXT("FAILED: cannot write ") + File;

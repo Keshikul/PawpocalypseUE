@@ -232,7 +232,7 @@ def main():
         p = S.to_image(PROPS()["paving_tile"], P)
         sheet.paste(p, (10 + k * 64, y + 72), p)
 
-    out = pathlib.Path("build/sweet_props.png")
+    out = pathlib.Path(__file__).resolve().parents[3] / "build" / "sweet_props.png"
     out.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out)
     print("wrote %s (%dx%d)" % (out, sheet.width, sheet.height))

@@ -603,7 +603,7 @@ def main():
 
     if args.only:
         pieces = {k: v for k, v in pieces.items() if k.startswith(args.only)}
-    p = ROOT / "build" / ("sweet_ui%s.png" % (("_" + args.only.strip("_")) if args.only else ""))
+    p = ROOT.parent / "build" / ("sweet_ui%s.png" % (("_" + args.only.strip("_")) if args.only else ""))
     p.parent.mkdir(parents=True, exist_ok=True)
     img = sheet(pieces, p, "UI chrome and icons - on the panel colour they sit on")
     print("wrote %s (%dx%d) - review before --write" % (p, img.width, img.height))

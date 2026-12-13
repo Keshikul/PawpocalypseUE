@@ -18,7 +18,8 @@ Steam Next Fest (February 2027) ships the latest build of this game at the time 
 cancelled the February 2027 fest (2026-11-30); the next is June 14-21, 2027, and Q4 waits for the designer's new answer
 (`docs/DEMO-PLAN-2026-12-02.md`). Version 0.MINOR.PATCH (D21).
 
-**Start every session with `docs/00-START-HERE.md`, then the newest entry of `docs/HANDOFF-LOG.md`; end every session that changed
+**Start every session with `..\docs\00-START-HERE.md`, then the newest entry of `..\docs\HANDOFF-LOG.md` (docs/ and build/ live
+beside this folder since 2026-12-13: see Folders); end every session that changed
 anything by adding an entry there** (where the project is, what happened, what is open, the exact next step). The handoff is docs 00-13 (the
 numbers themselves are `Data/*.csv`; the appendices generated from Godot were deleted 2026-11-24).
 
@@ -165,6 +166,16 @@ Content/Pawpocalypse/      everything shipped (always cooked): Maps, Data, Art, 
 Data/                      CSV source of truth (the game's own, edited here)
 SourceArt/, SourceAudio/   generated SVGs / rasters (png gitignored) / audio sources (LFS)
 tools/                     exporters, importers, pawsim, art generators (tools/art), check_all
-docs/                      the handoff
+Build/Windows/             the engine's own (the cooker's file open order, gitignored); not the tools' build/
+```
+**Beside the project**, in `C:\Games\PawpocalypseUE` (designer, 2026-12-13: what is not the project itself lives outside the
+Unreal folder):
+```
+..\docs\                   the handoff (out of git since 2026-12-13; its history up to then is in git)
+..\build\                  every tool's output (packages, symbols, logs, reviews, Steam art and clips): `build/...` in this
+                           file, the docs and the tools' help means THIS folder (tools: ROOT.parent / "build")
+..\build\*_godot_full.tsv  the long suite's recorded fixtures (Tests: Data/../../build/): the tool that made them is gone,
+                           so they cannot be made again. Never delete them with the rest of build/
+..\reports\, ..\research_notes\   marketing write-ups and research
 ```
 Do not create folders outside this structure without asking.

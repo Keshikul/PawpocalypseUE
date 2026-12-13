@@ -174,7 +174,7 @@ def self_test():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--build", default=os.path.join(ROOT, "build", "package"))
+    ap.add_argument("--build", default=os.path.join(os.path.dirname(ROOT), "build", "package"))
     ap.add_argument("--seconds", type=float, default=20.0)
     ap.add_argument("--res", default="1280x800")
     ap.add_argument("--runs", type=int, default=3, help="at most this many runs (stops at the first clean pass)")
@@ -197,7 +197,7 @@ def main():
         print("packaged_bench: a packaged Pawpocalypse.exe is running; close it first (this never closes it for you)")
         return 2
     saved = os.path.join(game, "Saved")
-    out_dir = os.path.join(ROOT, "build", "bench")
+    out_dir = os.path.join(os.path.dirname(ROOT), "build", "bench")
     shutil.rmtree(out_dir, ignore_errors=True)
     runs = []
     for n in range(1, max(args.runs, 1) + 1):

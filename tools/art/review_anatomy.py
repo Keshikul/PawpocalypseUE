@@ -36,7 +36,7 @@ import resvg_py                # noqa: E402
 ROOT = HERE.parent.parent
 SS = R.SS
 PLUM = PAL.PLUM
-OUT = ROOT / "build" / "review" / "anatomy"
+OUT = ROOT.parent / "build" / "review" / "anatomy"
 
 def floor_of(stem: str) -> int:
     """The first floor (tier number) the drawing ships on (TierData, via look_lint.grounds)."""
@@ -216,7 +216,7 @@ def main() -> int:
             text(pad, y, line, 18, PLUM["lilac"])
             y += 27
 
-    out = ROOT / "build" / "review" / "anatomy.png"
+    out = ROOT.parent / "build" / "review" / "anatomy.png"
     img = sheet.resize((W, H), Image.LANCZOS)
     img = img.crop((0, 0, W, min(H, y + pad)))
     img.save(out)

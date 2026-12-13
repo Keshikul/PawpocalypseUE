@@ -24,7 +24,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $Root = Split-Path -Parent $PSScriptRoot
-$Logs = Join-Path $Root 'build\check_all'
+$Logs = Join-Path (Split-Path -Parent $Root) 'build\check_all'
 New-Item -ItemType Directory -Force $Logs | Out-Null
 $Results = New-Object System.Collections.ArrayList
 

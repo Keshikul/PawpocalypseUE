@@ -413,7 +413,7 @@ def main():
         sheet.paste(im2, ((pad + i * 220 + 90) * SS, (y + 36) * SS), im2)
         text(pad + i * 220, y + 110, name.replace("ui_cursor_", ""), 18, PLUM["lilac"])
 
-    out = ROOT / "build" / "review" / "d3_aura_strike.png"
+    out = ROOT.parent / "build" / "review" / "d3_aura_strike.png"
     out.parent.mkdir(parents=True, exist_ok=True)
     sheet.resize((W, H), Image.LANCZOS).save(out)
     print("wrote %s (%dx%d)" % (out, W, H))

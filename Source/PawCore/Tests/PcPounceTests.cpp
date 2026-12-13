@@ -171,7 +171,7 @@ TEST_CASE("Pounce matches Godot: getters, the Pounce cards, cooldown and damage"
 
 TEST_CASE("Long: Pounce matches all 3,000 Godot rows" * doctest::test_suite("long") * doctest::skip())
 {
-	const PounceResult R = RunPounceFixture(DataDir() + "/../build/pounce_godot_full.tsv");
+	const PounceResult R = RunPounceFixture(DataDir() + "/../../build/pounce_godot_full.tsv");
 	CHECK(R.Rows == 3000);
 }
 

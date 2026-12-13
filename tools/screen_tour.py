@@ -28,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
-OUT = ROOT / "build" / "tour"
+OUT = ROOT.parent / "build" / "tour"
 BIOME_SHOTS = ["biome_%d" % n for n in range(1, 13)]
 SHOTS = ["tab_upgrades", "tab_reawaken", "tab_realms", "tab_catches", "tab_awards", "tab_jobs", "tree_browse", "card_pick",
          "ceremony", "tree_spend", "unicorn", "job_picker", "victory"]
@@ -130,7 +130,7 @@ def fonts_set():
     sheet = Image.new("RGB", (cols * w, max(1, (len(got) + cols - 1) // cols) * h), (42, 33, 49))
     for i, g in enumerate(got):
         sheet.paste(Image.open(g).convert("RGB").resize((w, h)), ((i % cols) * w, (i // cols) * h))
-    dest = ROOT / "build" / "look" / "fonts_in_game.png"
+    dest = ROOT.parent / "build" / "look" / "fonts_in_game.png"
     dest.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(dest)
     print("tour: %d of %d languages shot; %s" % (len(got), len(names), dest))

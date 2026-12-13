@@ -249,7 +249,7 @@ def self_test():
     journaled first and restored on exit: tools/safe_mutate.py, power cuts included)."""
     if safe_mutate.recover():
         return 2
-    scratch = ROOT / "build" / "static_selftest"
+    scratch = ROOT.parent / "build" / "static_selftest"
     caught = {}
 
     def fresh():
@@ -287,7 +287,7 @@ def self_test():
             caught["generated: " + planted.name] = bool(check_generated())
 
     # The UI rules, each planted in a scratch copy of the UI folder and the table.
-    ui_copy = ROOT / "build" / "static_selftest_ui"
+    ui_copy = ROOT.parent / "build" / "static_selftest_ui"
     def fresh_ui():
         if ui_copy.exists():
             shutil.rmtree(ui_copy)
@@ -333,7 +333,7 @@ def self_test():
     shutil.rmtree(ui_copy, ignore_errors=True)
 
     # The packaging settings, each planted in a scratch copy of DefaultGame.ini.
-    ini_copy = ROOT / "build" / "static_selftest_ini"
+    ini_copy = ROOT.parent / "build" / "static_selftest_ini"
     ini_copy.mkdir(parents=True, exist_ok=True)
     ini = ini_copy / "DefaultGame.ini"
     real = GAME_INI.read_text(encoding="utf-8")

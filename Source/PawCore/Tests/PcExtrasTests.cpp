@@ -177,7 +177,7 @@ TEST_CASE("Extras match Godot: the paw's, the kill's and the spawner's nodes, th
 
 TEST_CASE("Long: extras match all 3,000 Godot rows" * doctest::test_suite("long") * doctest::skip())
 {
-	const ExtrasResult R = RunExtrasFixture(DataDir() + "/../build/extras_godot_full.tsv");
+	const ExtrasResult R = RunExtrasFixture(DataDir() + "/../../build/extras_godot_full.tsv");
 	CHECK(R.Rows == 3000);
 }
 

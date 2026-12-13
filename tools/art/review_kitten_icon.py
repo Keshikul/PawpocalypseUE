@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 ICONS = ROOT / "SourceArt" / "png" / "icons"
-OUT = ROOT / "build" / "review" / "c6_kitten_icon.png"
+OUT = ROOT.parent / "build" / "review" / "c6_kitten_icon.png"
 
 INK = (42, 33, 49, 255)            # #2A2131
 NODE = (30, 24, 38, 255)           # PawTreeTables NodeDark #1E1826

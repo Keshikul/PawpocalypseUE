@@ -420,7 +420,7 @@ TEST_CASE("Bindings: every rebind, reset, reload and apply matches the real inpu
 
 TEST_CASE("Bindings: the long suite runs all 3,000 rows" * doctest::test_suite("long") * doctest::skip())
 {
-	const FResult R = RunOps(DataDir() + "/../build/input_bindings_godot_full.tsv");
+	const FResult R = RunOps(DataDir() + "/../../build/input_bindings_godot_full.tsv");
 	CHECK(R.Rows == 3000);
 }
 

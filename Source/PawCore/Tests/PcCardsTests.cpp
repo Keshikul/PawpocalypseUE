@@ -181,7 +181,7 @@ TEST_CASE("PcCards matches Godot's CardManager on 1,000 random states")
 
 TEST_CASE("Long: PcCards matches all 3,000 Godot CardManager rows" * doctest::test_suite("long") * doctest::skip())
 {
-	const CardsResult R = RunCardsFixture(DataDir() + "/../build/cards_godot_full.tsv");
+	const CardsResult R = RunCardsFixture(DataDir() + "/../../build/cards_godot_full.tsv");
 	CHECK(R.Rows == 3000);
 }
 

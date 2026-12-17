@@ -97,6 +97,54 @@ def poop():
     return [(c, [((x - S.SIZE / 2) * k, (y - FX.POOP_GROUND_Y) * k) for x, y in ps]) for c, ps in layers]
 
 
+def convex(pts):
+    """True when the closed outline turns the same way at every corner (none straight back)."""
+    n, sign = len(pts), 0
+    for i in range(n):
+        (ax, ay), (bx, by), (cx, cy) = pts[i], pts[(i + 1) % n], pts[(i + 2) % n]
+        cross = (bx - ax) * (cy - by) - (by - ay) * (cx - bx)
+        if abs(cross) < 1e-12:
+            continue
+        s = 1 if cross > 0 else -1
+        if sign and s != sign:
+            return False
+        sign = s
+    return True
+
+
+def bomb_lines():
+    leaf = FX.bomb_leaf_outline()
+    if not convex(leaf):
+        raise SystemExit("fx_look.bomb_leaf_outline is not convex: PawVfx fans it from its centre")
+    L = []
+    L.append("\t// The Catnip Bomb (B2; the designer chose draft A 2026-12-17: \"Leaf burst is best but make the outer outline a more")
+    L.append("\t// natural color\"): a flash, a dark olive ring whose outer ink edge stops on the reach, leaves thrown to inside it, a")
+    L.append("\t// wash on the ground. Times in seconds from the kill; a fade's pair is (from, to).")
+    L.append("\tinline const FLinearColor BombFlash = %s;" % godot(FX.BOMB_FLASH))
+    L.append("\tinline const FLinearColor BombRing = %s;" % godot(FX.BOMB_RING))
+    L.append("\tinline const FLinearColor BombLeaf = %s;" % godot(FX.BOMB_LEAF))
+    L.append("\tinline const FLinearColor BombLeafVein = %s;" % godot(FX.BOMB_LEAF_VEIN))
+    L.append("\tinline const FLinearColor BombWash = %s;" % godot(FX.BOMB_WASH, FX.BOMB_WASH_ALPHA))
+    for name, key in (("BombSec", "BOMB_SEC"), ("BombFlashFrom", "BOMB_FLASH_FROM"), ("BombFlashGrow", "BOMB_FLASH_GROW"),
+                      ("BombFlashSec", "BOMB_FLASH_SEC"), ("BombFlashInk", "BOMB_FLASH_INK"), ("BombRingFrom", "BOMB_RING_FROM"),
+                      ("BombRingGrowSec", "BOMB_RING_GROW_SEC"), ("BombRingWidth", "BOMB_RING_WIDTH"),
+                      ("BombRingInk", "BOMB_RING_INK"), ("BombLeafPx", "BOMB_LEAF_PX"), ("BombLeafInk", "BOMB_LEAF_INK"),
+                      ("BombLeafVeinPx", "BOMB_LEAF_VEIN_PX"), ("BombLeafThrowSec", "BOMB_LEAF_THROW_SEC"),
+                      ("BombLeafSpin", "BOMB_LEAF_SPIN"), ("BombWashInSec", "BOMB_WASH_IN_SEC"),
+                      ("BombWashGrowSec", "BOMB_WASH_GROW_SEC")):
+        L.append("\tinline constexpr double %s = %.3f;" % (name, getattr(FX, key)))
+    for name, key in (("BombRingFade", "BOMB_RING_FADE"), ("BombLeafReach", "BOMB_LEAF_REACH"),
+                      ("BombLeafFade", "BOMB_LEAF_FADE"), ("BombWashFade", "BOMB_WASH_FADE")):
+        L.append("\tinline constexpr double %s[2] = { %.3f, %.3f };" % ((name,) + tuple(getattr(FX, key))))
+    L.append("\tinline constexpr int32 BombLeaves = %d;" % FX.BOMB_LEAVES)
+    L.append("\t// The leaf: a convex blade one unit long along +x, centred on (0, 0) (the stalk at -0.5, the tip at +0.5).")
+    L.append("\tinline constexpr double BombLeafPoints[][2] = {")
+    for i in range(0, len(leaf), 4):
+        L.append("\t\t" + " ".join("{ %.4f, %.4f }," % xy for xy in leaf[i:i + 4]))
+    L.append("\t};")
+    return L
+
+
 def render():
     parts = ART._cursor_paw(True)
     points, rows = [], []
@@ -228,6 +276,8 @@ def render():
         L.append("\t\t{ %d, %d, %d, %d, %d }," % (first, len(ps), r, g, b))
         first += len(ps)
     L.append("\t};")
+    L.append("")
+    L += bomb_lines()
     L.append("}")
     return "\n".join(L) + "\n"
 

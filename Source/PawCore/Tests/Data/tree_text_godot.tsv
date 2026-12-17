@@ -313,16 +313,16 @@ fx	last_stand	9	-	x2.80 damage while under 5 are left
 fx	last_stand	10	-	x3.00 damage while under 5 are left
 fx	last_stand	11	-	
 fx	legacy	0	-	
-fx	legacy	1	-	keep 5% of your Catnip, shop lines start at Lv 2, start in biome 2
-fx	legacy	2	-	keep 9% of your Catnip, shop lines start at Lv 4, start in biome 2
-fx	legacy	3	-	keep 13% of your Catnip, shop lines start at Lv 6, start in biome 3
-fx	legacy	4	-	keep 18% of your Catnip, shop lines start at Lv 9, start in biome 3
-fx	legacy	5	-	keep 23% of your Catnip, shop lines start at Lv 12, start in biome 4
-fx	legacy	6	-	keep 29% of your Catnip, shop lines start at Lv 15, start in biome 4
-fx	legacy	7	-	keep 35% of your Catnip, shop lines start at Lv 18, start in biome 5
-fx	legacy	8	-	keep 42% of your Catnip, shop lines start at Lv 22, start in biome 5
-fx	legacy	9	-	keep 46% of your Catnip, shop lines start at Lv 24, start in biome 6
-fx	legacy	10	-	keep 50% of your Catnip, shop lines start at Lv 26, start in biome 6
+fx	legacy	1	-	keep 5% of your Catnip, start in biome 2
+fx	legacy	2	-	keep 9% of your Catnip, start in biome 2
+fx	legacy	3	-	keep 13% of your Catnip, start in biome 3
+fx	legacy	4	-	keep 18% of your Catnip, start in biome 3
+fx	legacy	5	-	keep 23% of your Catnip, start in biome 4
+fx	legacy	6	-	keep 29% of your Catnip, start in biome 4
+fx	legacy	7	-	keep 35% of your Catnip, start in biome 5
+fx	legacy	8	-	keep 42% of your Catnip, start in biome 5
+fx	legacy	9	-	keep 46% of your Catnip, start in biome 6
+fx	legacy	10	-	keep 50% of your Catnip, start in biome 6
 fx	legacy	11	-	
 fx	levy	0	-	
 fx	levy	1	-	x20 Catnip every 100th kill
@@ -422,7 +422,7 @@ fx	pickpocket	9	-	recover 45% from mice that wander off
 fx	pickpocket	10	-	recover 50% from mice that wander off
 fx	pickpocket	11	-	
 fx	pied_piper	0	-	
-fx	pied_piper	1	-	mice arrive 280px around you, not at the edges
+fx	pied_piper	1	-	mice arrive 3px around you, not at the edges
 fx	pied_piper	2	-	
 fx	play_with_food	0	-	
 fx	play_with_food	1	-	x1.1 Catnip from a nearly-dead mouse

@@ -9,7 +9,7 @@
 // Pawpocalypse.UI.Hud.Press      a row press buys, answers on the frame, and a Kitten Count press wakes a kitten.
 // Pawpocalypse.UI.Hud.Dock       the dock's rect, on either side, measures the field; a click over it is not a Pounce.
 // Pawpocalypse.UI.Hud.HitTest    everything over the field is hit-test invisible.
-// Pawpocalypse.UI.Hud.Navigation tabs and rows have explicit rules; the focus target is a shown row; badges.
+// Pawpocalypse.UI.Hud.Navigation tabs and rows have explicit rules, the quick bar under them; the focus target is a shown row; badges.
 // Pawpocalypse.UI.Hud.Boss       the boss panel during a fight, and its after-word when the boss dies.
 // Pawpocalypse.UI.Hud.Realms     the stage line, the Bait button, every row as the player reads it, a press travels.
 // Pawpocalypse.UI.Hud.Reawaken   the payout lines, the two-press confirm (focus to Cancel), Cancel, the box, the reset.
@@ -248,8 +248,8 @@ bool FPawHudReadoutsTest::RunTest(const FString& Parameters)
 		TestTrue(FString::Printf(TEXT("%hs: its icon drawn"), U.Id.c_str()), W.Hud->GetRowButton(W.RowOf(U.Id.c_str()))->IsIconShown());
 	}
 	TestFalse(TEXT("affordable: not locked"), W.Hud->GetRowButton(Paw)->IsLocked());
-	const int32 Exec = W.RowOf("execute");
-	TestTrue(TEXT("unaffordable: locked"), Pc::UpgradeCostById(W.D(), P, "execute") > P.Catnip && W.Hud->GetRowButton(Exec)->IsLocked());
+	const int32 Exec = W.RowOf("kitten_count"); // the dearest first level (D46: Execute's fell under this test's 300 Catnip)
+	TestTrue(TEXT("unaffordable: locked"), Pc::UpgradeCostById(W.D(), P, "kitten_count") > P.Catnip && W.Hud->GetRowButton(Exec)->IsLocked());
 	TestTrue(TEXT("its price on the off plate"), W.Hud->GetRowButton(Exec)->IsPriceTagShown() && !W.Hud->GetRowButton(Exec)->IsPriceTagPayable());
 	TestTrue(TEXT("a locked row is still focusable (Slate-enabled)"), W.Hud->GetRowButton(Exec)->GetIsEnabled());
 	// R4e: the board's rows: the words on the left, a little bigger, taller.
@@ -657,8 +657,60 @@ bool FPawHudNavigationTest::RunTest(const FString& Parameters)
 		}
 		else
 		{
-			TestEqual(TEXT("the last row stops"), Rule(Column[I], EUINavigation::Down), EUINavigationRule::Stop);
+			// Playtest 2026-12-13 (note 18): on down to the quick bar (it was the end of the pad's reach).
+			Target = nullptr;
+			TestTrue(TEXT("the last row leads down to the quick bar"), Rule(Column[I], EUINavigation::Down, &Target) == EUINavigationRule::Explicit
+				&& Target == W.Hud->GetQuickButton(0));
 		}
+	}
+	// The quick bar (Settings, Skills, Save, Quit): left and right along it, up to the column's last row, down stops.
+	for (int32 I = 0; I < 4; ++I)
+	{
+		UWidget* Q = W.Hud->GetQuickButton(I);
+		if (!TestNotNull(FString::Printf(TEXT("quick %d"), I), Q))
+		{
+			continue;
+		}
+		Target = nullptr;
+		TestTrue(FString::Printf(TEXT("quick %d up to the last row"), I), Rule(Q, EUINavigation::Up, &Target) == EUINavigationRule::Explicit
+			&& Target == Column.Last());
+		TestEqual(FString::Printf(TEXT("quick %d down stops"), I), Rule(Q, EUINavigation::Down), EUINavigationRule::Stop);
+		Target = nullptr;
+		if (I < 3)
+		{
+			TestTrue(FString::Printf(TEXT("quick %d right to the next"), I), Rule(Q, EUINavigation::Right, &Target) == EUINavigationRule::Explicit
+				&& Target == W.Hud->GetQuickButton(I + 1));
+		}
+		else
+		{
+			TestEqual(TEXT("Quit stops on the right"), Rule(Q, EUINavigation::Right), EUINavigationRule::Stop);
+		}
+		Target = nullptr;
+		if (I > 0)
+		{
+			TestTrue(FString::Printf(TEXT("quick %d left to the one before"), I), Rule(Q, EUINavigation::Left, &Target) == EUINavigationRule::Explicit
+				&& Target == W.Hud->GetQuickButton(I - 1));
+		}
+	}
+	// The dock's own navigator (in play the dock takes up, down and press itself, TickRepeat, so the rules above are never
+	// asked there; the pad tour walks it for real): the quick bar one stop under the last row, the column wrapping through
+	// it; left and right along the bar, stopping at its ends; a row's left and right stay the tabs'.
+	{
+		UWidget* Q0 = W.Hud->GetQuickButton(0);
+		UWidget* Q1 = W.Hud->GetQuickButton(1);
+		UWidget* Q2 = W.Hud->GetQuickButton(2);
+		UWidget* Q3 = W.Hud->GetQuickButton(3);
+		TestEqual(TEXT("the four quick buttons are the bar"), W.Hud->QuickColumn().Num(), 4);
+		TestTrue(TEXT("navigator: down from the last row to the quick bar"), W.Hud->DockStepTarget(Column.Last(), 1) == Q0);
+		TestTrue(TEXT("navigator: up from Save to the last row"), W.Hud->DockStepTarget(Q2, -1) == Column.Last());
+		TestTrue(TEXT("navigator: down from Quit wraps to the top"), W.Hud->DockStepTarget(Q3, 1) == Column[0]);
+		TestTrue(TEXT("navigator: up from the top wraps to the quick bar"), W.Hud->DockStepTarget(Column[0], -1) == Q0);
+		TestTrue(TEXT("navigator: rows still step one by one"), Column.Num() > 2 && W.Hud->DockStepTarget(Column[1], 1) == Column[2]);
+		TestTrue(TEXT("along the bar: right"), W.Hud->QuickStepTarget(Q0, 1) == Q1);
+		TestTrue(TEXT("along the bar: left"), W.Hud->QuickStepTarget(Q2, -1) == Q1);
+		TestNull(TEXT("the bar's right end stops"), W.Hud->QuickStepTarget(Q3, 1));
+		TestNull(TEXT("the bar's left end stops"), W.Hud->QuickStepTarget(Q0, -1));
+		TestNull(TEXT("a row's right is not the bar's"), W.Hud->QuickStepTarget(Column[1], 1));
 	}
 	// D18 (S4): the buy amount's switch, left and right along it; each of the four up to the tab, down to the first row.
 	for (int32 I = 0; W.Hud->GetAmountButton(I); ++I)
@@ -797,14 +849,18 @@ bool FPawHudRealmsTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("here wears the paw"), W.Hud->GetRealmButton(0)->GetIconName(), PawUi::TabIconName(TEXT("upgrades")));
 	TestFalse(TEXT("here's row is not enabled in PcHud (a press is nothing)"), Pc::RealmRow(D, P, 0).bEnabled);
 	TestTrue(TEXT("its words on the left"), W.Hud->GetRealmButton(0)->bAlignLeft);
-	const double Owed = Pc::CatnipUntilUnlocked(P, D.Tiers[1]);
+	const double Owed = Pc::CatnipUntilUnlocked(D, P, D.Tiers[1]);
 	TestEqual(TEXT("the next biome names the Catnip it still wants"), S(W.Hud->GetRealmButton(1)->GetLabel()),
 		FString::Printf(TEXT("%s — earn %s more"), *Next, *S(PawText::Amount(Owed))));
 	TestTrue(TEXT("and is locked"), W.Hud->GetRealmButton(1)->IsLocked());
 	TestEqual(TEXT("and wears Catnip (what it is missing)"), W.Hud->GetRealmButton(1)->GetIconName(), PawUi::CurrencyIconName(TEXT("catnip")));
 	TestEqual(TEXT("a biome further off wears the lock"), W.Hud->GetRealmButton(static_cast<int32>(D.Tiers.size()) - 1)->GetIconName(),
 		FString(TEXT("ui_lock")));
+	// D46: the goal counts the Catnip earned since the count began (the new game), not this run's.
+	Pc::AdvanceOpenBiomes(D, P);
 	P.LifetimeCatnipThisCycle += D.Tiers[1].CatnipToUnlock + 1.0;
+	P.LifetimeCatnipEver += D.Tiers[1].CatnipToUnlock + 1.0;
+	Pc::AdvanceOpenBiomes(D, P);
 	W.Hud->RefreshNow();
 	TestEqual(TEXT("open: travel"), S(W.Hud->GetRealmButton(1)->GetLabel()), FString::Printf(TEXT("Travel: %s"), *Next));
 	TestFalse(TEXT("and pressable"), W.Hud->GetRealmButton(1)->IsLocked());
@@ -968,8 +1024,9 @@ bool FPawHudReawakenTest::RunTest(const FString& Parameters)
 	// deeper than it or shallower, and never in the first biome. (With no Menu stack there is no spend step, so the HUD
 	// travels when the ceremony ends, as Godot's _travel_to_starting_biome does with no tree in the scene;
 	// tools/check_godot_reawaken_travel.py.)
+	// D46 as revised (2026-12-14): Legacy still names the starting biome (its free shop levels are gone).
 	Pc::CheatUnlockAllTiers(D, P);
-	P.BranchLevels["legacy"] = 10; // Legacy level 10: start in biome 6
+	P.BranchLevels["legacy"] = 10; // Legacy level 10: start in biome 6 (two levels a biome since 2026-12-14, round 5)
 	const int64 Start = Pc::StartingBiomeIndex(D, P) - 1;
 	TestEqual(TEXT("Territory asks for the sixth biome"), Start, int64(5));
 	int64 Count = P.ReawakenCount;
@@ -984,6 +1041,8 @@ bool FPawHudReawakenTest::RunTest(const FString& Parameters)
 		PlayOutCeremony();
 		TestEqual(FString::Printf(TEXT("from biome %d: in the sixth biome at once"), From + 1),
 			W.Realm->GetSim().Field.TierIndex, Start);
+		TestTrue(TEXT("D46: the starting biome and those before it are open, the one after it locked again"),
+			Pc::IsBiomeUnlocked(D, P, D.Tiers[1]) && Pc::IsBiomeUnlocked(D, P, D.Tiers[5]) && !Pc::IsBiomeUnlocked(D, P, D.Tiers[6]));
 		TestEqual(TEXT("and the progress says so"), FString(UTF8_TO_TCHAR(P.CurrentBiomeId.c_str())),
 			FString(UTF8_TO_TCHAR(D.Tiers[static_cast<size_t>(Start)].Id.c_str())));
 		for (int32 F = 0; F < 200; ++F)
@@ -1436,8 +1495,8 @@ bool FPawHudTooltipTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("the price"), Tip->IsCostShown());
 	TestEqual(TEXT("the price's words"), S(Tip->GetCost()), S(PawText::Amount(Cost)));
 	TestFalse(TEXT("short: the off plate"), Tip->IsCostPayable());
-	TestTrue(TEXT("short: the red chip"), Tip->IsBlockShown());
-	TestEqual(TEXT("short: how much more"), S(Tip->GetBlock()), FString::Printf(TEXT("Need %s more"), *S(PawText::Amount(Cost * 0.75))));
+	// Playtest 2026-12-13 (note 27): the price alone, no "Need X more" chip.
+	TestFalse(TEXT("short: no 'Need X more' chip, the price alone"), Tip->IsBlockShown());
 
 	P.Catnip = Cost;
 	W.Hud->ShowRowTip(Paw);
@@ -1454,9 +1513,14 @@ bool FPawHudTooltipTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Kitten Count next"), S(Tip->GetNext()),
 		S(PawText::Count(static_cast<int64>(W.D().FindUpgrade("kitten_count")->EffectPerLevel))));
 
-	// Maxed: Now only, MAX on the chip, nothing red.
+	// D46: a share has no cap; fifty levels in it still sells the next one.
 	P.UpgradeLevels["crit_chance"] = 50;
 	W.Hud->ShowRowTip(W.RowOf("crit_chance"));
+	TestTrue(TEXT("a share never maxes: Next shown"), Tip->IsNextShown());
+	TestTrue(TEXT("and under 100%"), Pc::RebuildStats(W.D(), P).CritChance < 1.0);
+	// Maxed (Kitten Count, one of the two capped lines): Now only, MAX on the chip, nothing red.
+	P.UpgradeLevels["kitten_count"] = 60;
+	W.Hud->ShowRowTip(W.RowOf("kitten_count"));
 	TestFalse(TEXT("maxed: no Next"), Tip->IsNextShown());
 	TestEqual(TEXT("maxed: the chip says MAX"), S(Tip->GetCost()), FString(TEXT("MAX")));
 	TestFalse(TEXT("maxed: no red chip"), Tip->IsBlockShown());
@@ -1473,6 +1537,30 @@ bool FPawHudTooltipTest::RunTest(const FString& Parameters)
 	W.Hud->Pump(0.016);
 	TestFalse(TEXT("the tick hides it when no row rings"), Tip->IsShown());
 	TestEqual(TEXT("and forgets the row"), W.Hud->GetTipRow(), static_cast<int32>(INDEX_NONE));
+
+	// Playtest 2026-12-13 (note 4): the mouse over a row out of reach shows its tooltip. The row is locked (its interaction
+	// off, so Common UI never hovers it); Slate's enter reaches the widget all the same (its own SObjectWidget, as a pointer
+	// over it sends).
+	P.UpgradeLevels["kitten_count"] = 1;
+	P.Catnip = 0.0;
+	W.Hud->RefreshNow();
+	UPawButton* PawRow = W.Hud->GetRowButton(Paw);
+	if (TestNotNull(TEXT("the Paw Damage row"), PawRow))
+	{
+		TestTrue(TEXT("out of reach: the row is locked"), PawRow->IsLocked());
+		// The whole HUD's Slate, held: the scan reads the dock's and the row's IsVisible, which asks the Slate widget (false
+		// for every widget without one, as in a headless test: KB U/09 §3). The row's own is then the one inside it.
+		const TSharedRef<SWidget> HudSlate = W.Hud->TakeWidget();
+		const TSharedRef<SWidget> Slate = PawRow->TakeWidget();
+		Slate->OnMouseEnter(FGeometry(), FPointerEvent());
+		TestTrue(TEXT("the pointer is over it"), PawRow->IsPointerOver());
+		W.Hud->Pump(0.016);
+		TestTrue(TEXT("a locked row under the mouse shows its tooltip"), Tip->IsShown());
+		TestEqual(TEXT("...its own"), W.Hud->GetTipRow(), Paw);
+		Slate->OnMouseLeave(FPointerEvent());
+		W.Hud->Pump(0.016);
+		TestFalse(TEXT("the pointer gone: hidden"), Tip->IsShown());
+	}
 	W.Close();
 	return true;
 }

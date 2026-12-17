@@ -12,6 +12,8 @@ One source for the review sheet (tools/art/review_d3.py) and the game (tools/gen
 was approved is what ships. Timing, sizes of the arc and the claws, and when each part shows stay Godot's (vfx_swipe.gd).
 """
 
+import math
+
 import palette as PAL
 
 # The aura (playtest 2026-11-26, note 31: "the aura shouldn't have a huge round outline. just feather is good"): the fill
@@ -127,3 +129,52 @@ RING_FILL_ALPHA = 0.14       # the inner rings
 RING_FLOW = 0.5              # inner rings a second the colours move outward
 RING_GROW_SEC = 0.35         # from nothing to the full radius on the drop (ease out)
 RING_FADE_SEC = 0.45         # the last seconds: the ring fades and the poop shrinks away
+
+# The Catnip Bomb (B2; playtest 2026-12-16, note 3: "it also needs vfx"). The designer chose draft A of the review sheet
+# (tools/art/review_catnip_bomb.py), 2026-12-17: "Leaf burst is best but make the outer outline a more natural color".
+# A cream flash at the kill; a ring that runs out to the bomb's reach and stops there, its outer ink edge on the reach;
+# catnip leaves thrown out to just inside it, spinning; a light green wash on the ground over what it hits. The ring was
+# the UI's yellow; it is a dark olive now (the bestiary's toadWart): measured against every biome's floor it stands out
+# as far as the yellow did (its closest floor, the Turf's, delta E 33; the catnip greens tie with the green floors, 11 to
+# 19). Times are seconds from the kill; a pair is (from, to) of a fade from full to clear.
+BOMB_SEC = 0.50
+BOMB_FLASH = PAL.STICKER["rim"]
+BOMB_FLASH_FROM = 0.32       # its radius at the kill, a share of the reach
+BOMB_FLASH_GROW = 0.25       # what it grows by (ease out) over BOMB_FLASH_SEC
+BOMB_FLASH_SEC = 0.10        # it fades out over the same time
+BOMB_FLASH_INK = 3.0         # px, its ink edge
+BOMB_RING = PAL.STICKER_CREATURES["toadWart"]
+BOMB_RING_FROM = 0.30        # the ring's outer edge at the kill, a share of the reach
+BOMB_RING_GROW_SEC = 0.18    # to the reach (ease out)
+BOMB_RING_WIDTH = 10.0       # px, its colour
+BOMB_RING_INK = 3.0          # px, an ink edge each side; the outer one ends on the reach
+BOMB_RING_FADE = (0.28, 0.50)
+BOMB_LEAF = PAL.STICKER_CREATURES["rainbow3"]
+BOMB_LEAF_VEIN = PAL.STICKER["good"]
+BOMB_LEAVES = 12             # at full effects (fewer at a lower effects setting, at least one)
+BOMB_LEAF_PX = 38.0          # a leaf's length
+BOMB_LEAF_INK = 2.4          # px, its ink outline
+BOMB_LEAF_VEIN_PX = 2.0
+BOMB_LEAF_REACH = (0.65, 1.0)  # where a leaf lands: a share of the reach less a leaf's half and its ink width (inside the
+                               # ring: the ink's mitred tips stand out past the blade by more than half the ink)
+BOMB_LEAF_THROW_SEC = 0.32   # to where it lands (ease out)
+BOMB_LEAF_SPIN = 9.0         # radians a second, every other leaf the other way
+BOMB_LEAF_FADE = (0.32, 0.50)
+BOMB_WASH = PAL.STICKER_CREATURES["rainbow3"]
+BOMB_WASH_ALPHA = 0.22
+BOMB_WASH_IN_SEC = 0.06      # it comes up over this
+BOMB_WASH_GROW_SEC = 0.18    # to the reach (ease out)
+BOMB_WASH_FADE = (0.30, 0.50)
+BOMB_LEAF_POINTS = 24        # each side of the blade
+
+
+def bomb_leaf_outline(n=BOMB_LEAF_POINTS):
+    """A catnip leaf for a blade one unit long along +x, centred on (0, 0): the stalk at x -0.5, the tip at +0.5. An ovate
+    blade, widest a third of the way up, pointed at the tip. The draft's toothed edge is left out: at the game's 38 px
+    its teeth were under 2 px, the width of the ink. The outline goes round once (no point repeated) and is convex."""
+    side = []
+    for i in range(n + 1):
+        u = i / n
+        w = 0.42 * math.sin(math.pi * u) ** 0.8 * (1.0 - 0.35 * u)
+        side.append((u - 0.5, w))
+    return side + [(x, -y) for x, y in reversed(side[1:-1])]

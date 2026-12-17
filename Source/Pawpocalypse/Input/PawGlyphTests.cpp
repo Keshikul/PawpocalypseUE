@@ -123,7 +123,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPawInputGlyphsTest, "Pawpocalypse.Input.Glyphs
 
 bool FPawInputGlyphsTest::RunTest(const FString& Parameters)
 {
-	PawInput::ResetBindings();
+	PawInput::ApplyBindings(PawInput::DataArrangement()); // the recorded arrangement: the steer stick on the right
 	// 1. Every action, every family: the same prompt as Godot's.
 	TArray<TMap<FString, FString>> Rows;
 	if (!ReadTsv(*this, TEXT("input_glyphs_godot.tsv"), Rows))
@@ -204,6 +204,24 @@ bool FPawInputGlyphsTest::RunTest(const FString& Parameters)
 			PawGlyphs::Neutral(PawGlyphs::Parts(R[TEXT("template")], Family)), R[TEXT("prompt")]);
 	}
 	TestEqual(TEXT("every template x family"), Prompts.Num(), 50);
+	// THE GAME'S DEFAULT (designer, 2026-12-13): the menu on the right, so the steer prompt is the LEFT stick's and the
+	// menu's the right one; the fixtures above are the data's arrangement (the menu on the left).
+	for (const TMap<FString, FString>& R : Prompts)
+	{
+		if (R[TEXT("id")] != TEXT("tutorial_steer"))
+		{
+			continue;
+		}
+		const Fam Family = static_cast<Fam>(FCString::Atoi(*R[TEXT("family")]));
+		PawInput::ApplyBindings(Pc::PcSettings());
+		const FString OnRight = PawGlyphs::Neutral(PawGlyphs::Parts(R[TEXT("template")], Family));
+		PawInput::ApplyBindings(PawInput::DataArrangement());
+		if (R[TEXT("prompt")].Contains(TEXT("stick_r")))
+		{
+			TestEqual(FString::Printf(TEXT("tutorial_steer, family %d, the menu on the right: the left stick"), static_cast<int32>(Family)), OnRight,
+				R[TEXT("prompt")].Replace(TEXT("stick_r"), TEXT("stick_l")));
+		}
+	}
 	// The markup the rich text reads: words escaped, prompts as tags.
 	const FString Markup = PawGlyphs::Markup(PawGlyphs::Parts(TEXT("<b> & {press}"), Fam::Xbox), 22);
 	TestEqual(TEXT("the markup"), Markup, FString(TEXT("&lt;b&gt; &amp; <prompt g=\"input_xbox_face_down\" px=\"22\"/>")));

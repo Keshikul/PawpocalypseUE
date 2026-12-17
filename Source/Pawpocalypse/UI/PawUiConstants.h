@@ -407,7 +407,12 @@ namespace PawUi
 	constexpr double SettingsWindowHeight = 980.0;
 	constexpr double SettingsSectionSeparation = 6.0; // SectionBar separation
 	constexpr double SettingsPageSeparation = 10.0;  // AudioPage / VideoPage / ControlsPage separation
-	constexpr double SettingsSliderHeight = 24.0;    // MusicSlider / SfxSlider custom_minimum_size.y
+	// A slider's row, all of it taking clicks and drags (playtest 2026-12-13, note 16: the 24 px row with the engine's 2 px
+	// bar and 8 x 14 handle was hard to grab); the bar and the handle drawn in it (PawUi::StyleSlider).
+	constexpr double SettingsSliderHeight = 40.0;
+	constexpr double SliderBarThickness = 8.0;
+	constexpr double SliderThumbWidth = 22.0;
+	constexpr double SliderThumbHeight = 30.0;
 	constexpr double SettingsRowHeight = 46.0;       // a theme Button's height (the textured stylebox's 16 px margins round a
 	                                                 // 16 px label): the boxes, the lists, the section buttons, Close
 	constexpr double SettingsCheckPx = 16.0;         // CheckBox / OptionButton font_size

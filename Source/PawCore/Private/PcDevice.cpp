@@ -117,7 +117,7 @@ namespace Pc
 
 	bool DeviceIsSteerAxis(const PcDeviceState& S, int64_t Axis)
 	{
-		return S.bSwapSticks ? (Axis == 0 || Axis == 1) : (Axis == 2 || Axis == 3);
+		return S.bSteerLeftStick ? (Axis == 0 || Axis == 1) : (Axis == 2 || Axis == 3);
 	}
 
 	void DeviceObserve(PcDeviceState& S, const PcDeviceEvent& E, int64_t NowMs)

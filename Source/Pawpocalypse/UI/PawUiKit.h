@@ -14,6 +14,7 @@ class FPawFxCanvas;
 class FSlateWindowElementList;
 class UTextBlock;
 class UProgressBar;
+class USlider;
 class UWidget;
 class UWidgetTree;
 
@@ -112,6 +113,10 @@ namespace PawUi
 	void SetBarFill(UProgressBar* Bar, const FLinearColor& Fill, float Radius);
 	// The theme's ProgressBar: the chrome's track and fill (Godot's bars that keep the theme: the wave bar).
 	UProgressBar* MakeThemeBar(UWidgetTree* Tree, FName Name = NAME_None);
+	// A slider in the game's look (playtest 2026-12-13, note 16: the engine's 2 px bar and 8 x 14 handle were hard to grab): a
+	// SliderBarThickness bar and a SliderThumbWidth x SliderThumbHeight handle, both rounded with an ink frame. Their colours
+	// stay the slider's bar and handle colours, which tint these white brushes.
+	void StyleSlider(USlider* Slider);
 	// A Godot ProgressBar's value and fill (phase 6 slice 5d). Range.set_value snaps the value to the bar's step from 0 (a
 	// ProgressBar's default 0.01; the XP bar's 0.0001) and holds it in 0..1; Godot then draws the fill StyleBox
 	// round(r * (w - m)) + m wide, nothing below one px (m: the fill style's minimum width: 16 for the theme's nine-patch, 0

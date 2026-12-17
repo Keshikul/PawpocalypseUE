@@ -84,6 +84,10 @@ namespace
 			Pr.ReawakenCount = 3;
 			Pr.LifetimeCatnipEver = 9.87654321e12;
 			Pr.LifetimeCatnipThisCycle = 5.5e9;
+			// D46: which biomes are open, and the count toward the next (set by hand: a state no load would move on).
+			Pr.OpenBiomeIndex = 1;
+			Pr.BiomeGoalFor = 2;
+			Pr.BiomeGoalMark = 9.87654321e12 - 100.0;
 			Pr.StardustGrantedEver = 77.25;
 			Pr.UpgradeLevels[D().Upgrades.front().Id] = 12;
 			Pr.BranchLevels[D().Branches.front().Id] = 1;

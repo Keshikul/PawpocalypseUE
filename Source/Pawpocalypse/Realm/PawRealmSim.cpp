@@ -1,17 +1,12 @@
 #include "Realm/PawRealmSim.h"
 
 #include "HAL/PlatformTime.h"
-#include "PcAchievements.h"
 #include "PcData.h"
-#include "PcEconomy.h"
 #include "PcProgress.h"
+#include "PcRealm.h"
 
-void FPawRealmSim::BeginHere(const Pc::PcGameData& D, Pc::PcProgress& P, const std::string& TierId)
+void FPawRealmSim::Begun(double T0)
 {
-	const double T0 = FPlatformTime::Seconds();
-	Pc::BeginBiome(D, P, TierId);
-	Pc::BeginField(Field, D, P, TierId, Bounds, BaseSeed + static_cast<uint64>(Travels));
-	++Travels;
 	Snapshot();
 	LastTravelMs = (FPlatformTime::Seconds() - T0) * 1000.0;
 	WorstTravelMs = FMath::Max(WorstTravelMs, LastTravelMs);
@@ -19,47 +14,47 @@ void FPawRealmSim::BeginHere(const Pc::PcGameData& D, Pc::PcProgress& P, const s
 
 void FPawRealmSim::Start(const Pc::PcGameData& D, Pc::PcProgress& P)
 {
-	const int64 Index = P.CurrentBiomeId.empty() ? -1 : Pc::RealmIndex(D, P.CurrentBiomeId);
-	BeginHere(D, P, Index >= 0 ? P.CurrentBiomeId : D.Tiers.front().Id);
+	const double T0 = FPlatformTime::Seconds();
+	Pc::RealmStart(*this, D, P);
+	Begun(T0);
 	Accumulator = 0.0;
 }
 
 bool FPawRealmSim::Travel(const Pc::PcGameData& D, Pc::PcProgress& P, int32 Index)
 {
-	if (Index < 0 || Index >= static_cast<int32>(D.Tiers.size()))
+	const double T0 = FPlatformTime::Seconds();
+	if (!Pc::RealmTravel(*this, D, P, Index))
 	{
 		return false;
 	}
-	BeginHere(D, P, D.Tiers[static_cast<size_t>(Index)].Id);
+	Begun(T0);
 	return true;
 }
 
 void FPawRealmSim::SetBounds(const Pc::PcRect& NewBounds)
 {
-	Bounds = NewBounds;
-	if (Field.TierIndex >= 0)
-	{
-		Pc::SetFieldBounds(Field, Bounds);
-	}
+	Pc::RealmSetBounds(*this, NewBounds);
 }
 
 void FPawRealmSim::EvaluateAchievements(const Pc::PcGameData& D, Pc::PcProgress& P)
 {
-	for (std::string& Id : Pc::EvaluateAchievements(D, P))
-	{
-		EarnedAchievements.push_back(std::move(Id));
-	}
+	Pc::RealmEvaluateAchievements(*this, D, P);
 }
 
 void FPawRealmSim::OnReawakened(const Pc::PcGameData& D, Pc::PcProgress& P)
 {
-	Pc::SyncFieldKittens(Field, D, P);
-	Pc::RefreshFieldStats(Field, D, P);
-	Pc::DismissFieldBoss(Field);
-	EvaluateAchievements(D, P); // the reawakened signal
-	// Territory no longer travels from here (designer 2026-11-01, "Territory wins"): Godot's timer ran during the ceremony
-	// and swapped the scene out from under it, so the spend step never opened. The HUD travels to the starting biome,
-	// Territory's included, at the end of the spend step (UPawHudScreen::DoReawaken, hud.gd _return_to_starting_biome).
+	Pc::RealmOnReawakened(*this, D, P);
+}
+
+void FPawRealmSim::EndReawaken(const Pc::PcGameData& D, Pc::PcProgress& P)
+{
+	const double T0 = FPlatformTime::Seconds();
+	const int64 Before = Travels;
+	Pc::RealmEndReawaken(*this, D, P);
+	if (Travels != Before)
+	{
+		Begun(T0);
+	}
 }
 
 int32 FPawRealmSim::Advance(const Pc::PcGameData& D, Pc::PcProgress& P, double RealDelta)
@@ -76,27 +71,15 @@ int32 FPawRealmSim::Advance(const Pc::PcGameData& D, Pc::PcProgress& P, double R
 	while (Accumulator >= Step && StepsLastFrame < MaxStepsPerFrame)
 	{
 		Snapshot();
-		Pc::StepField(Field, D, P, Input, Step);
-		Pc::TickPlayClock(P, Step);
-		EvaluateAchievements(D, P);
+		// The field, the play clock, the achievements and the step's events onto the frame's list, and a requested travel
+		// (Pc::RealmStep). After a travel the new field's snapshot; its time includes the step's.
+		const double StepT0 = FPlatformTime::Seconds();
+		if (Pc::RealmStep(*this, D, P, FrameEvents))
+		{
+			Begun(StepT0);
+		}
 		Accumulator -= Step;
 		++StepsLastFrame;
-
-		int32 Travel = -1;
-		// Onto the frame's list, which keeps its storage across frames, as the field's queue does (review CR17).
-		const size_t First = FrameEvents.size();
-		Pc::DrainFieldEvents(Field, FrameEvents);
-		for (size_t I = First; I < FrameEvents.size(); ++I)
-		{
-			if (FrameEvents[I].Kind == Pc::PcFieldEventKind::TravelRequested)
-			{
-				Travel = FrameEvents[I].Slot;
-			}
-		}
-		if (Travel >= 0)
-		{
-			this->Travel(D, P, Travel);
-		}
 	}
 	// Only when time was really dropped: a frame that needed exactly the cap keeps its fraction of a step.
 	if (StepsLastFrame == MaxStepsPerFrame && Accumulator >= Step)

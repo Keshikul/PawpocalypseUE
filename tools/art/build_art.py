@@ -66,6 +66,9 @@ def generate(out: Path) -> None:
     # D35 (C6): Extra Kittens' kitten with a Stardust plus (the skill and its achievement, Big Family).
     import kitten_plus_icon
     kitten_plus_icon.write(out)
+    # The card pictures in Sticker Box (playtest 2026-12-13, note 12; approved 2026-12-14) over the grammar's.
+    import sticker_cards
+    sticker_cards.write(out / "cards")
     # The realms (2026-11-27, the designer's realm concepts): each realm's still picture, the floor and its props, from the
     # concept's own drawing code (tools/art/realms) -> backdrops/backdrop_<tier>.png at 1920 x 1080 (over sweet_biomes' 512 px
     # tiles: T_backdrop_<tier> is drawn once, the size of the view, no longer tiled); and the drawings that move

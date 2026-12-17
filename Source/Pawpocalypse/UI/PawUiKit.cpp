@@ -2,6 +2,7 @@
 
 #include "Blueprint/WidgetTree.h"
 #include "Components/ProgressBar.h"
+#include "Components/Slider.h"
 #include "Components/TextBlock.h"
 #include "Components/Widget.h"
 #include "Engine/Texture2D.h"
@@ -270,6 +271,22 @@ namespace PawUi
 		Style.FillImage = Chrome(EPawChrome::BarFill);
 		Bar->SetWidgetStyle(Style);
 		return Bar;
+	}
+
+	void StyleSlider(USlider* Slider)
+	{
+		if (!Slider)
+		{
+			return;
+		}
+		const float Bar = static_cast<float>(SliderBarThickness);
+		const FSlateBrush Track = Rounded(FLinearColor::White, PawTokens::INK, 2.0f, Bar * 0.5f);
+		FSlateBrush Thumb = Rounded(FLinearColor::White, PawTokens::INK, 2.0f, 6.0f);
+		Thumb.ImageSize = FVector2D(SliderThumbWidth, SliderThumbHeight);
+		FSliderStyle Style = Slider->GetWidgetStyle();
+		Style.SetNormalBarImage(Track).SetHoveredBarImage(Track).SetDisabledBarImage(Track).SetBarThickness(Bar);
+		Style.SetNormalThumbImage(Thumb).SetHoveredThumbImage(Thumb).SetDisabledThumbImage(Thumb);
+		Slider->SetWidgetStyle(Style);
 	}
 
 	void SetBarFill(UProgressBar* Bar, const FLinearColor& Fill, float Radius)

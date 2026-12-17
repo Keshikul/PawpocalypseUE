@@ -6,6 +6,7 @@
 #include "PcBoba.h"
 #include "PcJuice.h"
 
+#include <algorithm>
 #include <cmath>
 #include <map>
 #include <vector>
@@ -48,17 +49,64 @@ TEST_CASE("Boba: the menu clock")
 	CHECK(B.Timer >= Pc::BobaEveryMin - 1e-9);
 	CHECK(B.Timer <= Pc::BobaEveryMax);
 
-	// A second menu over it keeps the clock; the last one closing stops it, but the cameo in flight finishes.
-	Pc::BobaEnterMenu(B, "settings");
+	// A second menu over it keeps the clock; the last one closing HOLDS it (playtest 2026-12-13, note 32), and the cameo in
+	// flight finishes.
+	Pc::BobaEnterMenu(B, "pause");
 	Pc::BobaLeaveMenu(B, "main_menu");
 	CHECK(B.Timer > 0.0);
-	Pc::BobaLeaveMenu(B, "settings");
-	CHECK(B.Timer < 0.0);
+	Pc::BobaLeaveMenu(B, "pause");
+	const double Held = B.Timer;
+	CHECK(Held >= Pc::BobaEveryMin - 1.0);
 	CHECK(B.Cameo.bLive);
 	const double Left = B.Cameo.Duration - B.Cameo.T;
 	CHECK_FALSE(Pc::BobaStep(B, Left + 0.01, true, Photos, H));
 	CHECK_FALSE(B.Cameo.bLive);
-	CHECK(UntilCameo(B, 200.0) < 0.0); // closed: never again until a menu opens
+	CHECK(UntilCameo(B, 2000.0) < 0.0); // closed: never while no menu is open
+	CHECK(B.Timer == doctest::Approx(Held)); // and the clock did not run
+	// The next menu counts on from there: never the 6-14 s welcome again.
+	Pc::BobaEnterMenu(B, "pause");
+	CHECK(B.Timer == doctest::Approx(Held));
+	const double Next = UntilCameo(B, Pc::BobaEveryMax + 1.0);
+	CHECK(Next >= Held - 1e-9);
+	CHECK(Next <= Held + 0.1 + 1e-9);
+}
+
+TEST_CASE("Boba: at most once every 3-5 minutes, however often a menu opens (playtest 2026-12-13, note 32)")
+{
+	Pc::PcBoba B;
+	B.Seed = 19;
+	// Two hours of play paused every 20 s for 5 s (and the title once at the start): menu time is what counts.
+	Pc::BobaEnterMenu(B, "main_menu");
+	REQUIRE(UntilCameo(B, Pc::BobaFirstMax + 0.2) > 0.0); // the welcome
+	Pc::BobaLeaveMenu(B, "main_menu");
+	double MenuTime = 0.0;
+	double SinceLast = 0.0;
+	double Shortest = 1e9;
+	int32_t Cameos = 0;
+	for (int32_t Pause = 0; Pause < 360; ++Pause)
+	{
+		CHECK_FALSE(Pc::BobaStep(B, 15.0, true, Photos, H)); // playing: nothing
+		Pc::BobaEnterMenu(B, "pause");
+		for (int32_t I = 0; I < 50; ++I)
+		{
+			MenuTime += 0.1;
+			SinceLast += 0.1;
+			if (Pc::BobaStep(B, 0.1, true, Photos, H))
+			{
+				Shortest = std::min(Shortest, SinceLast);
+				SinceLast = 0.0;
+				++Cameos;
+			}
+		}
+		Pc::BobaLeaveMenu(B, "pause");
+	}
+	// The designer's numbers (2026-12-13): 3 to 5 minutes, stated here, not read from the constants they check.
+	CHECK(MenuTime == doctest::Approx(1800.0));
+	CHECK(Cameos >= 1800 / 300 - 1);
+	CHECK(Cameos <= 1800 / 180);
+	CHECK(Shortest >= 180.0 - 0.1 - 1e-9); // never two inside 3 min of menu time
+	CHECK(Pc::BobaEveryMin == doctest::Approx(180.0));
+	CHECK(Pc::BobaEveryMax == doctest::Approx(300.0));
 }
 
 TEST_CASE("Boba: the switches (effects, no photo, the skill tree, one at a time)")
@@ -81,7 +129,7 @@ TEST_CASE("Boba: the switches (effects, no photo, the skill tree, one at a time)
 	CHECK(UntilCameo(B, 400.0) < 0.0);
 	CHECK_FALSE(Pc::BobaForce(B, Pc::PcBobaKind::Flyby, true, Photos, H));
 	Pc::BobaSuppress(B, "tree", false);
-	CHECK(UntilCameo(B, 100.0) > 0.0);
+	CHECK(UntilCameo(B, Pc::BobaEveryMax + 1.0) > 0.0);
 }
 
 TEST_CASE("Boba: never the same photo twice running; the kinds by weight")

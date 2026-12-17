@@ -1,5 +1,6 @@
 #include "Input/PawInputDeviceSubsystem.h"
 
+#include "Engine/UserInterfaceSettings.h"
 #include "Platform/PawPlatformSubsystem.h"
 
 #include "Audio/PawAudioSubsystem.h"
@@ -185,15 +186,17 @@ void UPawInputDeviceSubsystem::ReadSettings()
 	const UPawSettingsSubsystem* Settings = GetGameInstance()->GetSubsystem<UPawSettingsSubsystem>();
 	const Pc::PcSettings S = Settings ? Settings->Get() : Pc::PcSettings();
 	State.PromptStyle = S.PromptStyle;
-	State.bSwapSticks = S.bSwapSticks;
+	// The sticks follow the menu's side (designer, 2026-12-13): the menu on the right, the cat on the left stick.
+	const bool bSteerLeft = Pc::SettingsSteerOnLeftStick(S);
+	State.bSteerLeftStick = bSteerLeft;
 	// InputDevice.apply_bindings(), on controls_changed: the defaults, the saved bindings, the two swaps, the steer actions'
 	// dead zone (clamped 0.05 .. 0.9), made the live mapping context; then every local player's Enhanced Input rebuilds.
-	if (!bBindingsApplied || !(AppliedBindings == S.Bindings) || bAppliedSwapSticks != S.bSwapSticks
+	if (!bBindingsApplied || !(AppliedBindings == S.Bindings) || bAppliedSteerLeft != bSteerLeft
 		|| bAppliedSwapConfirm != S.bSwapConfirmBack || AppliedDeadzone != S.StickDeadzone)
 	{
 		bBindingsApplied = true;
 		AppliedBindings = S.Bindings;
-		bAppliedSwapSticks = S.bSwapSticks;
+		bAppliedSteerLeft = bSteerLeft;
 		bAppliedSwapConfirm = S.bSwapConfirmBack;
 		AppliedDeadzone = S.StickDeadzone;
 		++BindingsApplied;
@@ -359,10 +362,43 @@ void UPawInputDeviceSubsystem::ObserveMouseMove(const FPointerEvent& Event)
 	Observe(E);
 }
 
-FName UPawInputDeviceSubsystem::PawCursorPath(bool bClosed)
+const TArray<int32>& UPawInputDeviceSubsystem::PawCursorSizes()
 {
-	// Under Content (SetHardwareCursor's root), without the extension.
-	return bClosed ? FName(TEXT("Pawpocalypse/UI/Cursors/ui_cursor_paw_closed")) : FName(TEXT("Pawpocalypse/UI/Cursors/ui_cursor_paw_open"));
+	static const TArray<int32> Sizes = { 16, 20, 24, 28, 32, 40, 48, 56, 64, 80, 96, 128 };
+	return Sizes;
+}
+
+int32 UPawInputDeviceSubsystem::PawCursorPxFor(double UiScale)
+{
+	const double Want = PawPx * (UiScale > 0.0 ? UiScale : 1.0);
+	int32 Best = PawCursorSizes()[0];
+	for (const int32 Px : PawCursorSizes())
+	{
+		if (FMath::Abs(Px - Want) < FMath::Abs(Best - Want))
+		{
+			Best = Px;
+		}
+	}
+	return Best;
+}
+
+int32 UPawInputDeviceSubsystem::PawCursorPxForView(const FVector2D& ViewPixels)
+{
+	// The UI's own rule (DefaultEngine.ini UIScaleRule / UIScaleCurve: the shortest side, 1080 -> 1), so the paw keeps its size
+	// beside the buttons on any screen. A view not there yet (0 x 0) is scale 1.
+	if (ViewPixels.X < 1.0 || ViewPixels.Y < 1.0)
+	{
+		return PawCursorPxFor(1.0);
+	}
+	const FIntPoint Size(FMath::RoundToInt(ViewPixels.X), FMath::RoundToInt(ViewPixels.Y));
+	return PawCursorPxFor(GetDefault<UUserInterfaceSettings>()->GetDPIScaleBasedOnSize(Size));
+}
+
+FName UPawInputDeviceSubsystem::PawCursorPath(bool bClosed, int32 Px)
+{
+	// Under Content (SetHardwareCursor's root), without the extension. One folder per size: the engine looks for the file's
+	// @<scale>x variants in the file's own folder and below it (LoadAvailableCursorPngs), so sizes never share a folder.
+	return FName(FString::Printf(TEXT("Pawpocalypse/UI/Cursors/%d/ui_cursor_paw_%s"), Px, bClosed ? TEXT("closed") : TEXT("open")));
 }
 
 void UPawInputDeviceSubsystem::ApplyPaw()
@@ -372,12 +408,19 @@ void UPawInputDeviceSubsystem::ApplyPaw()
 	{
 		return;
 	}
-	const FName Path = PawCursorPath(bPawClosed);
-	if (!bPawReady)
+	// The size for the game view now (2026-12-13: it follows the UI's scale); a new size loads both paws again.
+	FVector2D View = FVector2D::ZeroVector;
+	GEngine->GameViewport->GetViewportSize(View);
+	const int32 Px = PawCursorPxForView(View);
+	const bool bNewSize = Px != PawCursorPx;
+	PawCursorPx = Px;
+	PawCursorView = View;
+	const FName Path = PawCursorPath(bPawClosed, Px);
+	if (!bPawReady || bNewSize)
 	{
 		// Both paws loaded now (the viewport caches them by path): nothing is read from disk on a click. The other paw first,
 		// on the arrow, which the current one then takes back below.
-		GEngine->GameViewport->SetHardwareCursor(EMouseCursor::Default, PawCursorPath(!bPawClosed), PawHotSpot());
+		GEngine->GameViewport->SetHardwareCursor(EMouseCursor::Default, PawCursorPath(!bPawClosed, Px), PawHotSpot());
 	}
 	const bool bArrow = GEngine->GameViewport->SetHardwareCursor(EMouseCursor::Default, Path, PawHotSpot());
 	const bool bHand = GEngine->GameViewport->SetHardwareCursor(EMouseCursor::Hand, Path, PawHotSpot());
@@ -392,7 +435,12 @@ void UPawInputDeviceSubsystem::ApplyPaw()
 	if (!bPawReady)
 	{
 		bPawReady = true;
-		UE_LOG(LogPaw, Log, TEXT("Input: the paw cursor is the pointer (%s)"), bArrow && bHand ? TEXT("loaded") : TEXT("FAILED"));
+		UE_LOG(LogPaw, Log, TEXT("Input: the paw cursor is the pointer (%s, %d px for a %.0f x %.0f view)"),
+			bArrow && bHand ? TEXT("loaded") : TEXT("FAILED"), Px, View.X, View.Y);
+	}
+	else if (bNewSize)
+	{
+		UE_LOG(LogPaw, Log, TEXT("Input: the paw cursor is %d px now (a %.0f x %.0f view)"), Px, View.X, View.Y);
 	}
 }
 
@@ -559,10 +607,11 @@ void UPawInputDeviceSubsystem::ShowToast(Pc::PcDeviceToast Which)
 	ToastLeft = UPawToast::ShowSec + UPawToast::FadeSec;
 }
 
-void UPawInputDeviceSubsystem::SetDockConsumer(const UObject* Owner, TFunction<bool(const FKey&)> Consume)
+void UPawInputDeviceSubsystem::SetDockConsumer(const UObject* Owner, TFunction<bool(const FKey&)> Consume, TFunction<bool()> Active)
 {
 	DockConsumerOwner = Owner;
 	ConsumeForDock = MoveTemp(Consume);
+	DockActiveNow = MoveTemp(Active);
 }
 
 void UPawInputDeviceSubsystem::ClearDockConsumer(const UObject* Owner)
@@ -572,6 +621,7 @@ void UPawInputDeviceSubsystem::ClearDockConsumer(const UObject* Owner)
 	{
 		DockConsumerOwner.Reset();
 		ConsumeForDock = nullptr;
+		DockActiveNow = nullptr;
 	}
 }
 
@@ -668,6 +718,17 @@ bool UPawInputDeviceSubsystem::Tick(float DeltaSeconds)
 	if (!bPawReady && !GIsEditor && GEngine && GEngine->GameViewport)
 	{
 		ApplyPaw();
+	}
+	else if (bPawReady && GEngine && GEngine->GameViewport)
+	{
+		// The window resized (another resolution, windowed, a monitor): the paw at the new view's size.
+		FVector2D View = FVector2D::ZeroVector;
+		GEngine->GameViewport->GetViewportSize(View);
+		if (View != PawCursorView && PawCursorPxForView(View) != PawCursorPx)
+		{
+			ApplyPaw();
+		}
+		PawCursorView = View;
 	}
 	PlaceFocusPrompt();
 	RunPadAudioWatches();

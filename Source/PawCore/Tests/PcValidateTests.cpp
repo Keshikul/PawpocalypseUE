@@ -73,7 +73,10 @@ namespace
 			{ "ref.job_biome", [](PcGameData& D) { First(D.Jobs, [](const PcJob& J) { return !J.DroppedByBiome.empty(); }).DroppedByBiome = "tier_99"; } },
 			{ "upgrade.cap_growth_on_uncapped", [](PcGameData& D) { First(D.Upgrades, [](const PcUpgrade& U) { return U.Cap < 0.0; }).CapPerFloor = 0.1; } },
 			{ "upgrade.cap_growth_negative", [](PcGameData& D) { First(D.Upgrades, [](const PcUpgrade& U) { return U.Cap >= 0.0; }).CapPerFloor = -0.1; } },
-			{ "upgrade.fraction_ceiling", [](PcGameData& D) { First(D.Upgrades, [](const PcUpgrade& U) { return U.Cap >= 0.0 && U.Cap <= 1.0; }).Cap = 0.89; } },
+			// D46: the data has no capped fraction line left (they are DIMINISHING); the rule still guards one that returns.
+			{ "upgrade.fraction_ceiling", [](PcGameData& D) { ById(D.Upgrades, "aura_radius").Cap = 0.95; } },
+			{ "upgrade.diminishing_step", [](PcGameData& D) { First(D.Upgrades, [](const PcUpgrade& U) { return U.EffectType == UpgradeEffectType::DIMINISHING; }).EffectPerLevel = 1.0; } },
+			{ "upgrade.diminishing_cap", [](PcGameData& D) { First(D.Upgrades, [](const PcUpgrade& U) { return U.EffectType == UpgradeEffectType::DIMINISHING; }).Cap = 0.5; } },
 			{ "upgrade.runaway", [](PcGameData& D)
 				{
 					PcUpgrade& U = First(D.Upgrades, [](const PcUpgrade& X) { return X.Cap < 0.0 && X.EffectType == UpgradeEffectType::MULTIPLICATIVE; });
@@ -81,7 +84,8 @@ namespace
 				} },
 			{ "tier.spawn_pool", [](PcGameData& D) { D.Tiers[0].SpawnWeights.pop_back(); } },
 			{ "ref.spawn_pool", [](PcGameData& D) { D.Tiers[0].SpawnPool[0] = "ghost_mouse"; } },
-			{ "tier.reward_multiplier", [](PcGameData& D) { D.Tiers[1].RewardMultiplier = 4.5; } },
+			{ "tier.reward_multiplier", [](PcGameData& D) { D.Tiers[1].RewardMultiplier = 4.5 * D.Tiers[1].HpMultiplier; } }, // over 4 x its hp_multiplier
+			{ "tier.hp_multiplier", [](PcGameData& D) { D.Tiers[1].HpMultiplier = 0.5; } },
 			{ "tier.catnip_to_unlock", [](PcGameData& D) { D.Tiers[1].CatnipToUnlock = -1.0; } },
 			{ "tier.golden", [](PcGameData& D) { D.Tiers[0].GoldenChance = 0.01; D.Tiers[0].GoldenEnemy.clear(); } },
 			{ "ref.golden", [](PcGameData& D) { D.Tiers[0].GoldenEnemy = "no_such_golden"; } },
@@ -127,13 +131,15 @@ namespace
 			{ "tier.spawn_ladder", [](PcGameData& D) { D.Tiers[3].SpawnRatePerMin = D.Tiers[2].SpawnRatePerMin; } },
 			{ "upgrade.exponent_budget", [](PcGameData& D)
 				{
-					PcUpgrade& U = First(D.Upgrades, [](const PcUpgrade& X) { return X.EffectType == UpgradeEffectType::MULTIPLICATIVE && X.CostGrowth > 1.0; });
+					// D46: the budget is the income lines' (Currency Find x Spawn Rate).
+					PcUpgrade& U = ById(D.Upgrades, "currency_find");
 					U.Cap = -1.0;
 					U.CapPerFloor = 0.0;
 					U.CapPerReawaken = 0.0;
 					U.EffectPerLevel = std::pow(U.CostGrowth, 0.95);
 				} },
 			{ "reawaken.catnip_exponent", [](PcGameData& D) { D.Reawaken.ReawakenCatnipExponent = 1.0; } },
+		{ "reawaken.enemy_growth", [](PcGameData& D) { D.Reawaken.EnemyGrowthScale = 8000.0; D.Reawaken.EnemyRewardExponent = D.Reawaken.EnemyHpExponent; } },
 		};
 		return S;
 	}

@@ -3,6 +3,7 @@
 #include "ThirdParty/doctest/doctest.h"
 #include "PcBindings.h"
 #include "PcCsv.h"
+#include "PcDevice.h"
 #include "PcSettings.h"
 
 #include <charconv>
@@ -504,6 +505,41 @@ TEST_CASE("Bindings: the rules' own corners")
 	Pc::BindingResetRow(State, Def, "up");
 	CHECK(Pc::BindingDiff(State, Def).size() == 1); // only recentre's pad button stays
 	CHECK(Pc::BindingDiff(State, Def)[0].Action == "recentre");
+}
+
+// Designer, 2026-12-13 (playtest note 23): "The menu's stick is on the menu's side, so with the menu on the right
+// (default) the left stick moves the cat. Changing Menu side swaps them." The old Swap sticks switch is saved, not read.
+TEST_CASE("Bindings: the steer stick is the one away from the menu's side")
+{
+	const Pc::PcInputState Def = Defaults();
+	Pc::PcSettings S;
+	CHECK(S.DockSide == "right");
+	CHECK(Pc::SettingsSteerOnLeftStick(S)); // the default: the menu on the right, the cat on the left stick
+	S.bSwapSticks = true; // the old switch changes nothing, either way
+	CHECK(Pc::SettingsSteerOnLeftStick(S));
+	S.DockSide = "left";
+	CHECK(!Pc::SettingsSteerOnLeftStick(S));
+	S.bSwapSticks = false;
+	CHECK(!Pc::SettingsSteerOnLeftStick(S));
+	// The save key stays in the file (an older build reads it).
+	CHECK(Pc::SettingsWrite(S).find("swap_sticks=") != std::string::npos);
+	// The live map for each side: the steer actions on one stick, the menus' on the other, up still up.
+	S.DockSide = "right";
+	const Pc::PcInputState Right = Pc::BindingApply(S.Bindings, Pc::SettingsSteerOnLeftStick(S), false, Def);
+	CHECK(EventsText(*Pc::BindingFind(Right, "steer_up")) == "a1-");
+	CHECK(EventsText(*Pc::BindingFind(Right, "steer_right")) == "a0+");
+	CHECK(EventsText(*Pc::BindingFind(Right, "menu_up")) == "k87,k4194320,b11,a3-");
+	CHECK(EventsText(*Pc::BindingFind(Right, "ui_left")) == "k4194319,k65,b13,a2-");
+	S.DockSide = "left";
+	const Pc::PcInputState Left = Pc::BindingApply(S.Bindings, Pc::SettingsSteerOnLeftStick(S), false, Def);
+	CHECK(EventsText(*Pc::BindingFind(Left, "steer_up")) == "a3-");
+	CHECK(EventsText(*Pc::BindingFind(Left, "menu_up")) == "k87,k4194320,b11,a1-");
+	// The device rules ask the same question (the stick that takes the cursor).
+	Pc::PcDeviceState D;
+	D.bSteerLeftStick = true;
+	CHECK((Pc::DeviceIsSteerAxis(D, 0) && Pc::DeviceIsSteerAxis(D, 1) && !Pc::DeviceIsSteerAxis(D, 2) && !Pc::DeviceIsSteerAxis(D, 3)));
+	D.bSteerLeftStick = false;
+	CHECK((!Pc::DeviceIsSteerAxis(D, 0) && !Pc::DeviceIsSteerAxis(D, 1) && Pc::DeviceIsSteerAxis(D, 2) && Pc::DeviceIsSteerAxis(D, 3)));
 }
 
 #endif

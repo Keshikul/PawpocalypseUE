@@ -36,7 +36,8 @@ MAX_SENTENCES = 2
 MAX_SENTENCES_WRAP = 3
 LABEL_WORDS = 4
 BANNED = [("grudg", "no grudges (designer 2026-11-08)"), ("unimpress", "never an unimpressed cat (designer 2026-11-08)"),
-          ("prestige", "never 'prestige': it is Reawaken (CLAUDE.md)")]
+          ("prestige", "never 'prestige': it is Reawaken (CLAUDE.md)"),
+          ("px", "no pixel distances: a player cannot read them, and field units are not screen pixels (designer 2026-12-13)")]
 # One word per concept (designer, 2026-11-09: "Use the same words for same concepts. So increase is increase everywhere
 # not grows in some."). Each entry: the words that stand in for a concept, and the one word the game uses. Names
 # (LABEL_KEY) are exempt; {tokens} are stripped first ({branch} is an argument, not a word).
@@ -200,6 +201,7 @@ def self_test():
         ("a grudge", "Hold a grudge.", "banned"),
         ("an unimpressed cat", "The cat is Unimpressed.", "banned"),
         ("prestige", "Prestige now.", "banned"),
+        ("a pixel distance", "Enemies spawn 280px around you.", "banned"),
         ("a long description", " ".join(["Word five six."] * 12), "text", "TREE_x_blurb"),
         ("four sentences", "One. Two. Three. Four.", "sentences", "TREE_x_blurb"),
         ("grows", "Your aura grows.", "increase"),

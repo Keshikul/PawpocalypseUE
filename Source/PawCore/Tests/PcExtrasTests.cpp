@@ -4,6 +4,7 @@
 // every GameState getter of slice 5 and the Catnip Bomb and Scavenge card values.
 
 #include "ThirdParty/doctest/doctest.h"
+#include "PcRecordedData.h"
 #include "PcCards.h"
 #include "PcCombat.h"
 #include "PcCsv.h"
@@ -32,7 +33,7 @@ namespace
 		if (!bLoaded)
 		{
 			std::vector<std::string> Errors;
-			REQUIRE(Pc::LoadGameData(DataDir(), Data, Errors));
+			REQUIRE(Pc::LoadGameData(PcTest::RecordedDataDir(), Data, Errors)); // D46: the numbers the rows were recorded on (PcRecordedData.h)
 			// The fixture was recorded before D43 (2026-12-02): the Prism at zero before the Aura. D43's rule has its own test
 			// (PcReviewTests "D43 CR-10").
 			Data.Code.D43Rules = 0;

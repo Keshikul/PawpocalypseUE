@@ -201,7 +201,7 @@ struct FPawNodeLook
 	FText Counter;            // a ladder bought at least once: "3/10" on a chip, green when full
 	bool bMaxed = false;
 	bool bCheck = false;      // a one-time unlock owned: a green tick
-	FText Price;              // on sale now (shown, not owned): the price on a chip under it
+	FText Price;              // on sale now (shown, not owned; or a ladder's next level while it can be paid): its price
 	bool bAffordable = false; // yellow when it can be paid, pale when not
 	bool bShine = false;
 };
@@ -343,7 +343,6 @@ public:
 	void FitAndCentre();
 	double GetZoom() const { return Zoom; }
 	FVector2D GetPan() const { return Pan; }
-	FVector2D GetSteer() const { return Stick; }   // the steer stick as the pan reads it (Godot: +Y down)
 	double GetZoomHeld() const { return ZoomHeld; } // zoom_in's strength less zoom_out's (keys 1, triggers by strength)
 	// The tooltip for a node, as the player reads it (shown docked or beside the node; hidden with an empty id).
 	void ShowTip(const FString& Id, bool bDocked);
@@ -492,9 +491,8 @@ private:
 	int32 TipBuilds = 0;
 	double HaloClock = 0.0;
 	double RefreshClock = 0.0;
-	// The pad: the right stick pans, the triggers zoom (held), the follow glides.
-	FVector2D Stick = FVector2D::ZeroVector;   // the pan: Player.steer_input(), +Y down
-	TMap<FKey, float> SteerAxes;               // the steer axes' last values, for Input.get_vector
+	// The pad: BOTH sticks move the selection (Slate's navigation: FPawNavigationConfig) and the view follows it; no stick
+	// pans since 2026-12-13 (designer: "the skill tree should work with both sticks"). The triggers zoom (held).
 	double ZoomHeld = 0.0;      // get_action_strength("zoom_in") - get_action_strength("zoom_out")
 	bool bZoomInKey = false;    // a zoom_in key held (= ): strength 1
 	bool bZoomOutKey = false;   // a zoom_out key held (- )

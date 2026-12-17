@@ -229,6 +229,8 @@ namespace Pc
 		double TotalAfter = 0.0;      // the spendable Stardust after it
 		double MultiplierNow = 1.0, MultiplierAfter = 1.0;
 		double CatnipMultiplierNow = 1.0, CatnipMultiplierAfter = 1.0;  // D17 E3: "Catnip multiplier x{now} -> x{after}"
+		// Enemies grow with each Reawaken (2026-12-15): every enemy's HP and pay, now and after Reawakening now.
+		double EnemyHpNow = 1.0, EnemyHpAfter = 1.0, EnemyRewardNow = 1.0, EnemyRewardAfter = 1.0;
 		bool bReady = false;          // can_reawaken(): the button is enabled
 		PcReawakenButtonKind Button = PcReawakenButtonKind::NotYet;
 		int64_t Count = 0;            // Reawakens so far

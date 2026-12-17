@@ -13,8 +13,10 @@
 // the Achievements are claimed. It stops at the victory (the first final-boss clear), or at the game-minute limit (240 by
 // default), at `speed` x (5 by default; 20 for stability: docs/09 Â§5, "trust 5x for pace, 20x for stability").
 //
-// It logs, per game minute, the biome, Catnip, Stardust, Reawakens and the frame (p50 / p99 / worst), the memory and the
-// object count; and over the run every Error and Warning line, the worst frames with what was happening, and any time the
+// It logs, per game minute, the biome, Catnip, Stardust, Reawakens, the player's damage a second (dps=, the Summon meter's
+// count) and the frame (p50 / p99 / worst), the memory and the
+// object count; after every boss fight, the HP that landed a second of the fight clock beside the meter's count (a boss's HP
+// is set from what lands); and over the run every Error and Warning line, the worst frames with what was happening, and any time the
 // field stood held by a screen it does not know. Report: Saved/PawSoak/report.txt; log lines PAW_SOAK; the verdict
 // "PAW_SOAK PASS" (the victory, no Error line, no stall) or "PAW_SOAK FAIL <reasons>". tools/packaged_soak.py runs it in a
 // packaged Development build.
@@ -131,6 +133,10 @@ namespace
 	{
 		double LimitGameMin = 240.0;
 		double Speed = 5.0;
+		// The share of game minutes the field may be one-hit, and what counts as a sparse field (of max_live_enemies 320).
+		static constexpr double MaxOneHitShare = 0.5;
+		static constexpr int32 SparseLive = 60;
+		int32 MinutesSeen = 0, OneHitMinutes = 0, SparseMinutes = 0;
 		bool bStarted = false, bDone = false;
 		int32 QuitIn = -1;
 		double RealSec = 0.0, NextBuy = 0.0, NextBait = 0.0, NextClaim = 0.0, NextReawakenLook = 0.0, NextTravel = 0.0;
@@ -140,6 +146,11 @@ namespace
 		FString LastBiome;
 		bool bBossWasUp = false;
 		double LastBossHpLeft = 1.0;
+		// The fight as it went (2026-12-16): the HP that landed over the fight clock's seconds, against the meter's count at
+		// the summon. The paw strikes the boss only when no small enemy is in reach (PcField StrikeOnce), so with a full field
+		// the meter's count (the paw's whole damage) is far more than what lands.
+		std::string BossTierId;
+		double BossTotalHp = 0.0, BossMeterHave = 0.0, BossMeterNeed = 0.0, LastFightSec = 0.0;
 		int32 LastLoggedMinute = -1;
 		int64 KillsAtMinute = 0;
 		TArray<double> FrameMs, MinuteMs;
@@ -270,12 +281,35 @@ namespace
 				bBossWasUp = F.bBossUp;
 				if (F.bBossUp)
 				{
-					NoteBuild(TEXT("at the boss"), Game->Data(), P, F);
+					const Pc::PcGameData& D = Game->Data();
+					const Pc::PcBoss* B = F.TierIndex >= 0 && F.TierIndex < static_cast<int64_t>(D.Tiers.size())
+						? D.FindBoss(D.Tiers[static_cast<size_t>(F.TierIndex)].BossData) : nullptr;
+					const Pc::PcBossStrength Meter = Pc::BossStrength(F, D, P);
+					BossTierId = F.TierIndex >= 0 && F.TierIndex < static_cast<int64_t>(D.Tiers.size()) ? D.Tiers[static_cast<size_t>(F.TierIndex)].Id : std::string();
+					BossTotalHp = B ? B->TotalHp : 0.0;
+					BossMeterHave = Meter.Have;
+					BossMeterNeed = Meter.Need;
+					LastFightSec = 0.0;
+					LastBossHpLeft = BossHpLeft(F, D);
+					NoteBuild(TEXT("at the boss"), D, P, F);
+				}
+				else
+				{
+					// What landed, net of the adds' healing: all of it when beaten, else what the last look saw gone.
+					const bool bBeaten = !BossTierId.empty() && Pc::IsBossClearedThisCycle(P, BossTierId);
+					const double Landed = BossTotalHp * (bBeaten ? 1.0 : 1.0 - LastBossHpLeft);
+					const double Rate = LastFightSec > 0.0 ? Landed / LastFightSec : 0.0;
+					Note(FString::Printf(TEXT("boss fight in %hs: %s after %.1f s of the fight clock; landed %.4g of %.4g HP, %s a second; the meter said %.4g (needs %.4g), so %s of it landed"),
+						BossTierId.c_str(), bBeaten ? TEXT("beaten") : TEXT("left"), LastFightSec, Landed, BossTotalHp,
+						Rate > 0.0 ? *FString::Printf(TEXT("%.4g"), Rate) : TEXT("- (no fight clock: it fell at once)"),
+						BossMeterHave, BossMeterNeed,
+						Rate > 0.0 && BossMeterHave > 0.0 ? *FString::Printf(TEXT("%.1f%%"), 100.0 * Rate / BossMeterHave) : TEXT("-")));
 				}
 			}
 			if (F.bBossUp)
 			{
 				LastBossHpLeft = BossHpLeft(F, Game->Data());
+				LastFightSec = F.BossFightElapsed;
 			}
 			if (Biome != LastBiome)
 			{
@@ -476,10 +510,19 @@ namespace
 				}
 				const double MeanHp = F.Live.size() ? HpSum / static_cast<double>(F.Live.size()) : 0.0;
 				const double Hit = Pc::PawStrikeDamage(Game->Data().Combat, F.Stats);
-				Note(FString::Printf(TEXT("min %d biome=%s catnip=%.3g stardust=%.3g reawakens=%lld live=%lld kills=%lld wave=%lld hp=%.3g hits=%.3g aura=%.3g boss=%s frame p50=%.2f p99=%.2f max=%.1f ms mem=%.0f MB objects=%d"),
+				// The player's whole damage a second as the Summon button's meter counts it (BossStrength's Have: the paw and
+				// the aura, plus every kitten), logged in every biome, with or without a boss. It is no measure of a fight (the
+				// "boss fight" lines are: HANDOFF-LOG (208)); it shows how the player grows from Reawaken to Reawaken.
+				const double Dps = Pc::PlayerDps(Game->Data().Combat, F.Stats)
+					+ static_cast<double>(Pc::KittenCount(Game->Data(), P)) * Pc::KittenDps(Game->Data().Combat, F.Stats);
+				// Designer 2026-12-14: "we just look at an empty screen most of the time because stuff dies too fast".
+				++MinutesSeen;
+				OneHitMinutes += F.Live.size() && Hit > 0.0 && MeanHp < Hit ? 1 : 0;
+				SparseMinutes += F.LiveCount() < SparseLive ? 1 : 0;
+				Note(FString::Printf(TEXT("min %d biome=%s catnip=%.3g stardust=%.3g reawakens=%lld live=%lld kills=%lld wave=%lld hp=%.3g hits=%.3g aura=%.3g dps=%.4g boss=%s frame p50=%.2f p99=%.2f max=%.1f ms mem=%.0f MB objects=%d"),
 					Minute, *Biome, P.Catnip, P.Stardust, static_cast<long long>(P.ReawakenCount), static_cast<long long>(F.LiveCount()),
 					static_cast<long long>(P.LifetimeKills - KillsAtMinute), static_cast<long long>(P.CurrentWaveIndex), MeanHp,
-					Hit > 0.0 ? MeanHp / Hit : 0.0, Pc::AuraDps(Game->Data().Combat, F.Stats),
+					Hit > 0.0 ? MeanHp / Hit : 0.0, Pc::AuraDps(Game->Data().Combat, F.Stats), Dps,
 					F.bBossUp ? *FString::Printf(TEXT("%.1f%%"), 100.0 * BossHpLeft(F, Game->Data())) : TEXT("-"),
 					Percentile(MinuteMs, 0.5), Percentile(MinuteMs, 0.99), Percentile(MinuteMs, 1.0),
 					FPlatformMemory::GetStats().UsedPhysical / 1048576.0, GUObjectArray.GetObjectArrayNumMinusAvailable()));
@@ -541,6 +584,12 @@ namespace
 			Note(FString::Printf(TEXT("memory %.0f -> peak %.0f MB; objects %d -> %d; steps dropped %lld"),
 				MemStart / 1048576.0, MemPeak / 1048576.0, ObjectsStart, GUObjectArray.GetObjectArrayNumMinusAvailable(),
 				Realm ? Realm->GetSim().StepsDropped : -1));
+			Note(FString::Printf(TEXT("one-hit minutes %d of %d (the live enemies' mean HP under one paw hit; at most %.0f%%); minutes with fewer than %d alive %d"),
+				OneHitMinutes, MinutesSeen, MaxOneHitShare * 100.0, SparseLive, SparseMinutes));
+			if (MinutesSeen > 0 && OneHitMinutes > MaxOneHitShare * MinutesSeen)
+			{
+				Fail.Add(FString::Printf(TEXT("enemies die in one hit in %d of %d minutes"), OneHitMinutes, MinutesSeen));
+			}
 			const FString Verdict = Fail.Num() ? TEXT("FAIL ") + FString::Join(Fail, TEXT("; ")) : FString(TEXT("PASS"));
 			Lines.Add(Verdict);
 			UE_LOG(LogPaw, Display, TEXT("PAW_SOAK %s"), *Verdict);

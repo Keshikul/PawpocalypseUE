@@ -199,6 +199,13 @@ namespace
 			}
 			P().LifetimeCatnipThisCycle = FMath::Max(P().LifetimeCatnipThisCycle, Deepest * 2.0);
 			P().LifetimeCatnipEver = FMath::Max(P().LifetimeCatnipEver, P().LifetimeCatnipThisCycle);
+			// D46: biomes open one at a time, each on the Catnip earned since the one before: pay every goal the passages allow.
+			for (size_t I = 0; I < D().Tiers.size(); ++I)
+			{
+				Pc::AdvanceOpenBiomes(D(), P());
+				P().LifetimeCatnipEver += Deepest * 2.0;
+				Pc::AdvanceOpenBiomes(D(), P());
+			}
 			Hud->RefreshNow();
 		}
 	};
@@ -331,6 +338,9 @@ bool FPawPlaythroughTest::RunTest(const FString& Parameters)
 		}
 		if (Behind < static_cast<int32>(D.Tiers.size()))
 		{
+			// D46: the biome behind a boss counts the Catnip earned since the boss fell: shut at the kill, open once earned.
+			TestFalse(TEXT("bosses: the biome behind is not open at the kill"), Pc::IsBiomeUnlocked(D, P, D.Tiers[static_cast<size_t>(Behind)]));
+			W.CreditCatnipGates();
 			W.Hud->PressRealm(Behind);
 			TestEqual(TEXT("bosses: the kill opens the way on"), W.F().TierIndex, static_cast<int64_t>(Behind));
 		}

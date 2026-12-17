@@ -326,6 +326,14 @@ struct FPawReawakenConstantsRow : public FTableRowBase
 	UPROPERTY(VisibleAnywhere, Category = "Data")
 	FString reawaken_catnip_exponent;
 	UPROPERTY(VisibleAnywhere, Category = "Data")
+	FString enemy_growth_scale;
+	UPROPERTY(VisibleAnywhere, Category = "Data")
+	FString enemy_growth_knee;
+	UPROPERTY(VisibleAnywhere, Category = "Data")
+	FString enemy_hp_exponent;
+	UPROPERTY(VisibleAnywhere, Category = "Data")
+	FString enemy_reward_exponent;
+	UPROPERTY(VisibleAnywhere, Category = "Data")
 	FString overkill_unlock_reawaken_count;
 	UPROPERTY(VisibleAnywhere, Category = "Data")
 	FString pounce_unlock_reawaken_count;
@@ -385,6 +393,8 @@ struct FPawTierRow : public FTableRowBase
 	FString catnip_to_unlock;
 	UPROPERTY(VisibleAnywhere, Category = "Data")
 	FString reward_multiplier;
+	UPROPERTY(VisibleAnywhere, Category = "Data")
+	FString hp_multiplier;
 	UPROPERTY(VisibleAnywhere, Category = "Data")
 	FString kills_per_wave;
 	UPROPERTY(VisibleAnywhere, Category = "Data")

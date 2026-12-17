@@ -9,6 +9,7 @@
 #include "PcCards.h"
 #include "PcCombat.h"
 #include "PcData.h"
+#include "PcRecordedData.h"
 #include "PcField.h"
 #include "PcFieldRules.h"
 #include "PcTree.h"
@@ -148,10 +149,22 @@ namespace
 
 TEST_CASE("Kittens: the pool is sized from data, grows past it, wakes on the cat and sleeps from the front")
 {
-	const Pc::PcGameData& D = Game();
+	// D46: Kitten Count's cap is fixed (30). The pool growing past its first size is proven on a copy of the data whose
+	// cap still rises with depth and Reawakens, as it did before.
+	Pc::PcGameData Rising = Game();
+	for (Pc::PcUpgrade& U : Rising.Upgrades)
+	{
+		if (U.Id == "kitten_count")
+		{
+			U.CapPerFloor = 2.0;
+			U.CapPerReawaken = 0.5;
+		}
+	}
+	Rising.RebuildIndex();
+	const Pc::PcGameData& D = Rising;
 	Pack K(D, 0);
 	const int64_t Base = Pc::KittenPoolBaseSize(D);
-	CHECK(Base == 10 + Pc::MaxVitalityBonus(D) + D.Code.MaxTempKittens); // Kitten Count's cap 10 in the data
+	CHECK(Base == 30 + Pc::MaxVitalityBonus(D) + D.Code.MaxTempKittens); // Kitten Count's cap 30 in the data (D46)
 	CHECK(static_cast<int64_t>(K.F.KActive.size()) == Base);
 	CHECK(K.F.AwakeKittens() == 0);
 

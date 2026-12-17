@@ -16,6 +16,7 @@
 // The GPU is reported, not judged (the Deck-class budget is phase 8's, on a limited GPU).
 
 #include "Containers/Ticker.h"
+#include "Dev/PawPerf.h"
 #include "Core/PawGameSubsystem.h"
 #include "Core/PawLog.h"
 #include "DynamicRHI.h"
@@ -27,6 +28,7 @@
 #include "Misc/App.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "PcCheats.h"
 #include "PcData.h"
 #include "PcField.h"
 #include "PcProgress.h"
@@ -71,6 +73,10 @@ namespace
 	{
 		double Seconds = 20.0;
 		bool bBackground = false; // measure behind another window (the background cap on)
+		bool bLate = false;       // the end of a game: the field dies and is spawned again every step
+		int64 KillsAtStart = -1, KillsNow = 0;
+		TArray<double> EventsPerFrame;
+		TMap<FString, TArray<double>> PerfMs; // Dev/PawPerf.h: the game thread's named parts, a frame each
 		double Warmup = 0.0, Measured = 0.0;
 		bool bMeasuring = false, bShot = false, bDone = false;
 		// The worst measured frame, and when: seconds into the measure, and the frames since the screenshot was asked for
@@ -141,6 +147,28 @@ namespace
 				View->bSampleInput = false; // the bench drives the cat
 				P.UpgradeLevels["kitten_count"] = 20;
 				P.UpgradeLevels["paw_damage"] = 30;
+				if (bLate)
+				{
+					// `paw.Bench <s> late` (2026-12-14, the soak of that day): the end of a game, where the whole field dies and
+					// is spawned again every step: every shop line at 40, Spawn Rate 54, the tree full, the eleventh biome.
+					Pc::CheatUnlockAllStages(D, P);
+					Pc::CheatUnlockAllTiers(D, P);
+					for (const Pc::PcUpgrade& U : D.Upgrades)
+					{
+						P.UpgradeLevels[U.Id] = 40;
+					}
+					P.UpgradeLevels["spawn_rate"] = 54; // its MAX since 2026-12-14 (x100)
+					P.UpgradeLevels["paw_damage"] = 60;
+					P.UpgradeLevels["kitten_power"] = 60;
+					for (const Pc::PcSkillBranch& B : D.Branches)
+					{
+						if (B.Id.rfind("job_", 0) != 0)
+						{
+							P.BranchLevels[B.Id] = static_cast<int64>(B.LevelCosts.size());
+						}
+					}
+					Realm->Travel(FMath::Min(10, static_cast<int32>(D.Tiers.size()) - 1));
+				}
 				// Level-ups deal card hands, and a hand on screen holds the field (the card pick, phase 3): Auto-Card takes
 				// each at once, as a player with the node and the switch on has it, so the field never stops.
 				P.BranchLevels["auto_card"] = FMath::Max<int64>(P.BranchLevels["auto_card"], 1);
@@ -148,7 +176,10 @@ namespace
 				Realm->OnProgressChanged(true);
 				UE_LOG(LogPaw, Display, TEXT("PAW_BENCH started: %s, %.0f s after the field fills"), *GRHIAdapterName, Seconds);
 			}
-			P.InfestationBonus = 1000.0; // held: it decays between kills
+			if (!bLate)
+			{
+				P.InfestationBonus = 1000.0; // held: it decays between kills
+			}
 
 			// The cat on the nearest mouse (the soak's hunter): the paw strikes, kills come, effects follow.
 			double TX = F.CatX, TY = F.CatY, Best = 1e30;
@@ -168,7 +199,7 @@ namespace
 			if (!bMeasuring)
 			{
 				Warmup += DeltaSeconds;
-				if (F.LiveCount() >= D.Code.MaxLiveEnemies - 5 || Warmup > WarmupLimitSec)
+				if ((bLate && Warmup > 8.0) || (!bLate && F.LiveCount() >= D.Code.MaxLiveEnemies - 5) || Warmup > WarmupLimitSec)
 				{
 					bMeasuring = true;
 					UE_LOG(LogPaw, Display, TEXT("PAW_BENCH measuring from %lld mice after %.1f s"), F.LiveCount(), Warmup);
@@ -184,6 +215,18 @@ namespace
 			DrawCalls.Add(GNumDrawCallsRHI[0]);
 			StepsMs.Add(Realm->GetSim().LastStepsMs);
 			DrawMs.Add(View->LastDrawMs());
+			EventsPerFrame.Add(static_cast<double>(Realm->GetSim().FrameEvents.size()));
+			for (PawPerf::FSlot& S : PawPerf::Slots())
+			{
+				PerfMs.FindOrAdd(S.Name).Add(S.Ms);
+				S.Ms = 0.0;
+				S.Calls = 0;
+			}
+			KillsNow = P.LifetimeKills;
+			if (KillsAtStart < 0)
+			{
+				KillsAtStart = KillsNow;
+			}
 			MinLive = FMath::Min<int64>(MinLive, F.LiveCount());
 			HeldFrames += Realm->IsPaused() ? 1 : 0;
 
@@ -232,11 +275,11 @@ namespace
 			{
 				Fail.Add(TEXT("nothing measured"));
 			}
-			if (MinLive < D.Code.MaxLiveEnemies - 40)
+			if (!bLate && MinLive < D.Code.MaxLiveEnemies - 40)
 			{
 				Fail.Add(FString::Printf(TEXT("the field was not full (min %lld mice)"), MinLive));
 			}
-			if (DrawMismatches || ShadowMismatches || FloorMismatches)
+			if (!bLate && (DrawMismatches || ShadowMismatches || FloorMismatches))
 			{
 				Fail.Add(FString::Printf(TEXT("drawn != live on %lld body / %lld shadow / %lld floor frames"), DrawMismatches, ShadowMismatches, FloorMismatches));
 			}
@@ -264,7 +307,7 @@ namespace
 			const FIntPoint Size = GEngine && GEngine->GameViewport && GEngine->GameViewport->Viewport ? GEngine->GameViewport->Viewport->GetSizeXY() : FIntPoint::ZeroValue;
 			auto Line = [](const TCHAR* Name, const TArray<double>& V)
 			{
-				return FString::Printf(TEXT("%-10s avg %8.3f  p99 %8.3f  max %8.3f"), Name, Mean(V), Percentile(V, 0.99), Percentile(V, 1.0));
+				return FString::Printf(TEXT("%-20s avg %8.3f  p99 %8.3f  max %8.3f"), Name, Mean(V), Percentile(V, 0.99), Percentile(V, 1.0));
 			};
 			TArray<FString> Out;
 			Out.Add(FString::Printf(TEXT("viewport=%dx%d frames=%d adapter=%s mice(min)=%lld kittens=%lld held=%lld"), Size.X, Size.Y, FrameMs.Num(), *GRHIAdapterName, MinLive, F.AwakeKittens(), HeldFrames));
@@ -297,6 +340,13 @@ namespace
 			Out.Add(Line(TEXT("steps_ms"), StepsMs));
 			Out.Add(Line(TEXT("draw_ms"), DrawMs));
 			Out.Add(Line(TEXT("draws"), DrawCalls));
+			Out.Add(Line(TEXT("events"), EventsPerFrame));
+			for (const TPair<FString, TArray<double>>& S : PerfMs)
+			{
+				Out.Add(Line(*(TEXT("  ") + S.Key), S.Value));
+			}
+			Out.Add(FString::Printf(TEXT("mode=%s kills_per_s=%.0f"), bLate ? TEXT("late") : TEXT("flood"),
+				Measured > 0.0 ? static_cast<double>(KillsNow - KillsAtStart) / Measured : 0.0));
 			Out.Add(Fail.Num() ? TEXT("FAIL ") + FString::Join(Fail, TEXT("; ")) : FString(TEXT("PASS")));
 			FFileHelper::SaveStringArrayToFile(Out, *(FPaths::ProjectSavedDir() / TEXT("PawBench/report.txt")));
 			for (const FString& L : Out)
@@ -321,6 +371,7 @@ namespace
 			GBench = MakeUnique<FBench>();
 			GBench->Seconds = Args.Num() > 0 ? FMath::Max(1.0, FCString::Atod(*Args[0])) : 20.0;
 			GBench->bBackground = Args.Num() > 1 && Args[1] == TEXT("background");
+			GBench->bLate = Args.Num() > 1 && Args[1] == TEXT("late");
 			GBench->Handle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float Dt) { return GBench->Tick(Dt); }));
 		}));
 }

@@ -279,7 +279,7 @@ bool FPawIconsTest::RunTest(const FString& Parameters)
 		TestTrue(FString::Printf(TEXT("quick %d: its icon (%s)"), I, QuickIcons[I]), Q->IsIconShown() && Q->GetIconName() == QuickIcons[I]);
 		TestTrue(FString::Printf(TEXT("quick %d: on its plate (not bare)"), I), !Q->bBareLook && Q->GetStyle()
 			&& !Q->GetStyle()->GetClass()->IsChildOf(UPawBareButtonStyle::StaticClass()));
-		TestFalse(FString::Printf(TEXT("quick %d: never in the pad's order"), I), Q->GetIsFocusable());
+		TestTrue(FString::Printf(TEXT("quick %d: in the pad's reach (playtest 2026-12-13, note 18)"), I), Q->GetIsFocusable());
 		TestFalse(FString::Printf(TEXT("quick %d: its tooltip"), I), Q->GetToolTipText().IsEmpty());
 	}
 	TestTrue(TEXT("nothing under the quick bar before a save"), H->GetQuickStatusText().IsEmpty());

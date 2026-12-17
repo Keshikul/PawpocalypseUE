@@ -1,0 +1,17 @@
+PAW_SOAK started: 5x, at most 10 game minutes (pawsim, seed 1, field 1248 x 1080)
+PAW_SOAK min 0 biome=tier_1 catnip=0 stardust=0 reawakens=0 live=0 kills=0 wave=0 hp=0 hits=0 aura=0 dps=8 boss=- bombs=0 bombkills=0
+PAW_SOAK min 1 biome=tier_1 catnip=13 stardust=1 reawakens=0 live=24 kills=37 wave=0 hp=14 hits=2.17 aura=0 dps=14.16 boss=- bombs=0 bombkills=0
+PAW_SOAK min 2 biome=tier_1 catnip=6.45 stardust=1 reawakens=0 live=17 kills=61 wave=0 hp=12.9 hits=1.68 aura=0 dps=18.69 boss=- bombs=1 bombkills=5
+PAW_SOAK min 3 biome=tier_1 catnip=17 stardust=2 reawakens=0 live=17 kills=82 wave=0 hp=17.2 hits=1.71 aura=0 dps=24.37 boss=- bombs=3 bombkills=7
+PAW_SOAK min 4 biome=tier_1 catnip=9.2 stardust=2 reawakens=0 live=24 kills=110 wave=0 hp=20 hits=1.66 aura=0 dps=32.17 boss=- bombs=4 bombkills=3
+PAW_SOAK min 5 biome=tier_1 catnip=69.1 stardust=2 reawakens=0 live=30 kills=120 wave=1 hp=22.1 hits=1.83 aura=0 dps=32.17 boss=- bombs=4 bombkills=11
+PAW_SOAK min 6 biome=tier_1 catnip=59.6 stardust=2 reawakens=0 live=29 kills=116 wave=1 hp=17.5 hits=1.45 aura=0 dps=35.38 boss=- bombs=5 bombkills=14
+PAW_SOAK min 7 biome=tier_1 catnip=74 stardust=2 reawakens=0 live=33 kills=111 wave=2 hp=15.9 hits=1.1 aura=0 dps=42.46 boss=- bombs=4 bombkills=6
+PAW_SOAK min 8 biome=tier_1 catnip=116 stardust=2 reawakens=0 live=25 kills=119 wave=2 hp=18.7 hits=1.29 aura=0 dps=46.71 boss=- bombs=4 bombkills=4
+PAW_SOAK min 9 biome=tier_1 catnip=161 stardust=3 reawakens=0 live=25 kills=143 wave=2 hp=21.8 hits=1.41 aura=0 dps=49.9 boss=- bombs=5 bombkills=15
+PAW_SOAK build at the end: paw hit 15.49 x 2.93/s, paw dps 62.38, aura dps 0, kitten dps 6.486 x 0; tree [-]; upgrades [attack_speed:4 crit_chance:1 currency_find:2 paw_damage:6 shred:1 spawn_rate:4]; cards [bounty:1 gold_rush:1 hoarder:1 not_that_one:1 notoriety:1 stampede:1]; job -
+PAW_SOAK stopped after 10.0 game minutes, victory at 0.0 game minutes; 0 Reawakens, 1 travels
+PAW_SOAK presses: 18 upgrade rows, 6 cards, 0 jobs, 0 travels, 0 baits, 0 Reawakens, 0 tree nodes, 0 tree leaves, 0 refused; 3 Stardust unspent
+PAW_SOAK one-hit minutes 0 of 10; minutes with fewer than 60 alive 10
+PAW_SOAK kills 1032, Catnip bombs 35, kills by a bomb's blast 91 (8.8%)
+PAW_SOAK FAIL no victory in 10 game minutes

@@ -152,14 +152,17 @@ namespace
 			CHECK(S.SfxVolume == Hex(V.at("sfx")));
 			CHECK(S.bMuted == Flag(V.at("muted")));
 			CHECK(S.OutputDevice == Unescape(V.at("output")));
-			CHECK(S.bFullscreen == Flag(V.at("fullscreen")));
+			// The first try's Fullscreen box was borderless at the screen's size (2026-12-16: Window mode, Borderless).
+			CHECK(S.WindowMode == (Flag(V.at("fullscreen")) ? Pc::PcWindowMode::Borderless : Pc::PcWindowMode::Windowed));
 			CHECK(S.bVsync == Flag(V.at("vsync")));
 			CHECK(S.GraphicsQuality == Int(V.at("quality")));
 			CHECK(S.MaxFps == Int(V.at("max_fps")));
 			CHECK(S.bEffectsEnabled == Flag(V.at("effects")));
 			CHECK(S.Language == Unescape(V.at("language")));
 			CHECK(S.LastSlot == Int(V.at("last_slot")));
-			CHECK(S.ResolutionIndex == Int(V.at("res_index")));
+			// Its index into five sizes is the size itself now (2026-12-16), and still written as that index.
+			CHECK(S.Resolution == Pc::SettingsLegacyResolution(Int(V.at("res_index"))));
+			CHECK(Pc::SettingsLegacyResolutionIndex(S.Resolution) == Int(V.at("res_index")));
 			CHECK(S.bConfirmReawaken == Flag(V.at("confirm")));
 			CHECK(S.bTutorialTips == Flag(V.at("tips")));
 			CHECK(S.PromptStyle == V.at("prompt"));
@@ -187,11 +190,21 @@ namespace
 			CHECK(std::signbit(S.MusicVolume) == std::signbit(Hex(V.at("music"))));
 			CHECK(std::signbit(S.SfxVolume) == std::signbit(Hex(V.at("sfx"))));
 			CHECK(Flag(V.at("mute_check")) == S.bMuted);
-			CHECK(Flag(V.at("full_check")) == S.bFullscreen);
+			// The box is the Window mode list's Borderless now; Resolution is greyed for Borderless, as it was for the box. The
+			// list's rows come from the monitor (2026-12-16): with the first try's five as the monitor's sizes and no screen
+			// size known, the row is the stored size's, as Godot's was.
+			CHECK(Flag(V.at("full_check")) == (S.WindowMode == Pc::PcWindowMode::Borderless));
 			CHECK(Flag(V.at("vsync_check")) == S.bVsync);
-			CHECK(Int(V.at("res_sel")) == S.ResolutionIndex);
-			CHECK(Flag(V.at("res_disabled")) == S.bFullscreen);
-			const Pc::PcIntSize Res = Pc::SettingsResolution(S.ResolutionIndex);
+			std::vector<Pc::PcIntSize> Legacy;
+			for (int64_t I = Pc::SettingsResolutionCount - 1; I >= 0; --I)
+			{
+				Legacy.push_back(Pc::SettingsLegacyResolution(I));
+			}
+			const std::vector<Pc::PcIntSize> List = Pc::SettingsResolutionList(Legacy, { 0, 0 }, S.Resolution);
+			CHECK(List.size() == 5);
+			CHECK(Pc::SettingsResolutionCount - 1 - Pc::SettingsResolutionSelected(List, S, { 0, 0 }) == Int(V.at("res_sel")));
+			CHECK(Flag(V.at("res_disabled")) == Pc::SettingsResolutionLocked(S));
+			const Pc::PcIntSize Res = Pc::SettingsResolutionShown(S, { 0, 0 });
 			CHECK(V.at("res_text") == std::to_string(Res.X) + " x " + std::to_string(Res.Y));
 			CHECK(Int(V.at("quality_sel")) == S.GraphicsQuality);
 			const int64_t Fps = Pc::SettingsFpsSelected(S);
@@ -285,13 +298,13 @@ TEST_CASE("Settings: what the port writes reads back the same; anything else is 
 		S.SfxVolume = static_cast<double>(I % 2);
 		S.bMuted = I % 3 == 0;
 		S.OutputDevice = I % 4 == 0 ? "Speakers \"Desk\" \\ 2\nline" : "Default";
-		S.bFullscreen = I % 5 == 0;
+		S.WindowMode = static_cast<Pc::PcWindowMode>(I % 3);
 		S.bVsync = I % 2 == 1;
 		S.GraphicsQuality = I % 3;
 		S.MaxFps = Pc::SettingsFpsOption(I % 6) + (I % 11 == 0 ? 15 : 0);
 		S.bEffectsEnabled = I % 7 != 0;
 		S.Language = I % 2 ? "system" : "de";
-		S.ResolutionIndex = I % 5;
+		S.Resolution = I % 4 == 0 ? Pc::SettingsLegacyResolution(I % 5) : Pc::PcIntSize{ 1024 + (I * 37) % 3000, 600 + (I * 53) % 1600 };
 		S.LastSlot = I % 5;
 		S.bConfirmReawaken = I % 2 == 0;
 		S.bTutorialTips = I % 3 != 1;
@@ -314,13 +327,14 @@ TEST_CASE("Settings: what the port writes reads back the same; anything else is 
 		CHECK(Back.SfxVolume == S.SfxVolume);
 		CHECK(Back.bMuted == S.bMuted);
 		CHECK(Back.OutputDevice == S.OutputDevice);
-		CHECK(Back.bFullscreen == S.bFullscreen);
+		CHECK(Back.WindowMode == S.WindowMode);
 		CHECK(Back.bVsync == S.bVsync);
 		CHECK(Back.GraphicsQuality == S.GraphicsQuality);
 		CHECK(Back.MaxFps == S.MaxFps);
 		CHECK(Back.bEffectsEnabled == S.bEffectsEnabled);
 		CHECK(Back.Language == S.Language);
-		CHECK(Back.ResolutionIndex == S.ResolutionIndex);
+		CHECK(Back.Resolution == S.Resolution);
+		CHECK(Pc::SettingsSame(Back, S));
 		CHECK(Back.LastSlot == S.LastSlot);
 		CHECK(Back.bConfirmReawaken == S.bConfirmReawaken);
 		CHECK(Back.bTutorialTips == S.bTutorialTips);
@@ -403,6 +417,175 @@ TEST_CASE("Settings: the device played to is the stored one while the system lis
 	S.OutputDevice = "Speakers (Realtek(R) Audio)";
 	CHECK(Pc::SettingsOutputWant({ "Default" }, S) == "Default");
 	CHECK(Pc::SettingsOutputWant({}, S) == "Default");
+}
+
+// Playtest 2026-12-16 (note 1): "the game opens in full screen mode and i can not change the resolution unless i turn it
+// off. please look into brine time's settings and apply what we did there." Window mode and the monitor's own sizes.
+TEST_CASE("Settings: the window mode and the size are stored by name and size; a file from before reads as it meant")
+{
+	// A file from before 2026-12-16: fullscreen=true was borderless at the screen's size; resolution_index its size.
+	Pc::PcSettings Old;
+	REQUIRE(Pc::SettingsLoad("[video]\n\nfullscreen=true\nresolution_index=3\n", Old));
+	CHECK(Old.WindowMode == Pc::PcWindowMode::Borderless);
+	CHECK(Old.Resolution == Pc::PcIntSize{ 2560, 1440 });
+	Pc::PcSettings Windowed;
+	REQUIRE(Pc::SettingsLoad("[video]\n\nfullscreen=false\nresolution_index=9\n", Windowed));
+	CHECK(Windowed.WindowMode == Pc::PcWindowMode::Windowed);
+	CHECK(Windowed.Resolution == Pc::PcIntSize{ 3840, 2160 }); // clamped, as before
+	// The new keys win over the old ones, whatever their order in the file.
+	Pc::PcSettings New;
+	REQUIRE(Pc::SettingsLoad("[video]\n\nwindow_mode=\"fullscreen\"\nresolution_width=1366\nresolution_height=768\nfullscreen=false\n"
+		"resolution_index=0\n", New));
+	CHECK(New.WindowMode == Pc::PcWindowMode::Fullscreen);
+	CHECK(New.Resolution == Pc::PcIntSize{ 1366, 768 });
+	// An unknown name, a half size or a wrong kind keeps what was held; a hand-edited size is held to the window's limits.
+	Pc::PcSettings Kept;
+	Kept.WindowMode = Pc::PcWindowMode::Fullscreen;
+	Kept.Resolution = { 1366, 768 };
+	REQUIRE(Pc::SettingsLoad("[video]\n\nwindow_mode=\"huge\"\nresolution_width=1600\nfullscreen=1\nresolution_index=\"2\"\n", Kept));
+	CHECK(Kept.WindowMode == Pc::PcWindowMode::Fullscreen);
+	CHECK(Kept.Resolution == Pc::PcIntSize{ 1366, 768 });
+	Pc::PcSettings Tiny;
+	REQUIRE(Pc::SettingsLoad("[video]\n\nresolution_width=10\nresolution_height=99999\n", Tiny));
+	CHECK(Tiny.Resolution == Pc::PcIntSize{ Pc::SettingsMinWindow().X, Pc::SettingsMaxResolution });
+	// Written: the name, the size, and the two old keys for an older build (fullscreen for any mode but Windowed; the
+	// largest of the old five that fits the size).
+	Pc::PcSettings S;
+	S.WindowMode = Pc::PcWindowMode::Fullscreen;
+	S.Resolution = { 1366, 768 };
+	const std::string Text = Pc::SettingsWrite(S);
+	CHECK(Text.find("window_mode=\"fullscreen\"\n") != std::string::npos);
+	CHECK(Text.find("resolution_width=1366\nresolution_height=768\n") != std::string::npos);
+	CHECK(Text.find("fullscreen=true\n") != std::string::npos);
+	CHECK(Text.find("resolution_index=0\n") != std::string::npos);
+	for (const char* Name : { "windowed", "borderless", "fullscreen" })
+	{
+		Pc::PcWindowMode M = Pc::PcWindowMode::Windowed;
+		CHECK(Pc::SettingsWindowModeFromName(Name, M));
+		CHECK(std::string(Pc::SettingsWindowModeName(M)) == Name);
+	}
+	CHECK(Pc::SettingsLegacyResolutionIndex({ 1920, 1200 }) == 2);
+	CHECK(Pc::SettingsLegacyResolutionIndex({ 2560, 1080 }) == 2); // 2560x1440 is too tall
+	CHECK(Pc::SettingsLegacyResolutionIndex({ 3840, 2160 }) == 4);
+	CHECK(Pc::SettingsLegacyResolutionIndex({ 1024, 600 }) == 0);
+}
+
+TEST_CASE("Settings: the Resolution list is the monitor's sizes, 1280 wide and up, none larger than the screen, largest first")
+{
+	// A 2560x1440 screen whose adapter also offers sizes too small, too large and repeated.
+	const std::vector<Pc::PcIntSize> Modes = { { 800, 600 }, { 1024, 768 }, { 1280, 720 }, { 1280, 1024 }, { 1920, 1080 }, { 1920, 1080 },
+		{ 2560, 1440 }, { 3840, 2160 }, { 1600, 900 } };
+	const Pc::PcIntSize Screen{ 2560, 1440 };
+	const std::vector<Pc::PcIntSize> List = Pc::SettingsResolutionList(Modes, Screen, { 1920, 1080 });
+	const std::vector<Pc::PcIntSize> Want = { { 2560, 1440 }, { 1920, 1080 }, { 1600, 900 }, { 1280, 1024 }, { 1280, 720 } };
+	CHECK(List == Want);
+	// The chosen size is always there (fitted to the screen), as is the screen's own: an adapter that lists nothing still
+	// has a list.
+	CHECK(Pc::SettingsResolutionList({}, Screen, { 1366, 768 }) == std::vector<Pc::PcIntSize>{ { 2560, 1440 }, { 1366, 768 } });
+	CHECK(Pc::SettingsResolutionList({}, Screen, { 3840, 2160 }) == std::vector<Pc::PcIntSize>{ { 2560, 1440 } });
+	CHECK(Pc::SettingsFitToDesktop({ 3840, 2160 }, Screen) == Screen);
+	CHECK(Pc::SettingsFitToDesktop({ 2560, 1600 }, Screen) == Screen); // too tall: the screen's size, never a squashed one
+	CHECK(Pc::SettingsFitToDesktop({ 1920, 1080 }, Screen) == Pc::PcIntSize{ 1920, 1080 });
+	CHECK(Pc::SettingsFitToDesktop({ 3840, 2160 }, { 0, 0 }) == Pc::PcIntSize{ 3840, 2160 }); // a screen not known
+	// Greyed only for Borderless, which shows the screen's size; Windowed and Fullscreen show the stored size.
+	Pc::PcSettings S;
+	S.Resolution = { 1920, 1080 };
+	for (int64_t M = 0; M < Pc::SettingsWindowModeCount; ++M)
+	{
+		S.WindowMode = static_cast<Pc::PcWindowMode>(M);
+		const bool bBorderless = S.WindowMode == Pc::PcWindowMode::Borderless;
+		CAPTURE(M);
+		CHECK(Pc::SettingsResolutionLocked(S) == bBorderless);
+		CHECK(Pc::SettingsResolutionShown(S, Screen) == (bBorderless ? Screen : Pc::PcIntSize{ 1920, 1080 }));
+		CHECK(Pc::SettingsResolutionSelected(List, S, Screen) == (bBorderless ? 0 : 1));
+	}
+	// A stored size the list does not have (a smaller screen now): the first row.
+	S.WindowMode = Pc::PcWindowMode::Windowed;
+	S.Resolution = { 1440, 900 };
+	CHECK(Pc::SettingsResolutionSelected(List, S, Screen) == 0);
+}
+
+TEST_CASE("Settings: Apply's tests: what the dialog changes, what moves the window, Reset of each page")
+{
+	Pc::PcSettings A, B;
+	CHECK(Pc::SettingsSame(A, B));
+	B.LastSlot = 3; // the saves', not the dialog's
+	CHECK(Pc::SettingsSame(A, B));
+	B.MusicVolume = 0.2;
+	CHECK_FALSE(Pc::SettingsSame(A, B));
+	CHECK(Pc::SettingsVideoSame(A, B));
+	B = A;
+	B.Bindings.push_back({ "press", {} });
+	CHECK_FALSE(Pc::SettingsSame(A, B));
+	B = A;
+	B.Resolution = { 1280, 720 };
+	CHECK_FALSE(Pc::SettingsVideoSame(A, B));
+	B = A;
+	B.WindowMode = Pc::PcWindowMode::Fullscreen;
+	CHECK_FALSE(Pc::SettingsVideoSame(A, B));
+	B = A;
+	B.MaxFps = 60;
+	CHECK_FALSE(Pc::SettingsVideoSame(A, B));
+	B = A;
+	B.GraphicsQuality = 0; // the effects' budget: no window change
+	CHECK(Pc::SettingsVideoSame(A, B));
+
+	const Pc::PcIntSize Screen{ 2560, 1440 };
+	Pc::PcSettings S;
+	S.MasterVolume = 0.3;
+	S.bMuted = true;
+	S.OutputDevice = "Headphones";
+	S.WindowMode = Pc::PcWindowMode::Windowed;
+	S.Resolution = { 1280, 720 };
+	S.bVsync = false;
+	S.MaxFps = 60;
+	S.GraphicsQuality = 0;
+	S.bEffectsEnabled = false;
+	S.Language = "de";
+	S.PromptStyle = "xbox";
+	S.DockSide = "left";
+	S.bInvertY = true;
+	S.CursorSpeed = 1.5;
+	S.Bindings.push_back({ "press", {} });
+	S.LastSlot = 2;
+	const Pc::PcSettings Was = S;
+	// The Game page has no settings of its own here.
+	CHECK_FALSE(Pc::SettingsResetSection(S, Pc::PcSettingsSection::Game, Screen));
+	CHECK(Pc::SettingsSame(S, Was));
+	// Audio: only the audio.
+	CHECK(Pc::SettingsResetSection(S, Pc::PcSettingsSection::Audio, Screen));
+	CHECK(S.MasterVolume == 1.0);
+	CHECK(S.MusicVolume == 0.45);
+	CHECK_FALSE(S.bMuted);
+	CHECK(S.OutputDevice == "Default");
+	CHECK(S.Resolution == Pc::PcIntSize{ 1280, 720 });
+	CHECK(S.DockSide == "left");
+	CHECK_FALSE(Pc::SettingsResetSection(S, Pc::PcSettingsSection::Audio, Screen)); // a second time: nothing left
+	// Video: the first start's window, the language kept.
+	CHECK(Pc::SettingsResetSection(S, Pc::PcSettingsSection::Video, Screen));
+	CHECK(S.WindowMode == Pc::PcWindowMode::Borderless);
+	CHECK(S.Resolution == Screen);
+	CHECK(S.bVsync);
+	CHECK(S.MaxFps == 0);
+	CHECK(S.GraphicsQuality == 2);
+	CHECK(S.bEffectsEnabled);
+	CHECK(S.Language == "de");
+	CHECK(S.PromptStyle == "xbox");
+	// Controls: the lists and the panel's settings.
+	CHECK(Pc::SettingsResetSection(S, Pc::PcSettingsSection::Controls, Screen));
+	CHECK(S.PromptStyle == "auto");
+	CHECK(S.DockSide == "right");
+	CHECK(S.Bindings.empty());
+	CHECK_FALSE(S.bInvertY);
+	CHECK(S.CursorSpeed == 1.0);
+	CHECK(S.LastSlot == 2);
+	CHECK(S.Language == "de");
+	// Every page reset: the defaults but for the language, the first start's window and the slot.
+	Pc::PcSettings Defaults;
+	Defaults.WindowMode = Pc::PcWindowMode::Borderless;
+	Defaults.Resolution = Screen;
+	Defaults.Language = "de";
+	CHECK(Pc::SettingsSame(S, Defaults));
 }
 
 TEST_CASE("Settings: the Game page (D-e) steps in only when shown: four pages in a game, the first try's three elsewhere")

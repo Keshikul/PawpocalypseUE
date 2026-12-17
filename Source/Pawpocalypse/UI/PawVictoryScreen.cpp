@@ -145,8 +145,9 @@ void UPawVictoryScreen::NativeOnActivated()
 {
 	if (UPawBobaSubsystem* Boba = UPawBobaSubsystem::Of(this))
 	{
-		// P4.3: the victory's own cameo, the rainbow one, 1.5 s after it lands (if it is still up).
-		Boba->EnterMenu(TEXT("victory"));
+		// P4.3: the victory's own cameo, the rainbow one, 1.5 s after it lands (if it is still up). Only that one: her clock runs
+		// over the title and the pause menu only (playtest 2026-12-13, note 19).
+		Boba->Host(TEXT("victory"), true);
 		Boba->ForceLater(Pc::PcBobaKind::Nyan, 1.5, TEXT("victory"));
 	}
 	if (UPawRealmSubsystem* R = Realm())
@@ -163,7 +164,7 @@ void UPawVictoryScreen::NativeOnDeactivated()
 	Super::NativeOnDeactivated();
 	if (UPawBobaSubsystem* Boba = UPawBobaSubsystem::Of(this))
 	{
-		Boba->LeaveMenu(TEXT("victory"));
+		Boba->Host(TEXT("victory"), false);
 	}
 	if (UPawRealmSubsystem* R = Realm())
 	{

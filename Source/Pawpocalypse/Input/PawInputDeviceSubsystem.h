@@ -9,8 +9,9 @@
 //   the warp echo (the cat warps the pointer onto itself while the stick steers: that motion is not a hand on the mouse);
 //   THE PAW CURSOR (input_device.gd _build_paw_cursor / _apply_paw): the OS pointer is a paw, open, closed with claws while
 //   the left button is held; hardware cursors (a widget cursor lags), the arrow and the pointing hand both, from the loose
-//   PNGs in Content/Pawpocalypse/UI/Cursors (tools/raster_svg.py --group cursor; staged). Never in the editor or without
-//   rendering (Godot: never headless).
+//   PNGs in Content/Pawpocalypse/UI/Cursors/<px>/ (tools/raster_svg.py --group cursor; staged), the size the UI's scale
+//   asks for (a hardware cursor is drawn in screen pixels: one size would shrink on a larger screen). Never in the editor
+//   or without rendering (Godot: never headless).
 //
 // Pads on Windows: Unreal reads XInput only (KB U/08 §5.1), and XInput names every pad "XInput Controller": a pad is the Xbox
 // family (Godot's family_from_info on that name) unless Steam Input says otherwise (doc 10 §5: in the Steam build,
@@ -115,17 +116,30 @@ public:
 	// consumed here, before any widget, Slate's navigation or Common UI's analog cursor (which would turn pad A into a click:
 	// a second press). This subsystem's processor is the FIRST registered. The HUD sets it when it activates and clears it when
 	// it is destructed, its OWN only: on a travel a new HUD can activate before the old one goes (review CR13).
-	void SetDockConsumer(const UObject* Owner, TFunction<bool(const FKey&)> Consume);
+	// Active: whether the dock is live now (the field in play: the HUD up, nothing paused). While it is, the steer stick is
+	// the cat's alone; in every menu both sticks move the selection (IsFieldSteered, FPawNavigationConfig).
+	void SetDockConsumer(const UObject* Owner, TFunction<bool(const FKey&)> Consume, TFunction<bool()> Active = nullptr);
 	void ClearDockConsumer(const UObject* Owner);
 	bool HasDockConsumer() const { return static_cast<bool>(ConsumeForDock); }
 	bool ConsumesKey(const FKey& Key) const { return ConsumeForDock && ConsumeForDock(Key); }
+	// The field is in play: the steer stick moves the cat and must not move a menu's selection too.
+	bool IsFieldSteered() const { return DockActiveNow && DockActiveNow(); }
 	// The paw: closed while the left button is held (the tests read it; the engine's cursor follows only in a game).
 	bool IsPawClosed() const { return bPawClosed; }
 	int32 GetPawApplied() const { return PawApplied; }
-	// input_device.gd: PAW_PX 40 and PAW_HOTSPOT (20, 4) -> the engine's hotspot, a fraction of the image.
-	static constexpr double PawPx = 40.0;
-	static FVector2D PawHotSpot() { return FVector2D(20.0 / PawPx, 4.0 / PawPx); }
-	static FName PawCursorPath(bool bClosed);
+	// The paw's size at the UI's scale 1 (a 1080p screen). Designer, 2026-12-13: "Make the paw cursor smaller" (it was 40,
+	// input_device.gd PAW_PX). It follows the UI's scale (UUserInterfaceSettings' DPI curve: 64 at 2160p, 24 on a Deck).
+	static constexpr double PawPx = 32.0;
+	// The click point, a fraction of the image: the paw's top middle, (20, 4) of the first try's 40 px drawing.
+	static FVector2D PawHotSpot() { return FVector2D(0.5, 0.1); }
+	// The sizes raster_svg.py draws (Content/Pawpocalypse/UI/Cursors/<px>/): every one must be there.
+	static const TArray<int32>& PawCursorSizes();
+	// The size drawn for a UI scale: the nearest of PawCursorSizes to PawPx x the scale (the smaller on a tie).
+	static int32 PawCursorPxFor(double UiScale);
+	// The size for a game view of this many pixels: its UI scale by the project's rule, then PawCursorPxFor.
+	static int32 PawCursorPxForView(const FVector2D& ViewPixels);
+	static FName PawCursorPath(bool bClosed, int32 Px);
+	int32 GetPawCursorPx() const { return PawCursorPx; }
 
 	// The toast on screen, if any (the tests read it).
 	FText GetToastText() const;
@@ -155,7 +169,7 @@ private:
 	// What the bindings were last applied from (apply() runs again only when one of these changes: controls_changed).
 	bool bBindingsApplied = false;
 	Pc::PcSavedBindings AppliedBindings;
-	bool bAppliedSwapSticks = false;
+	bool bAppliedSteerLeft = false;
 	bool bAppliedSwapConfirm = false;
 	double AppliedDeadzone = 0.0;
 	int32 BindingsApplied = 0;
@@ -165,6 +179,9 @@ private:
 	FDelegateHandle ActivationHandle;
 	bool bPawClosed = false;
 	bool bPawReady = false;
+	// The paw's size now (0: not applied yet) and the game view it was chosen for.
+	int32 PawCursorPx = 0;
+	FVector2D PawCursorView = FVector2D::ZeroVector;
 	int32 PawApplied = 0;
 	void ApplyPaw();
 	TSharedPtr<IInputProcessor> Processor;
@@ -177,6 +194,7 @@ private:
 	TWeakObjectPtr<UWidget> DockArea;
 	bool bDockLeft = false;
 	TFunction<bool(const FKey&)> ConsumeForDock;
+	TFunction<bool()> DockActiveNow;
 	TWeakObjectPtr<const UObject> DockConsumerOwner;
 	int64 PromptPathSearches = 0;
 	double ToastLeft = 0.0;

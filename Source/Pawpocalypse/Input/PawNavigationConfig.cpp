@@ -4,7 +4,8 @@
 #include "Input/PawInputMap.h"
 #include "InputMappingContext.h"
 
-FPawNavigationConfig::FPawNavigationConfig()
+FPawNavigationConfig::FPawNavigationConfig(TFunction<bool()> InFieldSteered)
+	: FieldSteered(MoveTemp(InFieldSteered))
 {
 	// Godot's rules replace Slate's defaults whole.
 	KeyEventRules.Reset();
@@ -32,7 +33,7 @@ FPawNavigationConfig::FPawNavigationConfig()
 	{
 		KeyActionRules.Add(Key, EUINavigationAction::Back);
 	}
-	// The analog side: the axes the ui_* actions are bound to, past their dead zone.
+	// The analog side: both sticks (IsAnalog*Key below), past the dead zone of the ui_* actions' axis halves.
 	if (const UInputMappingContext* IMC = PawInput::LiveContext())
 	{
 		for (const FEnhancedActionKeyMapping& M : IMC->GetMappings())
@@ -55,6 +56,21 @@ FPawNavigationConfig::FPawNavigationConfig()
 			}
 		}
 	}
+}
+
+bool FPawNavigationConfig::SteerOnly(const FKey& Axis) const
+{
+	return FieldSteered && PawInput::IsSteerAxis(Axis) && FieldSteered();
+}
+
+bool FPawNavigationConfig::IsAnalogHorizontalKey(const FKey& InKey) const
+{
+	return (InKey == EKeys::Gamepad_LeftX || InKey == EKeys::Gamepad_RightX) && !SteerOnly(InKey);
+}
+
+bool FPawNavigationConfig::IsAnalogVerticalKey(const FKey& InKey) const
+{
+	return (InKey == EKeys::Gamepad_LeftY || InKey == EKeys::Gamepad_RightY) && !SteerOnly(InKey);
 }
 
 EUINavigation FPawNavigationConfig::DirectionOf(const FKey& Key) const

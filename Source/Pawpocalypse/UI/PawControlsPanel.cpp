@@ -36,7 +36,7 @@ namespace
 	using namespace PawUi;
 
 	const TCHAR* const CheckKeys[Pc::ControlsCheckCount] = { TEXT("CONTROLS_show_prompts"), TEXT("CONTROLS_tutorial_tips"),
-		TEXT("CONTROLS_swap_confirm"), TEXT("CONTROLS_swap_sticks"), TEXT("CONTROLS_invert_x"), TEXT("CONTROLS_invert_y") };
+		TEXT("CONTROLS_swap_confirm"), nullptr /* Swap sticks: no box since 2026-12-13, the sticks follow Menu side */, TEXT("CONTROLS_invert_x"), TEXT("CONTROLS_invert_y") };
 
 	// The rows' names, in PcBindings' row order (InputBindings.LABELS).
 	const TCHAR* const RowKeys[Pc::BindingRowCount] = { TEXT("CONTROLS_row_pounce"), TEXT("CONTROLS_row_tab_prev"),
@@ -79,6 +79,7 @@ namespace
 		S->IsFocusable = true;
 		S->SetSliderBarColor(PawTokens::UI_TEXT_MUTED);
 		S->SetSliderHandleColor(PawTokens::UI_BUTTON_FRAME);
+		StyleSlider(S); // a thick bar, a big handle (playtest 2026-12-13, note 16)
 		USizeBox* Box = T->ConstructWidget<USizeBox>(USizeBox::StaticClass(), FName(*(FString(Name) + TEXT("Box"))));
 		Box->SetMinDesiredHeight(static_cast<float>(SettingsSliderHeight));
 		Box->SetContent(S);
@@ -161,14 +162,9 @@ bool UPawControlsPanel::Initialize()
 		Body->AddChildToVerticalBox(BindingTable);
 
 		Status = Line(T, Body, TEXT("Status"), PawTokens::UI_TEXT_MUTED);
-
-		ResetAllButton = T->ConstructWidget<UPawButton>(PawUi::Resolve<UPawButton>(), TEXT("ResetAllButton"));
-		ResetAllButton->SetLabel(PawText::Ui(TEXT("CONTROLS_reset_all")));
-		ResetAllButton->SetMinDimensions(0, static_cast<int32>(SettingsRowHeight));
-		Body->AddChildToVerticalBox(ResetAllButton)->SetPadding(FMargin(0.0f, static_cast<float>(ControlsSeparation), 0.0f, 0.0f));
+		// No "Reset all controls" button since 2026-12-16 (designer): the settings bar's Reset does it on this page.
 
 		SwapConfirmCheck = Check(T, Body, TEXT("SwapConfirmCheck"), CheckKeys[2]);
-		SwapSticksCheck = Check(T, Body, TEXT("SwapSticksCheck"), CheckKeys[3]);
 		InvertXCheck = Check(T, Body, TEXT("InvertXCheck"), CheckKeys[4]);
 		InvertYCheck = Check(T, Body, TEXT("InvertYCheck"), CheckKeys[5]);
 		CursorSpeedLabel = Line(T, Body, TEXT("CursorSpeedLabel"), PawTokens::UI_TEXT);
@@ -202,12 +198,11 @@ void UPawControlsPanel::OnLayoutReady()
 			B->OnClicked().AddWeakLambda(this, MoveTemp(Do));
 		}
 	};
-	UPawButton* Checks[Pc::ControlsCheckCount] = { ShowPromptsCheck, TutorialTipsCheck, SwapConfirmCheck, SwapSticksCheck, InvertXCheck, InvertYCheck };
+	UPawButton* Checks[Pc::ControlsCheckCount] = { ShowPromptsCheck, TutorialTipsCheck, SwapConfirmCheck, nullptr, InvertXCheck, InvertYCheck };
 	for (int32 I = 0; I < Pc::ControlsCheckCount; ++I)
 	{
 		Click(Checks[I], [this, I]() { ToggleCheck(static_cast<Pc::PcControlsCheck>(I)); });
 	}
-	Click(ResetAllButton, [this]() { PressResetAll(); });
 	if (CursorSpeedSlider) { CursorSpeedSlider->OnValueChanged.AddUniqueDynamic(this, &UPawControlsPanel::OnCursorSlider); }
 	if (DeadzoneSlider) { DeadzoneSlider->OnValueChanged.AddUniqueDynamic(this, &UPawControlsPanel::OnDeadzoneSlider); }
 	Sync();
@@ -471,8 +466,7 @@ TArray<TArray<UWidget*>> UPawControlsPanel::FocusRows() const
 	{
 		Rows.Add({ Cells[CellIndex(Row, Pc::PcBindDevice::Keyboard)].Get(), Cells[CellIndex(Row, Pc::PcBindDevice::Pad)].Get(), Resets[Row].Get() });
 	}
-	Rows.Add({ ResetAllButton.Get() });
-	for (UPawButton* B : { SwapConfirmCheck.Get(), SwapSticksCheck.Get(), InvertXCheck.Get(), InvertYCheck.Get() })
+	for (UPawButton* B : { SwapConfirmCheck.Get(), InvertXCheck.Get(), InvertYCheck.Get() })
 	{
 		Rows.Add({ B });
 	}
@@ -510,7 +504,7 @@ UPawButton* UPawControlsPanel::GetCheck(Pc::PcControlsCheck Check) const
 	case Pc::PcControlsCheck::ShowPrompts: return ShowPromptsCheck;
 	case Pc::PcControlsCheck::TutorialTips: return TutorialTipsCheck;
 	case Pc::PcControlsCheck::SwapConfirmBack: return SwapConfirmCheck;
-	case Pc::PcControlsCheck::SwapSticks: return SwapSticksCheck;
+	case Pc::PcControlsCheck::SwapSticks: return nullptr; // no box (2026-12-13): the sticks follow Menu side
 	case Pc::PcControlsCheck::InvertX: return InvertXCheck;
 	case Pc::PcControlsCheck::InvertY: return InvertYCheck;
 	}
@@ -588,6 +582,7 @@ void UPawControlsPanel::PressReset(int32 Row)
 
 void UPawControlsPanel::PressResetAll()
 {
+	// The settings bar's Reset on the Controls page (UPawSettingsDialog::PressReset), Godot's _on_reset_all.
 	Pc::PcSettings Ignored = Current();
 	Pc::ControlsResetAll(State, Ignored); // the line; the settings are the subsystem's to reset
 	if (UPawSettingsSubsystem* Sub = Settings())
@@ -610,7 +605,7 @@ void UPawControlsPanel::ToggleCheck(Pc::PcControlsCheck Check)
 	case Pc::PcControlsCheck::ShowPrompts: Sub->SetShowPrompts(bOn); break;
 	case Pc::PcControlsCheck::TutorialTips: Sub->SetTutorialTips(bOn); break;
 	case Pc::PcControlsCheck::SwapConfirmBack: Sub->SetSwapConfirmBack(bOn); break;
-	case Pc::PcControlsCheck::SwapSticks: Sub->SetSwapSticks(bOn); break;
+	case Pc::PcControlsCheck::SwapSticks: break; // no box (2026-12-13)
 	case Pc::PcControlsCheck::InvertX: Sub->SetInvertX(bOn); break;
 	case Pc::PcControlsCheck::InvertY: Sub->SetInvertY(bOn); break;
 	}

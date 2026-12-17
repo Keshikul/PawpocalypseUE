@@ -88,6 +88,16 @@ public:
 	bool BanishFromHand(const FString& CardId);
 	// After anything that changes the kitten count (a Kitten Count purchase, a tree level) or the stats outside a kill.
 	void OnProgressChanged(bool bKittensMayHaveChanged);
+	// The player's acts with what follows each, PawCore's (Pc::PcRealm, PcRealm.h; pawsim plays the same): an Upgrades
+	// row at the amount chosen (the levels bought, 0: none), the spend step's node (the caller switches Auto-Travel on when
+	// the result says so), Claim all (what was claimed).
+	int64 BuyShopRow(const std::string& UpgradeId, int64 BuyMultiplier);
+	Pc::PcBranchPurchase BuyBranch(const std::string& Id);
+	double ClaimAll();
+	// The Reawaken's two halves (hud.gd's order): the reset and TierController._on_reawakened (false: refused); then,
+	// after the ceremony, the spend step and the job picker, the travel to the starting biome.
+	bool BeginReawaken();
+	void EndReawaken();
 
 	const FPawRealmSim& GetSim() const { return Sim; }
 	FPawRealmSim& GetSim() { return Sim; }
@@ -95,6 +105,7 @@ public:
 
 private:
 	void Remeasure();
+	void BossDismissedSound(bool bBossWasUp);
 
 	FPawRealmSim Sim;
 	bool bRunning = false;

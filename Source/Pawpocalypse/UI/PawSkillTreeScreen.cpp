@@ -121,7 +121,6 @@ namespace
 	constexpr double TreeTipNumberPx = 18.0;            // C1's tooltip: an effect phrase under Now / Next
 	constexpr double FollowBox = 0.6;                   // FOLLOW_BOX
 	constexpr double FollowSec = 0.18;                  // FOLLOW_SEC
-	constexpr double PanPxPerSec = 1400.0;              // PAN_PX_PER_SEC
 	constexpr double ZoomPerSec = 1.2;                  // ZOOM_PER_SEC
 	constexpr double LinkUnderWidth = 15.0, LinkCoreWidth = 6.5; // a link's ink road and its core
 	constexpr double LinkDash = 14.0, LinkGap = 9.0;    // the core of a link to a skill on sale now
@@ -447,6 +446,10 @@ void UPawTreeNode::SetLook(const FPawNodeLook& In)
 	Look = In;
 	FLinearColor Fill, Edge;
 	FrameColours(In.State, In.Card, Fill, Edge);
+	if (In.bOwned)
+	{
+		Fill = In.Card; // a ladder on sale again keeps its owned card inside the gold ring (playtest 2026-12-13, note 30)
+	}
 	// The plate paints the sticker in these (its NativePaint); the old frame stays clear.
 	if (Plate)
 	{
@@ -1457,8 +1460,9 @@ void UPawSkillTreeScreen::RefreshAll()
 			Look.bMaxed = Owned >= Max;
 		}
 		Look.bCheck = Owned > 0 && Max <= 1;
-		// What is on sale (shown in full, not yet bought) shows its price; yellow when it can be paid now.
-		if (Look.Reveal == Pc::PcTreeReveal::Full && Owned == 0)
+		// What is on sale (shown in full, not yet bought) shows its price; yellow when it can be paid now. A ladder bought
+		// before shows its next level's price while it can be paid (playtest 2026-12-13, note 30).
+		if (Look.Reveal == Pc::PcTreeReveal::Full && (Owned == 0 || State == PcTreeNodeState::Ready))
 		{
 			Look.Price = PawText::Amount(Pc::NextBranchCost(D, P, S));
 			Look.bAffordable = State == PcTreeNodeState::Ready;
@@ -1699,20 +1703,19 @@ bool UPawSkillTreeScreen::PressNode(const FString& Id)
 	{
 		return false;
 	}
-	const Pc::PcBranchPurchase Bought = Pc::PurchaseNextBranchLevel(G->Data(), G->Progress(), Utf8(Id));
+	// The level and what follows it (Vitality and the like change the kittens; every level the stats): Pc::RealmBuyBranch,
+	// as pawsim buys.
+	UPawRealmSubsystem* R = Realm();
+	const Pc::PcBranchPurchase Bought = R ? R->BuyBranch(Utf8(Id)) : Pc::PurchaseNextBranchLevel(G->Data(), G->Progress(), Utf8(Id));
 	if (!Bought.bBought)
 	{
 		return false;
 	}
-	// Buying Auto-Travel or Auto-Card switches that automation ON (otherwise the player buys it and nothing happens;
-	// skill_tree_manager.gd purchase_next_level -> SettingsManager.set_auto_travel / set_auto_pick_card(true)).
+	// Buying Auto-Travel switches that automation ON (otherwise the player buys it and nothing happens;
+	// skill_tree_manager.gd purchase_next_level -> SettingsManager.set_auto_travel(true)). Auto-Card is retired (D29).
 	if (Bought.bAutoTravelOn)
 	{
 		G->Slot().bAutoTravel = true;
-	}
-	if (UPawRealmSubsystem* R = Realm())
-	{
-		R->OnProgressChanged(true); // Vitality and the like change the kittens; every level the stats
 	}
 	RefreshAll();
 	if (Id == TEXT("unlock_unicorn") && Unicorn)
@@ -2124,15 +2127,7 @@ void UPawSkillTreeScreen::NativeTick(const FGeometry& Geometry, float DeltaSecon
 		LinksLayer->RainbowPhase = FMath::Fmod(LinksLayer->RainbowPhase + DeltaSeconds * RainbowTurnsPerSec, 1.0);
 		LinksLayer->PulseClock = FMath::Fmod(LinksLayer->PulseClock + DeltaSeconds, 1.0 / PulseHz);
 	}
-	// The pad (_tick_pad_view): the steer stick pans (Player.steer_input: dead zone already removed), zoom_in / zoom_out zoom,
-	// both held.
-	if (!Stick.IsZero())
-	{
-		bFollowing = false;
-		bViewTouched = true;
-		Pan -= Stick * PanPxPerSec * DeltaSeconds;
-		ApplyTransform();
-	}
+	// The pad (_tick_pad_view): zoom_in / zoom_out zoom while held. The sticks move the selection, and the view follows it.
 	if (ZoomHeld != 0.0)
 	{
 		ZoomBy(ZoomHeld * ZoomPerSec * DeltaSeconds);
@@ -2258,8 +2253,6 @@ FReply UPawSkillTreeScreen::NativeOnAnalogValueChanged(const FGeometry& Geometry
 	{
 		return FReply::Handled(); // no steering or zooming under the ceremony
 	}
-	// Player.steer_input(): Input.get_vector over the steer actions (their keys and dead zone, from the input map), with
-	// Settings > Controls > Invert X / Y. Godot's vector points +Y down, as the screen does.
 	const FKey K = Event.GetKey();
 	if (PawInput::KeyIs(K, TEXT("zoom_in")) || PawInput::KeyIs(K, TEXT("zoom_out")))
 	{
@@ -2267,16 +2260,7 @@ FReply UPawSkillTreeScreen::NativeOnAnalogValueChanged(const FGeometry& Geometry
 		RefreshZoom();
 		return FReply::Handled();
 	}
-	if (PawInput::IsSteerAxis(K))
-	{
-		SteerAxes.Add(K, Event.GetAnalogValue());
-		const FVector2f V = PawInput::SteerVector(SteerAxes);
-		const UPawSettingsSubsystem* Settings = GetGameInstance() ? GetGameInstance()->GetSubsystem<UPawSettingsSubsystem>() : nullptr;
-		const bool bInvertX = Settings && Settings->Get().bInvertX;
-		const bool bInvertY = Settings && Settings->Get().bInvertY;
-		Stick = FVector2D(bInvertX ? -V.X : V.X, bInvertY ? -V.Y : V.Y);
-		return FReply::Handled();
-	}
+	// A stick is not the tree's: unhandled, either one moves the selection (Slate's analog navigation).
 	return Super::NativeOnAnalogValueChanged(Geometry, Event);
 }
 

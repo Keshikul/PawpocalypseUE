@@ -506,21 +506,36 @@ bool UPawCardPickScreen::Initialize()
 
 		// Reroll, the Auto-pick box (D-e, playtest 2026-11-26 note 36) and its note on one row, so the screen keeps its height
 		// at 1280 x 800 and 150 % UI (Polish ran off the bottom with them stacked).
+		// Playtest 2026-12-13 (note 6): the Auto-pick box on the screen's centre line. The row spans the column, and Reroll
+		// (left) and the note (right) each stand in a side of equal width, so neither pushes the box off the middle (the note
+		// alone on its right had pushed it left).
 		UHorizontalBox* ToolRow = T->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("ToolRow"));
 		ToolRow->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
-		Column->AddChildToVerticalBox(ToolRow)->SetHorizontalAlignment(HAlign_Center);
+		Column->AddChildToVerticalBox(ToolRow)->SetHorizontalAlignment(HAlign_Fill);
+		UHorizontalBox* ToolLeft = T->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("ToolLeft"));
+		ToolLeft->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		ToolRow->AddChildToHorizontalBox(ToolLeft)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
 		RerollButton = T->ConstructWidget<UPawButton>(PawUi::Resolve<UPawButton>(), TEXT("RerollButton"));
 		RerollButton->SetMinDimensions(0, static_cast<int32>(RerollHeight));
 		RerollButton->SetVisibility(ESlateVisibility::Collapsed);
-		ToolRow->AddChildToHorizontalBox(RerollButton)->SetPadding(FMargin(0.0f, 0.0f, 12.0f, 0.0f));
+		UHorizontalBoxSlot* RerollSlot = ToolLeft->AddChildToHorizontalBox(RerollButton);
+		RerollSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+		RerollSlot->SetHorizontalAlignment(HAlign_Right);
+		RerollSlot->SetPadding(FMargin(0.0f, 0.0f, 12.0f, 0.0f));
 		AutoPickButton = T->ConstructWidget<UPawButton>(PawUi::Resolve<UPawButton>(), TEXT("AutoPickButton"));
 		AutoPickButton->SetLabel(PawText::Ui(TEXT("PICK_auto")));
 		AutoPickButton->SetCheck(true, false);
 		AutoPickButton->SetMinDimensions(0, static_cast<int32>(RerollHeight));
 		ToolRow->AddChildToHorizontalBox(AutoPickButton);
+		UHorizontalBox* ToolRight = T->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("ToolRight"));
+		ToolRight->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		ToolRow->AddChildToHorizontalBox(ToolRight)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
 		AutoPickNote = MakeText(T, LabelPx, PawTokens::UI_TEXT, false, TEXT("AutoPickNote"));
 		AutoPickNote->SetText(PawText::Ui(TEXT("PICK_auto_note")));
-		UHorizontalBoxSlot* NoteSlot = ToolRow->AddChildToHorizontalBox(AutoPickNote);
+		AutoPickNote->SetAutoWrapText(true); // a long language wraps in its half instead of running under the edge
+		UHorizontalBoxSlot* NoteSlot = ToolRight->AddChildToHorizontalBox(AutoPickNote);
+		NoteSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+		NoteSlot->SetHorizontalAlignment(HAlign_Left);
 		NoteSlot->SetVerticalAlignment(VAlign_Center);
 		NoteSlot->SetPadding(FMargin(12.0f, 0.0f, 0.0f, 0.0f));
 	}

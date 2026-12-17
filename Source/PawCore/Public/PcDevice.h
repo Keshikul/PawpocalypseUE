@@ -47,7 +47,7 @@ namespace Pc
 		bool bPointerHidden = false;              // the OS pointer is hidden: the stick steers, or it is over the field
 		int64_t BootMs = 0;
 		std::string PromptStyle = "auto";         // Settings > Controls > Button prompts
-		bool bSwapSticks = false;                 // Settings > Controls > Swap sticks: steer on the left stick
+		bool bSteerLeftStick = false;             // the steer stick is the left one (SettingsSteerOnLeftStick: the menu on the right)
 		PcDeviceToast Toast = PcDeviceToast::None; // the last toast shown
 	};
 

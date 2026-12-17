@@ -133,6 +133,9 @@ public:
 	bool HasActiveLook() const { return bActiveLook; }
 	// Whether the selection ring is painted: hovered, or focused by keys or a pad (RingRule).
 	bool ShowsRing() const;
+	// The mouse is over it, whatever its interaction: Common UI's IsHovered() stays false on a locked button (its interaction
+	// is off), so a shop row out of reach never showed its tooltip under the mouse (playtest 2026-12-13, note 4).
+	bool IsPointerOver() const { return bPointerOver; }
 	static bool RingRule(bool bHovered, bool bFocused, bool bLastWasPointer);
 	// A check box: the box before the label, ticked or not.
 	void SetCheck(bool bShowBox, bool bTicked);
@@ -157,8 +160,12 @@ public:
 protected:
 	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
 		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
+	virtual void NativeOnMouseEnter(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+	virtual void NativeOnMouseLeave(const FPointerEvent& InMouseEvent) override;
+	virtual void NativeDestruct() override;
 
 private:
+	bool bPointerOver = false;
 	void BuildLayout();
 	void ApplySettings();
 	void ApplyStyle();

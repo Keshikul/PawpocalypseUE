@@ -254,9 +254,10 @@ TEST_CASE("D33 E4: no last level: a take past the table adds its step again, hel
 	}
 	CHECK(Pc::CardValueAt(Card("hot_borders"), 4) == doctest::Approx(0.32));
 	CHECK(Pc::CardValueAt(Card("hot_borders"), 10) == doctest::Approx(0.24 + 7 * 0.08));
-	CHECK(Pc::CardValueAt(Card("catnip_bomb"), 5) == doctest::Approx(10.0));
-	CHECK(Pc::CardValueAt(Card("catnip_bomb"), 6) == doctest::Approx(5.0));
-	CHECK(Pc::CardValueAt(Card("catnip_bomb"), 9) == doctest::Approx(5.0)); // the floor
+	// D49 (2026-12-16): the bomb waits twice as long, 100;70;50;30, then 10 fewer a take down to every 10th kill.
+	CHECK(Pc::CardValueAt(Card("catnip_bomb"), 5) == doctest::Approx(20.0));
+	CHECK(Pc::CardValueAt(Card("catnip_bomb"), 6) == doctest::Approx(10.0));
+	CHECK(Pc::CardValueAt(Card("catnip_bomb"), 9) == doctest::Approx(10.0)); // the floor
 	CHECK(Pc::CardValueAt(Card("compound_interest"), 9) == doctest::Approx(0.5)); // the ceiling: no runaway
 	CHECK(Pc::CardValueAt(Card("gilded_kitten"), 5) == doctest::Approx(48.0)); // additive past x32
 	CHECK(Pc::CardCostAt(Card("slow_burn"), 3) == doctest::Approx(0.5));
@@ -316,7 +317,7 @@ TEST_CASE("D33 E4: no last level: a take past the table adds its step again, hel
 	{
 		if (C.Id == "catnip_bomb")
 		{
-			C.LevelLimit = 20.0; // a floor above the last value (15)
+			C.LevelLimit = 40.0; // a floor above the last value (30)
 		}
 	}
 	CHECK(Fails(BadLimit));

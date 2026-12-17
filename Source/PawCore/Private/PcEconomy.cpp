@@ -70,6 +70,45 @@ namespace Pc
 		return Whole > 0.0 ? Whole : 0.0;
 	}
 
+	double BiomeHpMultiplier(const PcGameData& D, const PcProgress& P)
+	{
+		const PcTier* T = FindTier(D, P.CurrentBiomeId);
+		return T && T->HpMultiplier > 0.0 ? T->HpMultiplier : 1.0;
+	}
+
+	// (1 + (Stardust ever / the scale) ^ knee) ^ (Exponent / knee): x1 while the Stardust is far under the scale, then
+	// (Stardust / scale) ^ Exponent, a steady factor a Reawaken. The knee is how sharply the one turns into the other
+	// (the cat's damage outgrows the biomes from about Reawaken 7, when the area skills arrive, hardly before).
+	static double EnemyGrowth(const PcReawakenConstants& R, double StardustGrantedEver, double Exponent)
+	{
+		if (R.EnemyGrowthScale <= 0.0 || Exponent <= 0.0)
+		{
+			return 1.0;
+		}
+		const double Knee = std::max(R.EnemyGrowthKnee, 1.0);
+		return std::pow(1.0 + std::pow(std::max(StardustGrantedEver, 0.0) / R.EnemyGrowthScale, Knee), Exponent / Knee);
+	}
+
+	double ReawakenEnemyHpMultiplierFor(const PcReawakenConstants& R, double StardustGrantedEver)
+	{
+		return EnemyGrowth(R, StardustGrantedEver, R.EnemyHpExponent);
+	}
+
+	double ReawakenEnemyRewardMultiplierFor(const PcReawakenConstants& R, double StardustGrantedEver)
+	{
+		return EnemyGrowth(R, StardustGrantedEver, R.EnemyRewardExponent);
+	}
+
+	double ReawakenEnemyHpMultiplier(const PcGameData& D, const PcProgress& P)
+	{
+		return ReawakenEnemyHpMultiplierFor(D.Reawaken, P.StardustGrantedEver);
+	}
+
+	double ReawakenEnemyRewardMultiplier(const PcGameData& D, const PcProgress& P)
+	{
+		return ReawakenEnemyRewardMultiplierFor(D.Reawaken, P.StardustGrantedEver);
+	}
+
 	double BiomeRewardMultiplier(const PcGameData& D, const PcProgress& P)
 	{
 		// Reward and HP both climb per tier, so before this every biome paid the same Catnip per second. Read from the
@@ -130,13 +169,21 @@ namespace Pc
 	double KillCatnip(const PcGameData& D, const PcProgress& P, double BaseReward)
 	{
 		// The order of the product is Godot's, so even the rounding matches.
-		return WholeCatnip(BaseReward
+		const double Amount = BaseReward
 			* ReawakenCatnipMultiplier(D, P)
 			* CurrencyFindMultiplier(D, P)
 			* BiomeRewardMultiplier(D, P)
+			* ReawakenEnemyRewardMultiplier(D, P)
 			* FortuneYieldMultiplier(D, P)
 			* JobCatnipMultiplier(D, P)
-			* FenceMultiplier(D, P));
+			* FenceMultiplier(D, P);
+		// D46: banked in fractions. Rounding each kill up to 1 paid a 0.33 kill three times over, so every multiplier
+		// under about x4.5 showed nothing (the playtest of 2026-12-13, notes 2, 3 and 21).
+		if (D.Code.D46Rules != 0)
+		{
+			return Amount > 0.0 ? Amount : 0.0;
+		}
+		return WholeCatnip(Amount);
 	}
 
 	// --- waves -------------------------------------------------------------------------------------------------------
@@ -225,6 +272,22 @@ namespace Pc
 		return IsTierUnlocked(D, P, RequiredStage) && BossesClearedForStage(D, P, RequiredStage);
 	}
 
+	namespace
+	{
+		// The biome's place on the ladder (a tier the data does not hold: past the end, so never open).
+		int64_t TierIndexOf(const PcGameData& D, const PcTier& Tier)
+		{
+			for (size_t I = 0; I < D.Tiers.size(); ++I)
+			{
+				if (D.Tiers[I].Id == Tier.Id)
+				{
+					return static_cast<int64_t>(I);
+				}
+			}
+			return static_cast<int64_t>(D.Tiers.size());
+		}
+	}
+
 	bool IsBiomeReached(const PcGameData& D, const PcProgress& P, const PcTier& Tier)
 	{
 		if (D.Code.D43Rules == 0)
@@ -249,6 +312,11 @@ namespace Pc
 		{
 			return true;
 		}
+		if (D.Code.D46Rules != 0)
+		{
+			// D46: opened is opened (AdvanceOpenBiomes) for the run; a Reawaken locks them again (PcProgress Reawaken).
+			return TierIndexOf(D, Tier) <= P.OpenBiomeIndex;
+		}
 		if (!IsPassageOpen(D, P, Tier.RequiredEvolutionStage))
 		{
 			return false;
@@ -256,9 +324,53 @@ namespace Pc
 		return P.LifetimeCatnipThisCycle >= Tier.CatnipToUnlock;
 	}
 
-	double CatnipUntilUnlocked(const PcProgress& P, const PcTier& Tier)
+	double CatnipUntilUnlocked(const PcGameData& D, const PcProgress& P, const PcTier& Tier)
 	{
+		if (D.Code.D46Rules != 0)
+		{
+			const int64_t Index = TierIndexOf(D, Tier);
+			if (Index <= P.OpenBiomeIndex)
+			{
+				return 0.0;
+			}
+			// Only the next biome's goal is being counted: a biome behind it owes all of its own.
+			const double Counted = Index == P.BiomeGoalFor ? std::max(P.LifetimeCatnipEver - P.BiomeGoalMark, 0.0) : 0.0;
+			return std::max(Tier.CatnipToUnlock - Counted, 0.0);
+		}
 		return std::max(Tier.CatnipToUnlock - P.LifetimeCatnipThisCycle, 0.0);
+	}
+
+	bool AdvanceOpenBiomes(const PcGameData& D, PcProgress& P)
+	{
+		if (D.Code.D46Rules == 0)
+		{
+			return false;
+		}
+		bool bOpened = false;
+		const int64_t Last = static_cast<int64_t>(D.Tiers.size()) - 1;
+		P.OpenBiomeIndex = std::clamp<int64_t>(P.OpenBiomeIndex, 0, std::max<int64_t>(Last, 0));
+		while (P.OpenBiomeIndex < Last)
+		{
+			const int64_t Next = P.OpenBiomeIndex + 1;
+			const PcTier& Tier = D.Tiers[static_cast<size_t>(Next)];
+			// Behind a boss the count starts when the boss falls: nothing is counted while the passage is shut.
+			if (!IsPassageOpen(D, P, Tier.RequiredEvolutionStage))
+			{
+				break;
+			}
+			if (P.BiomeGoalFor != Next)
+			{
+				P.BiomeGoalFor = Next;
+				P.BiomeGoalMark = P.LifetimeCatnipEver;
+			}
+			if (P.LifetimeCatnipEver - P.BiomeGoalMark < Tier.CatnipToUnlock)
+			{
+				break;
+			}
+			P.OpenBiomeIndex = Next;
+			bOpened = true;
+		}
+		return bOpened;
 	}
 
 	// --- Reawaken ----------------------------------------------------------------------------------------------------

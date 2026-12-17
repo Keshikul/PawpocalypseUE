@@ -1,17 +1,25 @@
 #pragma once
 
 // The settings popup (docs/05 §6.3, docs/08 §3; Godot settings_dialog.tscn / settings_dialog.gd; its rules are PcSettings,
-// proven by fixture `settings`). Three sections, Audio / Video / Controls, a page each, and Close. Every control writes
-// through UPawSettingsSubsystem (the one writer); nothing here touches the engine.
+// proven by fixture `settings`). Three sections, Audio / Video / Controls, a page each, and the bar: Reset / Back / Apply.
+// Every control writes through UPawSettingsSubsystem (the one writer); nothing here touches the engine.
+//
+// APPLY (playtest 2026-12-16, the designer: Brine Time's settings as the blueprint, its D-1115): a change shows at once (the
+// volumes, the language, the controls) but is kept only with Apply; the window's settings (Window mode, Resolution, V-Sync,
+// the frame cap) wait for Apply. Apply is greyed while nothing changed. Reset puts the page's settings back to their defaults
+// (Pc::SettingsResetSection; like any change, kept with Apply). Back (the button, Esc, pad B) closes; with changes not kept
+// it asks "Keep your changes?" Keep / Discard, and Back there stays in Settings. Closed any other way, nothing unkept is kept.
 //
 // On the Modal stack, pause holder "settings". Opened by the pause menu (which steps aside until it closes) and the title's
-// Settings. Esc / pad B close it; Page Up / Down and LB / RB turn the section (not A / D or the arrows: those move a slider).
-// The selection: the section bar on top, the page's controls one per row, Close; it opens on the page's first control.
+// Settings. Page Up / Down and LB / RB turn the section (not A / D or the arrows: those move a slider). The selection: the
+// section bar on top, the page's controls one per row, the bar; it opens on the page's first control. The question goes on
+// the same stack: the dialog steps aside for it (deactivated, its edit and its hold kept) and comes back.
 //
 // A WIDGET BLUEPRINT from the start (WBP_SettingsDialog; PawWidgets.h): the parts below are bound by name.
 //
-// AS GODOT HAS IT: Resolution is disabled while fullscreen as the dialog OPENS (ticking Fullscreen does not grey it until the
-// next open); a stored volume out of 0..1 (a hand-edited file) shows as such on its line while its slider sits at the end.
+// The Video page (2026-12-16): Window mode (Windowed / Borderless / Fullscreen) and Resolution, the window's monitor's own
+// sizes (Pc::SettingsResolutionList), greyed for Borderless at once (F35 was Godot's late greying, D16). A stored volume out
+// of 0..1 (a hand-edited file) shows as such on its line while its slider sits at the end (as Godot has it).
 // The Controls page ends in the Controls panel (UPawControlsPanel, controls_panel.gd: the binding table, the stick switches
 // and sliders). While one of its cells listens the dialog hands it every key, click and analog value first (Godot: the panel
 // takes the event before the dialog's own Back and page keys), so Esc cancels the listening, not the dialog.
@@ -37,6 +45,7 @@ class UBorder;
 class UComboBoxString;
 class UCommonActivatableWidgetStack;
 class UPawButton;
+class UPawConfirmDialog;
 class UPawControlsPanel;
 class UPawSettingsSubsystem;
 class USlider;
@@ -78,13 +87,16 @@ public:
 	bool IsInGame() const;
 	void ToggleAutoPick();
 	void StepSection(int64 Direction);
+	// Back (the bar's middle button, Esc, pad B): closes; with changes not kept it asks first (GetKeepQuestion).
 	void PressClose();
+	void PressApply();
+	void PressReset();
 	void MoveSlider(Pc::PcSettingsSlider Which, double Value);
 	void ToggleMute();
-	void ToggleFullscreen();
+	void PickWindowMode(int32 Index); // Windowed, Borderless, Fullscreen
 	void ToggleVsync();
 	void ToggleEffects();
-	void PickResolution(int32 Index);
+	void PickResolution(int32 Index); // a row of GetResolutionList
 	void PickQuality(int32 Index);
 	void PickFps(int32 Index);
 	void PickPrompts(int32 Index);
@@ -105,6 +117,9 @@ public:
 	UPawControlsPanel* GetControlsPanel() const { return ControlsPanel; }
 	FText GetTitleText() const;
 	const TArray<UWidget*>& GetWired() const { return Wired; }
+	const std::vector<Pc::PcIntSize>& GetResolutionList() const { return ResolutionSizes; }
+	// "Keep your changes?" while it is up, else null.
+	UPawConfirmDialog* GetKeepQuestion() const { return KeepQuestion.Get(); }
 
 protected:
 	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
@@ -126,6 +141,13 @@ private:
 	void FillOptions();
 	void ShowSection();
 	void FocusPage();
+	// The selection's rows (the bar's greyed buttons left out) and the page's first control, without moving the selection.
+	void WireFocus();
+	// Apply live only with changes not kept; Reset live on a page that has settings of its own (not Game). Rewires the rows
+	// when either changes.
+	void RefreshBar();
+	// Keep / Discard answered: the dialog closes for good (now, or as it comes back from the question).
+	void CloseAfterQuestion();
 	void RefreshVolumeLines();
 	void ShowPicked(UComboBoxString* List, int64 Index);
 	bool CanTakeFocus() const;
@@ -142,6 +164,8 @@ private:
 	void OnSfxSlider(float Value);
 	UFUNCTION()
 	void OnOutputPicked(FString Item, ESelectInfo::Type How);
+	UFUNCTION()
+	void OnWindowModePicked(FString Item, ESelectInfo::Type How);
 	UFUNCTION()
 	void OnResolutionPicked(FString Item, ESelectInfo::Type How);
 	UFUNCTION()
@@ -205,11 +229,13 @@ private:
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UComboBoxString> LanguageOption;
 	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> WindowModeLabel;
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UComboBoxString> WindowModeOption;
+	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> ResolutionLabel;
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UComboBoxString> ResolutionOption;
-	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UPawButton> FullscreenCheck;
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UPawButton> VsyncCheck;
 	UPROPERTY(meta = (BindWidgetOptional))
@@ -237,10 +263,20 @@ private:
 	TObjectPtr<UTextBlock> DockSideNote;
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UPawControlsPanel> ControlsPanel;
+	// The bar: Reset, Back (the part's name from before the bar: Close), Apply.
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UPawButton> ResetButton;
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UPawButton> CloseButton;
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UPawButton> ApplyButton;
 
 	Pc::PcSettingsDialog Dialog;
+	std::vector<Pc::PcIntSize> ResolutionSizes; // the Resolution list's sizes, in its order
+	TWeakObjectPtr<UCommonActivatableWidgetStack> Stack; // the stack it was opened on (the question goes there)
+	TWeakObjectPtr<UPawConfirmDialog> KeepQuestion;
+	bool bAsking = false;        // stepped aside for "Keep your changes?": its deactivation is no close
+	bool bCloseOnReturn = false; // answered while it was still aside: it closes as it comes back
 	TArray<FString> OutputDevices; // the Output list's devices by name, in its order
 	TArray<FString> LanguageCodes; // the Language list's settings values, in its order: "system", then the languages
 	bool bSyncing = false;         // the controls are being set from the settings: no change is the player's

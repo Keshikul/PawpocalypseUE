@@ -391,26 +391,30 @@ bool FPawLayoutSettingsTest::RunTest(const FString& Parameters)
 				const FString Screen = FString::Printf(TEXT("settings_%s"), SectionNames[S]);
 				const TArray<PawLayout::FPart> Parts = Measure(*this, D, Size, *Screen);
 				const FString Where = FString::Printf(TEXT("settings %s %s"), SectionNames[S], Size.Name);
-				const PawLayout::FPart* Close = PawLayout::Find(Parts, TEXT("CloseButton"));
-				if (!TestNotNull(Where + TEXT(": Close"), Close))
+				// The bar (2026-12-16): Reset, Back (CloseButton), Apply, each on screen with no page part under it.
+				for (const TCHAR* Name : { TEXT("ResetButton"), TEXT("CloseButton"), TEXT("ApplyButton") })
 				{
-					continue;
-				}
-				TestTrue(Where + TEXT(": Close on screen"), PawLayout::OnScreen(Close->Rect, Size.Screen));
-				int32 Under = 0;
-				for (int32 I = 0; I < Parts.Num(); ++I)
-				{
-					const PawLayout::FPart& P = Parts[I];
-					if (P.bShown && PawLayout::IsUnder(Parts, I, TEXT("Pages")) && PawLayout::Overlap(P.Shown, Close->Rect))
+					const PawLayout::FPart* Button = PawLayout::Find(Parts, Name);
+					if (!TestNotNull(Where + TEXT(": ") + Name, Button))
 					{
-						if (Under++ < 4)
+						continue;
+					}
+					TestTrue(Where + TEXT(": ") + Name + TEXT(" on screen"), PawLayout::OnScreen(Button->Rect, Size.Screen));
+					int32 Under = 0;
+					for (int32 I = 0; I < Parts.Num(); ++I)
+					{
+						const PawLayout::FPart& P = Parts[I];
+						if (P.bShown && PawLayout::IsUnder(Parts, I, TEXT("Pages")) && PawLayout::Overlap(P.Shown, Button->Rect))
 						{
-							AddError(FString::Printf(TEXT("%s: %s shows at %s, under Close %s"), *Where, *P.Path, *PawLayout::Describe(P.Shown),
-								*PawLayout::Describe(Close->Rect)));
+							if (Under++ < 4)
+							{
+								AddError(FString::Printf(TEXT("%s: %s shows at %s, under %s %s"), *Where, *P.Path, *PawLayout::Describe(P.Shown),
+									Name, *PawLayout::Describe(Button->Rect)));
+							}
 						}
 					}
+					TestEqual(Where + TEXT(": page parts under ") + Name, Under, 0);
 				}
-				TestEqual(Where + TEXT(": page parts under Close"), Under, 0);
 			}
 		}
 		D->PressSection(Pc::PcSettingsSection::Audio);

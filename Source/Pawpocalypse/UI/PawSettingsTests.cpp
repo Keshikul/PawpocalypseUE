@@ -4,7 +4,7 @@
 //
 // Pawpocalypse.UI.Settings.MatchesGodot  300 fixture rows: the settings.cfg GODOT wrote, read from the storage; every change
 //                                        made on the widget; every setting, volume line, slider, box, list and page as Godot's.
-// Pawpocalypse.UI.Settings.Look          every part wired; Godot's words; the pages' selection rows.
+// Pawpocalypse.UI.Settings.Look          every part wired; Godot's words; the pages' selection rows; every slider easy to grab.
 // Pawpocalypse.UI.Settings.Language      the language list (phase 7): System, English, every language in its own name, no
 //                                        "(draft)" (D20); a pick saved and applied (never to the editor's engine), selected
 //                                        on open; a click's pick a tick later; a stored language not available shows System.
@@ -13,7 +13,10 @@
 // Pawpocalypse.UI.Settings.Persists      a change writes the file; a new game instance reads it back; an unreadable file is the
 //                                        defaults; the last slot used follows saves and loads and is where the next run starts.
 // Pawpocalypse.UI.Settings.Applies       the menu side moves the HUD's dock, the Reawaken box writes the setting, the video
-//                                        settings reach the applier (never the editor's engine), Effects off is no budget.
+//                                        settings reach the applier on Apply (never the editor's engine), Effects off is no budget.
+// Pawpocalypse.UI.Settings.WindowModeGreys  Window mode greys Resolution for Borderless at once (F35 not copied).
+// Pawpocalypse.UI.Settings.ApplyBar      Reset / Back / Apply (2026-12-16, Brine Time's): the hold, "Keep your changes?",
+//                                        Back there stays, a close by any other way discards, Reset per page, the last slot.
 //
 // Negative tests: tools/sabotage_realm.py (`settings_*`).
 
@@ -21,6 +24,7 @@
 
 #include "Audio/PawAudioSubsystem.h"
 #include "Components/ComboBoxString.h"
+#include "Components/PanelWidget.h"
 #include "Core/PawGameSubsystem.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
@@ -34,6 +38,9 @@
 #include "UI/PawTokens.h"
 #include "UI/PawUiKit.h"
 #include "Components/ScrollBoxSlot.h"
+#include "Components/SizeBox.h"
+#include "Components/Slider.h"
+#include "UI/PawUiConstants.h"
 #include "Blueprint/WidgetTree.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -43,7 +50,9 @@
 #include "Save/PawSaveStorage.h"
 #include "Save/PawSaveSubsystem.h"
 #include "Save/PawSettingsSubsystem.h"
+#include "UI/PawBoba.h"
 #include "UI/PawButton.h"
+#include "UI/PawConfirmDialog.h"
 #include "UI/PawHudScreen.h"
 #include "UI/PawMainMenu.h"
 #include "UI/PawPauseMenu.h"
@@ -215,6 +224,26 @@ namespace
 		}
 		return Out;
 	}
+
+	// A machine for the Resolution list (2026-12-16: the window's monitor's own sizes): these modes and this screen, never the
+	// machine running the test.
+	void UseMonitor(UPawSettingsSubsystem* Settings, TArray<FIntPoint> Modes, FIntPoint Screen)
+	{
+		Settings->MonitorModes = [Modes]() { return Modes; };
+		Settings->ScreenSize = [Screen]() { return Screen; };
+	}
+
+	// The first try's five sizes and no screen known: the list is those five, largest first (the fixture's own list, upside down).
+	void UseLegacyMonitor(UPawSettingsSubsystem* Settings)
+	{
+		TArray<FIntPoint> Modes;
+		for (int64 I = 0; I < Pc::SettingsResolutionCount; ++I)
+		{
+			const Pc::PcIntSize R = Pc::SettingsLegacyResolution(I);
+			Modes.Add(FIntPoint(static_cast<int32>(R.X), static_cast<int32>(R.Y)));
+		}
+		UseMonitor(Settings, Modes, FIntPoint(0, 0));
+	}
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPawSettingsGodotTest, "Pawpocalypse.UI.Settings.MatchesGodot", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -236,6 +265,7 @@ bool FPawSettingsGodotTest::RunTest(const FString& Parameters)
 		W.Close();
 		return false;
 	}
+	UseLegacyMonitor(W.Settings);
 	// One dialog for every row, as in the fixture (its section survives from row to row).
 	UPawSettingsDialog* D = CreateWidget<UPawSettingsDialog>(W.GI, PawUi::Resolve<UPawSettingsDialog>());
 	if (!TestNotNull(TEXT("the dialog"), D))
@@ -246,7 +276,7 @@ bool FPawSettingsGodotTest::RunTest(const FString& Parameters)
 	TArray<FString> Lines;
 	Text.ParseIntoArrayLines(Lines);
 	TArray<FString> Header;
-	int32 Rows = 0, Changes = 0, Mismatch = 0, WritesSeen = 0;
+	int32 Rows = 0, Changes = 0, Mismatch = 0, WritesSeen = 0, WritesWrong = 0;
 	for (const FString& Line : Lines)
 	{
 		if (Line.StartsWith(TEXT("#")))
@@ -286,6 +316,7 @@ bool FPawSettingsGodotTest::RunTest(const FString& Parameters)
 		{
 			++Changes;
 			const int32 Writes = W.Settings->GetWrites();
+			const Pc::PcSettings Before = W.Settings->Get();
 			const FString& Arg = V[TEXT("arg")];
 			if (Op == TEXT("vol")) { D->MoveSlider(Slider::Master, Hex(Arg)); }
 			else if (Op == TEXT("music")) { D->MoveSlider(Slider::Music, Hex(Arg)); }
@@ -298,7 +329,21 @@ bool FPawSettingsGodotTest::RunTest(const FString& Parameters)
 			else if (Op == TEXT("dock")) { D->PickDock(FCString::Atoi(*Arg)); }
 			else if (Op == TEXT("section")) { D->StepSection(FCString::Atoi(*Arg)); }
 			else if (Op == TEXT("reopen")) { D->DeactivateWidget(); D->ActivateWidget(); }
-			WritesSeen += W.Settings->GetWrites() > Writes ? 1 : 0;
+			// Godot wrote on every change; here a change is written on Apply (2026-12-16), and only a change is.
+			if (W.Settings->GetWrites() != Writes && ++WritesWrong <= 5)
+			{
+				AddError(FString::Printf(TEXT("row %s (%s %s): written before Apply"), *V[TEXT("row")], *Op, *Arg));
+			}
+			const int32 BeforeApply = W.Settings->GetWrites();
+			const bool bChanged = !Pc::SettingsSame(W.Settings->Get(), Before);
+			D->PressApply();
+			const bool bWrote = W.Settings->GetWrites() > BeforeApply;
+			if (bWrote != bChanged && ++WritesWrong <= 5)
+			{
+				AddError(FString::Printf(TEXT("row %s (%s %s): Apply %s"), *V[TEXT("row")], *Op, *Arg,
+					bChanged ? TEXT("wrote nothing after a change") : TEXT("wrote with nothing changed")));
+			}
+			WritesSeen += bWrote ? 1 : 0;
 		}
 		auto Same = [&](const TCHAR* What, const FString& Got, const FString& Want)
 		{
@@ -314,13 +359,14 @@ bool FPawSettingsGodotTest::RunTest(const FString& Parameters)
 		Same(TEXT("sfx"), H(P.SfxVolume), H(Hex(V[TEXT("sfx")])));
 		Same(TEXT("muted"), Flag(P.bMuted), V[TEXT("muted")]);
 		Same(TEXT("output"), UTF8_TO_TCHAR(P.OutputDevice.c_str()), Unescape(V[TEXT("output")]));
-		Same(TEXT("fullscreen"), Flag(P.bFullscreen), V[TEXT("fullscreen")]);
+		// The first try's fullscreen was a frameless window over the screen: Borderless (2026-12-16).
+		Same(TEXT("fullscreen"), Flag(P.WindowMode == Pc::PcWindowMode::Borderless), V[TEXT("fullscreen")]);
 		Same(TEXT("vsync"), Flag(P.bVsync), V[TEXT("vsync")]);
 		Same(TEXT("quality"), FString::Printf(TEXT("%lld"), static_cast<long long>(P.GraphicsQuality)), V[TEXT("quality")]);
 		Same(TEXT("max_fps"), FString::Printf(TEXT("%lld"), static_cast<long long>(P.MaxFps)), V[TEXT("max_fps")]);
 		Same(TEXT("effects"), Flag(P.bEffectsEnabled), V[TEXT("effects")]);
 		Same(TEXT("last_slot"), FString::Printf(TEXT("%lld"), static_cast<long long>(P.LastSlot)), V[TEXT("last_slot")]);
-		Same(TEXT("res_index"), FString::Printf(TEXT("%lld"), static_cast<long long>(P.ResolutionIndex)), V[TEXT("res_index")]);
+		Same(TEXT("res_index"), FString::Printf(TEXT("%lld"), static_cast<long long>(Pc::SettingsLegacyResolutionIndex(P.Resolution))), V[TEXT("res_index")]);
 		Same(TEXT("confirm"), Flag(P.bConfirmReawaken), V[TEXT("confirm")]);
 		Same(TEXT("prompt"), UTF8_TO_TCHAR(P.PromptStyle.c_str()), V[TEXT("prompt")]);
 		Same(TEXT("dock"), UTF8_TO_TCHAR(P.DockSide.c_str()), V[TEXT("dock")]);
@@ -335,11 +381,14 @@ bool FPawSettingsGodotTest::RunTest(const FString& Parameters)
 		Same(TEXT("music slider"), H(D->GetSliderValue(Slider::Music)), H(static_cast<float>(Hex(V[TEXT("music_slider")]))));
 		Same(TEXT("sfx slider"), H(D->GetSliderValue(Slider::Sfx)), H(static_cast<float>(Hex(V[TEXT("sfx_slider")]))));
 		Same(TEXT("mute box"), Flag(Ticked(D->GetCheck(TEXT("MuteCheck")))), V[TEXT("mute_check")]);
-		Same(TEXT("fullscreen box"), Flag(Ticked(D->GetCheck(TEXT("FullscreenCheck")))), V[TEXT("full_check")]);
+		// The box's place: the Window mode list on Borderless (1) or Windowed (0).
+		const UComboBoxString* Mode = D->GetOption(TEXT("WindowModeOption"));
+		Same(TEXT("window mode list"), Mode ? FString::FromInt(Mode->GetSelectedIndex()) : TEXT("?"), V[TEXT("full_check")]);
 		Same(TEXT("vsync box"), Flag(Ticked(D->GetCheck(TEXT("VsyncCheck")))), V[TEXT("vsync_check")]);
 		Same(TEXT("effects box"), Flag(Ticked(D->GetCheck(TEXT("EffectsCheck")))), V[TEXT("effects_check")]);
+		// The list is largest first since 2026-12-16; the fixture's was smallest first.
 		const UComboBoxString* Res = D->GetOption(TEXT("ResolutionOption"));
-		Same(TEXT("resolution"), Res ? FString::FromInt(Res->GetSelectedIndex()) : TEXT("?"), V[TEXT("res_sel")]);
+		Same(TEXT("resolution"), Res ? FString::FromInt(Res->GetOptionCount() - 1 - Res->GetSelectedIndex()) : TEXT("?"), V[TEXT("res_sel")]);
 		Same(TEXT("resolution text"), Res ? Res->GetSelectedOption() : TEXT("?"), V[TEXT("res_text")]);
 		Same(TEXT("resolution disabled"), Flag(Res && !Res->GetIsEnabled()), V[TEXT("res_disabled")]);
 		const UComboBoxString* Fps = D->GetOption(TEXT("MaxFpsOption"));
@@ -371,7 +420,8 @@ bool FPawSettingsGodotTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("rows"), Rows, 300);
 	TestEqual(TEXT("every line as Godot's"), Mismatch, 0);
-	TestTrue(TEXT("changes were written"), WritesSeen > 500);
+	TestEqual(TEXT("nothing written before Apply; Apply wrote every change and nothing else"), WritesWrong, 0);
+	TestTrue(TEXT("changes were written"), WritesSeen > 0);
 	AddInfo(FString::Printf(TEXT("%d rows, %d changes, %d written"), Rows, Changes, WritesSeen));
 	if (D->IsActivated())
 	{
@@ -417,15 +467,16 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPawSettingsFirstRunTest, "Pawpocalypse.UI.Sett
 bool FPawSettingsFirstRunTest::RunTest(const FString& Parameters)
 {
 	// Playtest 2026-11-26 (note 1): "when the game first launches it should launch in the resolution the main monitor is".
+	// Since 2026-12-16 that is Borderless (Brine Time's first run), not exclusive Fullscreen.
 	Pc::PcSettings First;
 	UPawSettingsSubsystem::FirstRunDefaults(First, false, false);
-	TestTrue(TEXT("no settings file yet: fullscreen, at the main monitor's own resolution"), First.bFullscreen);
+	TestTrue(TEXT("no settings file yet: Borderless, at the main monitor's own resolution"), First.WindowMode == Pc::PcWindowMode::Borderless);
 	Pc::PcSettings Kept;
 	UPawSettingsSubsystem::FirstRunDefaults(Kept, true, false);
-	TestFalse(TEXT("a file read: the player's choice stands (the default window when it says nothing)"), Kept.bFullscreen);
+	TestTrue(TEXT("a file read: the player's choice stands (the default window when it says nothing)"), Kept.WindowMode == Pc::PcWindowMode::Windowed);
 	Pc::PcSettings Named;
 	UPawSettingsSubsystem::FirstRunDefaults(Named, false, true);
-	TestFalse(TEXT("a window named on the command line (the bench, a tour): that window"), Named.bFullscreen);
+	TestTrue(TEXT("a window named on the command line (the bench, a tour): that window"), Named.WindowMode == Pc::PcWindowMode::Windowed);
 	// The read itself says whether a file was there.
 	FSettingsWorld W;
 	if (!W.Open(*this, false))
@@ -434,40 +485,53 @@ bool FPawSettingsFirstRunTest::RunTest(const FString& Parameters)
 		return false;
 	}
 	TestFalse(TEXT("an empty storage: no file"), W.Settings->HadSettingsFile());
-	W.Settings->SetFullscreen(true);
+	W.Settings->SetWindowMode(Pc::PcWindowMode::Borderless);
 	W.Settings->Reload();
 	TestTrue(TEXT("once a setting is saved: a file"), W.Settings->HadSettingsFile());
 	W.Close();
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPawSettingsFullscreenGreysTest, "Pawpocalypse.UI.Settings.FullscreenGreys", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPawSettingsWindowModeGreysTest, "Pawpocalypse.UI.Settings.WindowModeGreys", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
-bool FPawSettingsFullscreenGreysTest::RunTest(const FString& Parameters)
+bool FPawSettingsWindowModeGreysTest::RunTest(const FString& Parameters)
 {
-	// F35 (a Godot fault the port does not copy, D16): Resolution means nothing while fullscreen owns the window's size, and
-	// Godot greyed it only as the dialog opened: ticked in the open dialog, the list stayed live (a size picked there changed
-	// nothing). Here the box greys it at once, and un-ticked gives it back. (No window moves: the editor never applies video.)
+	// Resolution means nothing while Borderless owns the window's size (it is the screen's), and greys at once (F35: Godot
+	// greyed it only as the dialog opened, so a size picked in the same visit changed nothing; a fault not copied, D16).
+	// Windowed and Fullscreen both use the size. (No window moves: the editor never applies video.)
 	FSettingsWorld W;
 	if (!W.Open(*this, false))
 	{
 		W.Close();
 		return false;
 	}
+	UseMonitor(W.Settings, { { 1280, 720 }, { 1920, 1080 }, { 2560, 1440 } }, FIntPoint(2560, 1440));
 	UPawSettingsDialog* D = W.OpenDialog(*this);
 	UComboBoxString* Res = D ? D->GetOption(TEXT("ResolutionOption")) : nullptr;
-	if (!TestNotNull(TEXT("the dialog's Resolution list"), Res))
+	UComboBoxString* Mode = D ? D->GetOption(TEXT("WindowModeOption")) : nullptr;
+	if (!TestNotNull(TEXT("the dialog's Resolution list"), Res) || !TestNotNull(TEXT("and its Window mode list"), Mode))
 	{
 		W.Close();
 		return false;
 	}
-	const bool bWasFull = W.Settings->Get().bFullscreen;
-	TestEqual(TEXT("opened: Resolution live unless fullscreen"), Res->GetIsEnabled(), !bWasFull);
-	D->ToggleFullscreen();
-	TestEqual(TEXT("the box ticked or not: Resolution follows at once"), Res->GetIsEnabled(), !W.Settings->Get().bFullscreen);
-	D->ToggleFullscreen();
-	TestEqual(TEXT("and back"), Res->GetIsEnabled(), !W.Settings->Get().bFullscreen);
-	TestEqual(TEXT("the setting is back as it was"), W.Settings->Get().bFullscreen, bWasFull);
+	D->PressSection(Pc::PcSettingsSection::Video);
+	TestTrue(TEXT("opened Windowed: Resolution live, on 1920 x 1080"), Mode->GetSelectedIndex() == 0 && Res->GetIsEnabled()
+		&& Res->GetSelectedOption() == TEXT("1920 x 1080"));
+	TestTrue(TEXT("and a stop for the pad"), D->GetWired().Contains(Res));
+	D->PickWindowMode(1);
+	TestFalse(TEXT("Borderless: greyed at once"), Res->GetIsEnabled());
+	TestEqual(TEXT("showing the screen's size, which Borderless uses"), Res->GetSelectedOption(), FString(TEXT("2560 x 1440")));
+	TestFalse(TEXT("no stop for the pad"), D->GetWired().Contains(Res));
+	TestTrue(TEXT("the size chosen is kept for the other modes"), W.Settings->Get().Resolution == Pc::PcIntSize{ 1920, 1080 });
+	D->PickWindowMode(2);
+	TestTrue(TEXT("Fullscreen: live again, on the size chosen"), Res->GetIsEnabled() && Res->GetSelectedOption() == TEXT("1920 x 1080")
+		&& D->GetWired().Contains(Res));
+	D->PickWindowMode(0);
+	TestTrue(TEXT("Windowed: live"), Res->GetIsEnabled());
+	TestFalse(TEXT("back as it was: nothing to apply"), W.Settings->HasUnkeptChanges());
+	TestFalse(TEXT("and Apply greyed"), D->GetCheck(TEXT("ApplyButton"))->GetIsEnabled());
+	D->PressClose();
+	TestFalse(TEXT("nothing changed: Back closes without asking"), D->IsActivated() || D->GetKeepQuestion());
 	W.Close();
 	return true;
 }
@@ -485,6 +549,7 @@ bool FPawSettingsLookTest::RunTest(const FString& Parameters)
 		W.Close();
 		return false;
 	}
+	UseMonitor(W.Settings, { { 1024, 768 }, { 1280, 720 }, { 1920, 1080 }, { 2560, 1440 }, { 3840, 2160 } }, FIntPoint(2560, 1440));
 	UPawSettingsDialog* D = W.OpenDialog(*this);
 	if (!D)
 	{
@@ -492,9 +557,9 @@ bool FPawSettingsLookTest::RunTest(const FString& Parameters)
 		return false;
 	}
 	const TCHAR* Parts[] = { TEXT("SectionAudio"), TEXT("SectionVideo"), TEXT("SectionControls"), TEXT("VolumeSlider"), TEXT("MusicSlider"),
-		TEXT("SfxSlider"), TEXT("MuteCheck"), TEXT("OutputOption"), TEXT("LanguageOption"), TEXT("ResolutionOption"), TEXT("FullscreenCheck"),
-		TEXT("VsyncCheck"), TEXT("QualityOption"), TEXT("MaxFpsOption"), TEXT("EffectsCheck"), TEXT("PromptsOption"),
-		TEXT("PromptsNote"), TEXT("DockSideOption"), TEXT("DockSideNote"), TEXT("CloseButton") };
+		TEXT("SfxSlider"), TEXT("MuteCheck"), TEXT("OutputOption"), TEXT("LanguageOption"), TEXT("WindowModeLabel"), TEXT("WindowModeOption"),
+		TEXT("ResolutionOption"), TEXT("VsyncCheck"), TEXT("QualityOption"), TEXT("MaxFpsOption"), TEXT("EffectsCheck"), TEXT("PromptsOption"),
+		TEXT("PromptsNote"), TEXT("DockSideOption"), TEXT("DockSideNote"), TEXT("ResetButton"), TEXT("CloseButton"), TEXT("ApplyButton") };
 	for (const TCHAR* P : Parts)
 	{
 		if (!TestNotNull(FString::Printf(TEXT("%s is wired"), P), D->GetPart(P)))
@@ -502,6 +567,12 @@ bool FPawSettingsLookTest::RunTest(const FString& Parameters)
 			W.Close();
 			return false;
 		}
+	}
+	// Boba never over Settings (playtest 2026-12-13, notes 19 and 32): it holds her off and is not one of her menus.
+	if (const UPawBobaSubsystem* Boba = W.GI->GetSubsystem<UPawBobaSubsystem>())
+	{
+		TestTrue(TEXT("Boba held off over Settings"), Boba->GetState().Suppressors.count("settings") == 1
+			&& Boba->GetState().Menus.count("settings") == 0);
 	}
 	// Playtest 2026-11-26 (note 4): no note under the video page; the scrolling pages leave room for the selection ring (a
 	// scroll box clips to its bounds, and the ring is drawn FocusRingExpand px outside a row: its left edge was cut off).
@@ -517,19 +588,83 @@ bool FPawSettingsLookTest::RunTest(const FString& Parameters)
 		TestTrue(FString::Printf(TEXT("%s leave the ring its room in the scroll box"), Part.Key), Slot
 			&& Slot->GetPadding().Left >= PawUi::FocusRingExpand && Slot->GetPadding().Right >= PawUi::FocusRingExpand);
 	}
+	// Playtest 2026-12-13 (note 16): every slider easy to grab. A SettingsSliderHeight row, all of it taking clicks and drags
+	// (an SSlider takes a press anywhere in its geometry, and it fills the row), a thick bar and a big handle. The asset (what
+	// ships) and the code layout (what a graft copies).
+	{
+		PawUi::SetCodeLayoutForced(true);
+		UPawSettingsDialog* CodeDialog = CreateWidget<UPawSettingsDialog>(W.GI, UPawSettingsDialog::StaticClass());
+		PawUi::SetCodeLayoutForced(false);
+		for (const UPawSettingsDialog* Dialog : { static_cast<const UPawSettingsDialog*>(D), static_cast<const UPawSettingsDialog*>(CodeDialog) })
+		{
+			const TCHAR* Mode = Dialog == D ? TEXT("asset") : TEXT("code");
+			const UUserWidget* Panel = Dialog ? Cast<UUserWidget>(Dialog->GetPart(TEXT("ControlsPanel"))) : nullptr;
+			TArray<TPair<const TCHAR*, const USlider*>> Sliders;
+			for (const TCHAR* Name : { TEXT("VolumeSlider"), TEXT("MusicSlider"), TEXT("SfxSlider") })
+			{
+				Sliders.Add({ Name, Dialog ? Cast<USlider>(Dialog->GetPart(Name)) : nullptr });
+			}
+			for (const TCHAR* Name : { TEXT("CursorSpeedSlider"), TEXT("DeadzoneSlider") })
+			{
+				Sliders.Add({ Name, Panel && Panel->WidgetTree ? Cast<USlider>(Panel->WidgetTree->FindWidget(Name)) : nullptr });
+			}
+			for (const TPair<const TCHAR*, const USlider*>& Sl : Sliders)
+			{
+				const USizeBox* Row = Sl.Value ? Cast<USizeBox>(Sl.Value->GetParent()) : nullptr;
+				TestTrue(FString::Printf(TEXT("%s's row is %.0f px tall (%s)"), Sl.Key, PawUi::SettingsSliderHeight, Mode), Row
+					&& Row->IsMinDesiredHeightOverride() && Row->GetMinDesiredHeight() >= PawUi::SettingsSliderHeight - 0.5);
+				const FSliderStyle* St = Sl.Value ? &Sl.Value->GetWidgetStyle() : nullptr;
+				TestTrue(FString::Printf(TEXT("%s's bar is %.0f px thick (%s)"), Sl.Key, PawUi::SliderBarThickness, Mode),
+					St && St->BarThickness >= PawUi::SliderBarThickness - 0.5);
+				TestTrue(FString::Printf(TEXT("%s's handle is %.0f x %.0f (%s)"), Sl.Key, PawUi::SliderThumbWidth, PawUi::SliderThumbHeight, Mode),
+					St && St->NormalThumbImage.ImageSize.X >= PawUi::SliderThumbWidth - 0.5 && St->NormalThumbImage.ImageSize.Y >= PawUi::SliderThumbHeight - 0.5
+					&& St->HoveredThumbImage.ImageSize.X >= PawUi::SliderThumbWidth - 0.5 && St->HoveredThumbImage.ImageSize.Y >= PawUi::SliderThumbHeight - 0.5);
+			}
+		}
+	}
 	TestEqual(TEXT("the title"), S(D->GetTitleText()), FString(TEXT("SETTINGS")));
 	TestEqual(TEXT("Audio"), S(D->GetCheck(TEXT("SectionAudio"))->GetLabel()), FString(TEXT("Audio")));
 	TestEqual(TEXT("Video"), S(D->GetCheck(TEXT("SectionVideo"))->GetLabel()), FString(TEXT("Video")));
 	TestEqual(TEXT("Controls"), S(D->GetCheck(TEXT("SectionControls"))->GetLabel()), FString(TEXT("Controls")));
-	TestEqual(TEXT("Close"), S(D->GetCheck(TEXT("CloseButton"))->GetLabel()), FString(TEXT("Close")));
+	TestNull(TEXT("no Fullscreen box (the Window mode list, 2026-12-16)"), D->GetPart(TEXT("FullscreenCheck")));
+	// The bar (2026-12-16, Brine Time's): Reset, Back, Apply.
+	TestEqual(TEXT("Reset"), S(D->GetCheck(TEXT("ResetButton"))->GetLabel()), FString(TEXT("Reset")));
+	TestEqual(TEXT("Back"), S(D->GetCheck(TEXT("CloseButton"))->GetLabel()), FString(TEXT("Back")));
+	TestEqual(TEXT("Apply"), S(D->GetCheck(TEXT("ApplyButton"))->GetLabel()), FString(TEXT("Apply")));
+	TestTrue(TEXT("Reset live, Back live, Apply greyed: nothing changed yet"), D->GetCheck(TEXT("ResetButton"))->GetIsEnabled()
+		&& D->GetCheck(TEXT("CloseButton"))->GetIsEnabled() && !D->GetCheck(TEXT("ApplyButton"))->GetIsEnabled());
+	const UWidget* Bar = D->GetPart(TEXT("FooterBar"));
+	TestTrue(TEXT("the three in one row, in that order"), Bar && D->GetPart(TEXT("ResetButton"))->GetParent() == Bar
+		&& D->GetPart(TEXT("CloseButton"))->GetParent() == Bar && D->GetPart(TEXT("ApplyButton"))->GetParent() == Bar
+		&& Cast<UPanelWidget>(Bar)->GetChildIndex(D->GetPart(TEXT("ResetButton"))) < Cast<UPanelWidget>(Bar)->GetChildIndex(D->GetPart(TEXT("CloseButton")))
+		&& Cast<UPanelWidget>(Bar)->GetChildIndex(D->GetPart(TEXT("CloseButton"))) < Cast<UPanelWidget>(Bar)->GetChildIndex(D->GetPart(TEXT("ApplyButton"))));
 	TestEqual(TEXT("the defaults: master"), S(D->GetVolumeLine(Slider::Master)), FString(TEXT("Master Volume: 100%")));
 	TestEqual(TEXT("music"), S(D->GetVolumeLine(Slider::Music)), FString(TEXT("Music  45%")));
 	TestEqual(TEXT("sound effects"), S(D->GetVolumeLine(Slider::Sfx)), FString(TEXT("Sound Effects  100%")));
 	TestEqual(TEXT("the mute box"), S(D->GetCheck(TEXT("MuteCheck"))->GetLabel()), FString(TEXT("Mute all audio")));
 	TestEqual(TEXT("the output"), Options(D->GetOption(TEXT("OutputOption"))), FString(TEXT("Follow the system")));
-	TestEqual(TEXT("the resolutions"), Options(D->GetOption(TEXT("ResolutionOption"))),
-		FString(TEXT("1280 x 720|1600 x 900|1920 x 1080|2560 x 1440|3840 x 2160")));
-	TestEqual(TEXT("1920 x 1080 by default"), D->GetOption(TEXT("ResolutionOption"))->GetSelectedIndex(), 2);
+	TestEqual(TEXT("the window modes"), Options(D->GetOption(TEXT("WindowModeOption"))), FString(TEXT("Windowed|Borderless|Fullscreen")));
+	TestEqual(TEXT("Windowed when the file says nothing"), D->GetOption(TEXT("WindowModeOption"))->GetSelectedIndex(), 0);
+	TestEqual(TEXT("the label"), S(Cast<UTextBlock>(D->GetPart(TEXT("WindowModeLabel")))->GetText()), FString(TEXT("Window mode")));
+	// The monitor's own sizes, 1280 wide and up, none larger than the screen, largest first (Brine Time's list).
+	TestEqual(TEXT("the resolutions"), Options(D->GetOption(TEXT("ResolutionOption"))), FString(TEXT("2560 x 1440|1920 x 1080|1280 x 720")));
+	TestEqual(TEXT("1920 x 1080 by default"), D->GetOption(TEXT("ResolutionOption"))->GetSelectedOption(), FString(TEXT("1920 x 1080")));
+	{
+		// Window mode just before Resolution, which it greys (the page's order: Language, Window mode, Resolution).
+		const UPanelWidget* Page = D->GetPart(TEXT("WindowModeOption"))->GetParent();
+		const UWidget* ModeRow = D->GetPart(TEXT("WindowModeOption"));
+		const UWidget* ResRow = D->GetPart(TEXT("ResolutionOption"));
+		while (Page && Page->GetName() != TEXT("VideoPage"))
+		{
+			ModeRow = Page;
+			Page = Page->GetParent();
+		}
+		for (const UPanelWidget* P = ResRow->GetParent(); P && P != Page; P = P->GetParent())
+		{
+			ResRow = P;
+		}
+		TestTrue(TEXT("Window mode above Resolution"), Page && Page->GetChildIndex(ModeRow) >= 0 && Page->GetChildIndex(ModeRow) < Page->GetChildIndex(ResRow));
+	}
 	TestEqual(TEXT("the qualities"), Options(D->GetOption(TEXT("QualityOption"))), FString(TEXT("Low|Medium|High")));
 	TestEqual(TEXT("the caps"), Options(D->GetOption(TEXT("MaxFpsOption"))), FString(TEXT("Unlimited|30 FPS|60 FPS|120 FPS|144 FPS|240 FPS")));
 	TestEqual(TEXT("the prompts"), Options(D->GetOption(TEXT("PromptsOption"))),
@@ -540,18 +675,20 @@ bool FPawSettingsLookTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("and open"), D->GetOption(TEXT("LanguageOption"))->GetIsEnabled());
 	TestTrue(TEXT("V-Sync on by default"), Ticked(D->GetCheck(TEXT("VsyncCheck"))));
 	TestTrue(TEXT("effects on by default"), Ticked(D->GetCheck(TEXT("EffectsCheck"))));
-	// The selection: the section bar, the page's controls one per row, Close.
+	// The selection: the section bar, the page's controls one per row, the bar (Apply left out while greyed).
 	TestTrue(TEXT("Audio first"), D->IsPageShown(Pc::PcSettingsSection::Audio) && !D->IsPageShown(Pc::PcSettingsSection::Video));
-	TestEqual(TEXT("Audio: 3 sections, 3 sliders, the box, the output, Close"), D->GetWired().Num(), 9);
+	TestEqual(TEXT("Audio: 3 sections, 3 sliders, the box, the output, Reset and Back"), D->GetWired().Num(), 10);
 	TestTrue(TEXT("opens on the master slider"), D->GetDesiredFocusTarget() == D->GetPart(TEXT("VolumeSlider")));
+	TestFalse(TEXT("greyed Apply is no stop"), D->GetWired().Contains(D->GetPart(TEXT("ApplyButton"))));
 	D->StepSection(1);
 	TestTrue(TEXT("RB: Video"), D->IsPageShown(Pc::PcSettingsSection::Video));
-	TestEqual(TEXT("Video: 3 + the language + 6 + Close"), D->GetWired().Num(), 11);
+	TestEqual(TEXT("Video: 3 + the language + the window mode + 6 + Reset and Back"), D->GetWired().Num(), 12);
 	TestTrue(TEXT("opens on Language (Godot: the page's first control)"), D->GetDesiredFocusTarget() == D->GetPart(TEXT("LanguageOption")));
 	D->StepSection(1);
-	// The Controls panel's rows (controls_panel.gd focus_rows): 2 boxes, 10 rows x [keyboard, controller, Reset], Reset all,
-	// 4 boxes, 2 sliders.
-	TestEqual(TEXT("Controls: 3 + 2 + the panel's 39 + Close"), D->GetWired().Num(), 45);
+	// The Controls panel's rows (controls_panel.gd focus_rows): 2 boxes, 10 rows x [keyboard, controller, Reset], 3 boxes
+	// (Swap sticks left the page on 2026-12-13: the sticks follow Menu side), 2 sliders. Reset all left it on 2026-12-16
+	// (the bar's Reset does it).
+	TestEqual(TEXT("Controls: 3 + 2 + the panel's 37 + Reset and Back"), D->GetWired().Num(), 44);
 	D->StepSection(1);
 	TestTrue(TEXT("it wraps to Audio"), D->IsPageShown(Pc::PcSettingsSection::Audio));
 	D->StepSection(-1);
@@ -561,13 +698,14 @@ bool FPawSettingsLookTest::RunTest(const FString& Parameters)
 	// R4a: the open section is "the selected thing", on the Butter plate; the others are not.
 	TestTrue(TEXT("the open section wears the call look"), D->GetCheck(TEXT("SectionVideo"))->HasCallLook()
 		&& !D->GetCheck(TEXT("SectionAudio"))->HasCallLook() && !D->GetCheck(TEXT("SectionControls"))->HasCallLook());
-	// D18 (S4, the UI concept's scrSettings): SETTINGS a sticker title; Close on the yellow plate; the controls table's
-	// head on its raised band, in capitals; every other row on a faint band.
+	// D18 (S4, the UI concept's scrSettings): SETTINGS a sticker title; the thing to press when done (Apply since 2026-12-16)
+	// on the yellow plate; the controls table's head on its raised band, in capitals; every other row on a faint band.
 	const UTextBlock* TitleText = Cast<UTextBlock>(D->GetPart(TEXT("Title")));
 	TestTrue(TEXT("the sticker title: yellow on its ink outline"), TitleText
 		&& TitleText->GetColorAndOpacity().GetSpecifiedColor().Equals(PawTokens::UI_SELECTED)
 		&& TitleText->GetFont().OutlineSettings.OutlineSize == PawUi::ButterTitleOutline);
-	TestTrue(TEXT("Close on the yellow plate"), D->GetCheck(TEXT("CloseButton"))->HasCallLook());
+	TestTrue(TEXT("Apply on the yellow plate, Back and Reset not"), D->GetCheck(TEXT("ApplyButton"))->HasCallLook()
+		&& !D->GetCheck(TEXT("CloseButton"))->HasCallLook() && !D->GetCheck(TEXT("ResetButton"))->HasCallLook());
 	if (const UPawControlsPanel* Panel = Cast<UPawControlsPanel>(D->GetPart(TEXT("ControlsPanel"))); TestNotNull(TEXT("the controls panel"), Panel))
 	{
 		TestTrue(TEXT("the table's head on its band"), Panel->IsHeadOnBand());
@@ -575,7 +713,7 @@ bool FPawSettingsLookTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("every other row banded"), Panel->GetBandedRowCount(), Pc::BindingRowCount / 2);
 	}
 	D->PressClose();
-	TestFalse(TEXT("Close closes"), D->IsActivated());
+	TestFalse(TEXT("Back closes (nothing changed: no question)"), D->IsActivated());
 	W.Close();
 	return true;
 }
@@ -612,6 +750,7 @@ bool FPawSettingsOutputTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("shown chosen"), Output->GetSelectedIndex(), 1);
 	D->MoveSlider(Pc::PcSettingsSlider::Music, 0.3);
 	TestEqual(TEXT("another setting (apply_audio again) tells the engine nothing new"), W.Swaps.Num(), 1);
+	D->PressApply();
 	D->PressClose();
 	// Unplugged: the next open still lists it, chosen (so plugging it back in finds it).
 	W.SystemDevices = { Headset };
@@ -631,6 +770,7 @@ bool FPawSettingsOutputTest::RunTest(const FString& Parameters)
 	D->PickOutput(0);
 	TestEqual(TEXT("Follow the system: stored as Default"), FString(UTF8_TO_TCHAR(W.Settings->Get().OutputDevice.c_str())), FString(TEXT("Default")));
 	TestEqual(TEXT("already following it: nothing more told"), W.Swaps, (TArray<FString>{ Speakers, TEXT("Default") }));
+	D->PressApply();
 	D->PressClose();
 	W.Close();
 	return true;
@@ -679,11 +819,13 @@ bool FPawSettingsLanguageTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("System by default"), List->GetSelectedIndex(), 0);
 	TestEqual(TEXT("the default resolves to a language the list has"), Codes.Contains(W.Settings->GetLanguageApplied().Code), true);
 
-	// A pick: saved, applied, shown chosen, the list filled again with the same rows.
+	// A pick: shown at once, saved with Apply, shown chosen, the list filled again with the same rows.
 	const int32 Count = W.Settings->GetLanguageApplied().Count;
 	D->PickLanguage(De);
 	Pc::PcSettings File;
-	TestTrue(TEXT("written: de"), W.ReadFile(File) && File.Language == "de");
+	TestFalse(TEXT("not written before Apply"), W.ReadFile(File) && File.Language == "de");
+	D->PressApply();
+	TestTrue(TEXT("written with Apply: de"), W.ReadFile(File) && File.Language == "de");
 	TestTrue(TEXT("applied: German"), W.Settings->GetLanguageApplied().Code == TEXT("de") && W.Settings->GetLanguageApplied().Culture == TEXT("de")
 		&& W.Settings->GetLanguageApplied().Count == Count + 1);
 	TestFalse(TEXT("never to the editor's engine"), W.Settings->GetLanguageApplied().bToEngine);
@@ -691,25 +833,30 @@ bool FPawSettingsLanguageTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("the same rows"), List->GetOptionCount(), Codes.Num() + 1);
 	const int32 Writes = W.Settings->GetWrites();
 	D->PickLanguage(De);
+	D->PressApply();
 	TestEqual(TEXT("the same language again: nothing written (Godot returns early)"), W.Settings->GetWrites(), Writes);
 
 	// Latin American Spanish: Godot's code stored, Unreal's culture applied.
 	D->PickLanguage(Codes.IndexOfByKey(TEXT("es_MX")) + 1);
+	D->PressApply();
 	TestTrue(TEXT("es_MX stored, es-419 applied"), W.ReadFile(File) && File.Language == "es_MX"
 		&& W.Settings->GetLanguageApplied().Culture == TEXT("es-419"));
 
 	// A click picks a tick later (the list is refilled from outside its own selection callback).
 	const int32 Ja = Codes.IndexOfByKey(TEXT("ja")) + 1;
 	List->SetSelectedIndex(Ja);
-	TestTrue(TEXT("a direct selection is not the player's"), W.ReadFile(File) && File.Language == "es_MX");
+	TestTrue(TEXT("a direct selection is not the player's"), W.Settings->Get().Language == "es_MX");
 	List->OnSelectionChanged.Broadcast(List->GetOptionAtIndex(Ja), ESelectInfo::OnMouseClick);
-	TestTrue(TEXT("the click: nothing yet"), W.ReadFile(File) && File.Language == "es_MX");
+	TestTrue(TEXT("the click: nothing yet"), W.Settings->Get().Language == "es_MX");
 	FTSTicker::GetCoreTicker().Tick(0.0f);
-	TestTrue(TEXT("a tick later: ja"), W.ReadFile(File) && File.Language == "ja");
+	TestTrue(TEXT("a tick later: ja"), W.Settings->Get().Language == "ja");
 	TestEqual(TEXT("and shown chosen"), List->GetSelectedIndex(), Ja);
+	D->PressApply();
+	TestTrue(TEXT("and stored with Apply"), W.ReadFile(File) && File.Language == "ja");
 
 	// Back to System.
 	D->PickLanguage(0);
+	D->PressApply();
 	TestTrue(TEXT("system stored"), W.ReadFile(File) && File.Language == "system");
 	D->PressClose();
 
@@ -876,9 +1023,11 @@ bool FPawSettingsPersistsTest::RunTest(const FString& Parameters)
 		D->PickDock(1);
 		D->PickFps(2);
 		D->ToggleEffects();
+		TestFalse(TEXT("nor by a change before Apply"), Disk->Exists(UPawSettingsSubsystem::EntryName));
+		D->PressApply();
 		D->PressClose();
 		Pc::PcSettings File;
-		if (TestTrue(TEXT("a change writes the file"), W.ReadFile(File)))
+		if (TestTrue(TEXT("Apply writes the file"), W.ReadFile(File)))
 		{
 			TestEqual(TEXT("the music"), File.MusicVolume, 0.2);
 			TestEqual(TEXT("the side"), File.DockSide, std::string("right"));
@@ -937,6 +1086,7 @@ bool FPawSettingsAppliesTest::RunTest(const FString& Parameters)
 		W.Close();
 		return false;
 	}
+	UseMonitor(W.Settings, { { 1280, 720 }, { 1920, 1080 }, { 2560, 1440 } }, FIntPoint(2560, 1440));
 	UPawSettingsDialog* D = W.OpenDialog(*this);
 	if (!D)
 	{
@@ -951,35 +1101,52 @@ bool FPawSettingsAppliesTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Menu side: Left moves the dock"), W.Hud->IsDockOnLeft() && W.Hud->IsDockDrawnOnLeft());
 	D->PickDock(1);
 	TestFalse(TEXT("and back"), W.Hud->IsDockOnLeft() || W.Hud->IsDockDrawnOnLeft());
-	// The video settings reach the applier; in the editor never the engine.
+	// The video settings reach the applier on Apply (2026-12-16: the window waits, Brine Time's D-1115); in the editor never
+	// the engine.
 	const int32 Before = W.Settings->GetVideoApplied().Count;
 	D->PressSection(Pc::PcSettingsSection::Video);
-	D->PickResolution(0);
-	TestEqual(TEXT("a resolution is applied"), W.Settings->GetVideoApplied().Count, Before + 1);
-	TestEqual(TEXT("1280 wide"), W.Settings->GetVideoApplied().Width, 1280);
-	D->ToggleFullscreen();
-	TestTrue(TEXT("fullscreen applied"), W.Settings->GetVideoApplied().bFullscreen);
-	TestFalse(TEXT("Resolution greys at once (F35 fixed, D16; Godot waited for the dialog to open again)"),
-		D->GetOption(TEXT("ResolutionOption"))->GetIsEnabled());
+	const TArray<FString> Sizes = { TEXT("2560 x 1440"), TEXT("1920 x 1080"), TEXT("1280 x 720") };
+	D->PickResolution(Sizes.IndexOfByKey(TEXT("1280 x 720")));
+	D->PickWindowMode(2);
 	D->PickFps(3);
-	TestEqual(TEXT("the cap applied"), W.Settings->GetVideoApplied().MaxFps, static_cast<int64>(120));
 	D->ToggleVsync();
-	TestFalse(TEXT("V-Sync off applied"), W.Settings->GetVideoApplied().bVsync);
-	TestFalse(TEXT("never the editor's own engine"), W.Settings->GetVideoApplied().bToEngine);
+	TestEqual(TEXT("picked: the window waits for Apply"), W.Settings->GetVideoApplied().Count, Before);
+	TestTrue(TEXT("Apply live"), D->GetCheck(TEXT("ApplyButton"))->GetIsEnabled() && D->GetWired().Contains(D->GetPart(TEXT("ApplyButton"))));
+	D->PressApply();
+	const FPawVideoApplied& Video = W.Settings->GetVideoApplied();
+	TestEqual(TEXT("Apply: the window's settings applied once"), Video.Count, Before + 1);
+	TestTrue(TEXT("Fullscreen at 1280 x 720"), Video.Mode == Pc::PcWindowMode::Fullscreen && Video.Width == 1280 && Video.Height == 720);
+	TestEqual(TEXT("the cap applied"), Video.MaxFps, static_cast<int64>(120));
+	TestFalse(TEXT("V-Sync off applied"), Video.bVsync);
+	TestFalse(TEXT("never the editor's own engine"), Video.bToEngine);
+	TestFalse(TEXT("applied: Apply greys"), D->GetCheck(TEXT("ApplyButton"))->GetIsEnabled());
+	D->PickWindowMode(1);
+	TestFalse(TEXT("Borderless: Resolution greys at once (F35 fixed, D16; Godot waited for the dialog to open again)"),
+		D->GetOption(TEXT("ResolutionOption"))->GetIsEnabled());
+	D->PressApply();
+	TestTrue(TEXT("Borderless: at the screen's size, whatever size was chosen"), Video.Mode == Pc::PcWindowMode::Borderless
+		&& Video.Width == 2560 && Video.Height == 1440 && Video.Count == Before + 2);
+	D->PickWindowMode(0);
+	D->PickResolution(Sizes.IndexOfByKey(TEXT("1920 x 1080")));
+	D->PressApply();
+	TestTrue(TEXT("Windowed: the size chosen"), Video.Mode == Pc::PcWindowMode::Windowed && Video.Width == 1920 && Video.Height == 1080);
+	D->PickWindowMode(1);
+	D->PressApply();
 	TestTrue(TEXT("a packaged run with its settings and a window applies"), UPawSettingsSubsystem::MayApplyToEngine(false, true, true));
 	TestFalse(TEXT("the editor never"), UPawSettingsSubsystem::MayApplyToEngine(true, true, true));
 	TestFalse(TEXT("a run with no settings storage (the bench, the tour) never"), UPawSettingsSubsystem::MayApplyToEngine(false, false, true));
 	TestFalse(TEXT("no window, nothing to apply to"), UPawSettingsSubsystem::MayApplyToEngine(false, true, false));
-	const int32 Video = W.Settings->GetVideoApplied().Count;
+	const int32 Applied = W.Settings->GetVideoApplied().Count;
 	D->PickQuality(0);
 	D->MoveSlider(Slider::Master, 0.5);
-	TestEqual(TEXT("audio and quality do not touch the window"), W.Settings->GetVideoApplied().Count, Video);
+	D->PressApply();
+	TestEqual(TEXT("audio and quality do not touch the window"), W.Settings->GetVideoApplied().Count, Applied);
 	D->PressClose();
 	TestFalse(TEXT("closing lets the field go"), W.Realm->IsPaused());
 	D = W.OpenDialog(*this);
 	if (D)
 	{
-		TestFalse(TEXT("reopened while fullscreen: Resolution greyed"), D->GetOption(TEXT("ResolutionOption"))->GetIsEnabled());
+		TestFalse(TEXT("reopened while Borderless: Resolution greyed"), D->GetOption(TEXT("ResolutionOption"))->GetIsEnabled());
 		D->PressClose();
 	}
 	// The Reawaken page's box is the setting.
@@ -994,6 +1161,172 @@ bool FPawSettingsAppliesTest::RunTest(const FString& Parameters)
 	W.Settings->SetEffectsEnabled(true);
 	W.Settings->SetGraphicsQuality(1);
 	TestEqual(TEXT("Medium: 0.70"), W.Settings->EffectBudget(), 0.70);
+	W.Close();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPawSettingsApplyBarTest, "Pawpocalypse.UI.Settings.ApplyBar", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+// Playtest 2026-12-16 (note 1; the designer: Brine Time's settings as the blueprint, "Yes to all"): a change shows at once and
+// is kept only with Apply; Back with changes not kept asks "Keep your changes?" Keep / Discard, and Back there stays; closed
+// any other way nothing unkept is kept; Reset puts the open page back to its defaults; a game saved meanwhile keeps its slot.
+bool FPawSettingsApplyBarTest::RunTest(const FString& Parameters)
+{
+	FSettingsWorld W;
+	if (!W.Open(*this, true))
+	{
+		W.Close();
+		return false;
+	}
+	UseMonitor(W.Settings, { { 1280, 720 }, { 1920, 1080 }, { 2560, 1440 } }, FIntPoint(2560, 1440));
+	auto Written = [&W](Pc::PcSettings& Out) { Out = Pc::PcSettings(); return W.ReadFile(Out); };
+	Pc::PcSettings File;
+
+	// --- the hold, and the question ---
+	UPawSettingsDialog* D = W.OpenDialog(*this);
+	if (!D)
+	{
+		W.Close();
+		return false;
+	}
+	D->MoveSlider(Slider::Music, 0.2);
+	TestEqual(TEXT("a change shows at once"), W.Settings->Get().MusicVolume, 0.2);
+	TestFalse(TEXT("and is not written"), Written(File));
+	TestTrue(TEXT("Apply goes live"), W.Settings->HasUnkeptChanges() && D->GetCheck(TEXT("ApplyButton"))->GetIsEnabled());
+	D->PressClose();
+	UPawConfirmDialog* Q = D->GetKeepQuestion();
+	if (!TestNotNull(TEXT("Back with a change not kept: the question"), Q))
+	{
+		W.Close();
+		return false;
+	}
+	TestEqual(TEXT("its words"), S(Q->GetPrompt()) + TEXT("|") + S(Q->GetYesLabel()) + TEXT("|") + S(Q->GetNoLabel()),
+		FString(TEXT("Keep your changes?|Keep|Discard")));
+	TestTrue(TEXT("on top of the Modal stack, Settings aside under it"), W.Root->ModalStack->GetActiveWidget() == Q && !D->IsActivated());
+	TestTrue(TEXT("the field still held"), W.Realm->IsPaused());
+	TestEqual(TEXT("nothing decided yet"), W.Settings->Get().MusicVolume, 0.2);
+	Q->PressBack();
+	TestTrue(TEXT("Back on the question: back in Settings, the change still there"), D->IsActivated() && !D->GetKeepQuestion()
+		&& W.Settings->Get().MusicVolume == 0.2 && W.Settings->HasUnkeptChanges());
+	TestFalse(TEXT("nothing written"), Written(File));
+	D->PressClose();
+	Q = D->GetKeepQuestion();
+	if (!TestNotNull(TEXT("asked again"), Q))
+	{
+		W.Close();
+		return false;
+	}
+	Q->PressNo();
+	TestFalse(TEXT("Discard: Settings closes"), D->IsActivated());
+	TestEqual(TEXT("the change gone"), W.Settings->Get().MusicVolume, 0.45);
+	TestFalse(TEXT("nothing written"), Written(File));
+	TestFalse(TEXT("the field let go"), W.Realm->IsPaused());
+	TestEqual(TEXT("the Modal stack empty"), W.Root->ModalStack->GetNumWidgets(), 0);
+
+	D = W.OpenDialog(*this);
+	if (!D)
+	{
+		W.Close();
+		return false;
+	}
+	D->MoveSlider(Slider::Music, 0.2);
+	D->PressClose();
+	Q = D->GetKeepQuestion();
+	if (!TestNotNull(TEXT("the question"), Q))
+	{
+		W.Close();
+		return false;
+	}
+	Q->PressYes();
+	TestFalse(TEXT("Keep: Settings closes"), D->IsActivated());
+	TestTrue(TEXT("the change kept and written"), W.Settings->Get().MusicVolume == 0.2 && Written(File) && File.MusicVolume == 0.2);
+	TestEqual(TEXT("the Modal stack empty"), W.Root->ModalStack->GetNumWidgets(), 0);
+
+	// The next question on that stack (quitting, the tree's leave) gets the same dialog from the stack's pool: Back is No there.
+	{
+		bool bNo = false;
+		UPawConfirmDialog* Next = UPawConfirmDialog::Open(W.Root->ModalStack, PawText::Ui(TEXT("PAUSE_quit_prompt")),
+			PawText::Ui(TEXT("SETTINGS_keep")), PawText::Ui(TEXT("SETTINGS_discard")), []() {}, [&bNo]() { bNo = true; });
+		if (TestNotNull(TEXT("another question"), Next))
+		{
+			TestTrue(TEXT("the pool's own dialog again"), Next == Q);
+			Next->PressBack();
+			TestTrue(TEXT("Back there is No again"), bNo && !Next->IsActivated());
+		}
+	}
+
+	// Closed another way (the title's Settings replaced, a test): nothing unkept is kept, no question.
+	D = W.OpenDialog(*this);
+	if (!D)
+	{
+		W.Close();
+		return false;
+	}
+	D->MoveSlider(Slider::Music, 0.7);
+	D->DeactivateWidget();
+	TestTrue(TEXT("closed without Back: the change gone, no question"), W.Settings->Get().MusicVolume == 0.2 && !D->GetKeepQuestion()
+		&& W.Root->ModalStack->GetNumWidgets() == 0);
+
+	// A game saved while Settings is up: its slot is the saves', kept whatever the dialog's changes become.
+	D = W.OpenDialog(*this);
+	if (!D)
+	{
+		W.Close();
+		return false;
+	}
+	D->MoveSlider(Slider::Music, 0.7);
+	W.Game->Progress().LifetimeCatnipEver = 10.0;
+	W.Save->SaveGame(2);
+	W.Save->Flush();
+	D->DeactivateWidget();
+	TestTrue(TEXT("the slot written, the change not"), Written(File) && File.LastSlot == 2 && File.MusicVolume == 0.2);
+	TestEqual(TEXT("and held"), W.Settings->Get().LastSlot, static_cast<int64_t>(2));
+
+	// --- Reset, page by page ---
+	W.PutFile("[audio]\nmusic_volume=0.2\nmuted=true\n[video]\nwindow_mode=\"fullscreen\"\nresolution_width=1280\nresolution_height=720\n"
+		"vsync=false\nmax_fps=60\neffects_enabled=false\n[controls]\nprompt_style=\"xbox\"\ndock_side=\"left\"\ninvert_y=true\n");
+	W.Settings->Reload();
+	D = W.OpenDialog(*this);
+	if (!D)
+	{
+		W.Close();
+		return false;
+	}
+	const int32 Applied = W.Settings->GetVideoApplied().Count;
+	D->PressSection(Pc::PcSettingsSection::Audio);
+	D->PressReset();
+	const Pc::PcSettings& P = W.Settings->Get();
+	TestTrue(TEXT("Audio's Reset: the volumes and Mute"), P.MusicVolume == 0.45 && !P.bMuted && S(D->GetVolumeLine(Slider::Music)) == TEXT("Music  45%"));
+	TestTrue(TEXT("the other pages untouched"), P.WindowMode == Pc::PcWindowMode::Fullscreen && !P.bVsync && P.DockSide == "left");
+	TestTrue(TEXT("Apply live"), D->GetCheck(TEXT("ApplyButton"))->GetIsEnabled());
+	D->PressSection(Pc::PcSettingsSection::Video);
+	D->PressReset();
+	TestTrue(TEXT("Video's Reset: Borderless at the screen's size, V-Sync, no cap, effects"), P.WindowMode == Pc::PcWindowMode::Borderless
+		&& P.Resolution == Pc::PcIntSize{ 2560, 1440 } && P.bVsync && P.MaxFps == 0 && P.bEffectsEnabled);
+	TestTrue(TEXT("shown: Borderless, Resolution greyed"), D->GetOption(TEXT("WindowModeOption"))->GetSelectedIndex() == 1
+		&& !D->GetOption(TEXT("ResolutionOption"))->GetIsEnabled() && Ticked(D->GetCheck(TEXT("VsyncCheck"))));
+	TestEqual(TEXT("the window waits for Apply"), W.Settings->GetVideoApplied().Count, Applied);
+	D->PressSection(Pc::PcSettingsSection::Controls);
+	D->PressReset();
+	TestTrue(TEXT("Controls' Reset: prompts, side, the sticks"), P.PromptStyle == "auto" && P.DockSide == "right" && !P.bInvertY);
+	TestTrue(TEXT("the dock follows at once"), !W.Hud->IsDockOnLeft());
+	TestTrue(TEXT("and the panel says what Reset all controls said (its button left the page, 2026-12-16)"), D->GetControlsPanel()
+		&& D->GetControlsPanel()->GetStatusText().ToString() == TEXT("Every control is back to its default."));
+	D->PressSection(Pc::PcSettingsSection::Game);
+	TestFalse(TEXT("the Game page: no Reset (its one box is the loaded game's)"), D->GetCheck(TEXT("ResetButton"))->GetIsEnabled()
+		|| D->GetWired().Contains(D->GetPart(TEXT("ResetButton"))));
+	D->PressApply();
+	TestTrue(TEXT("Apply: the defaults written"), Written(File) && File.MusicVolume == 0.45 && File.WindowMode == Pc::PcWindowMode::Borderless
+		&& File.DockSide == "right");
+	TestTrue(TEXT("and the window applied once, Borderless at the screen's size"), W.Settings->GetVideoApplied().Count == Applied + 1
+		&& W.Settings->GetVideoApplied().Mode == Pc::PcWindowMode::Borderless && W.Settings->GetVideoApplied().Width == 2560);
+	D->PressSection(Pc::PcSettingsSection::Audio);
+	TestTrue(TEXT("back on a page with settings: Reset live"), D->GetCheck(TEXT("ResetButton"))->GetIsEnabled());
+	const int32 Writes = W.Settings->GetWrites();
+	D->PressReset();
+	TestFalse(TEXT("Reset of a page at its defaults: nothing to apply"), W.Settings->HasUnkeptChanges());
+	D->PressClose();
+	TestTrue(TEXT("and Back closes without asking, writing nothing"), !D->IsActivated() && !D->GetKeepQuestion() && W.Settings->GetWrites() == Writes);
 	W.Close();
 	return true;
 }

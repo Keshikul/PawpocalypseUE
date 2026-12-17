@@ -59,6 +59,10 @@ namespace PawInput
 	// The context the game adds and every key question below reads: one transient context, rebuilt in place by apply().
 	// Until apply() has run it holds IMC_Pawpocalypse's mappings.
 	PAWPOCALYPSE_API UInputMappingContext* LiveContext();
+	// The settings under which the live map is IMC_Pawpocalypse mapping for mapping: no rebinding, and the DATA's stick
+	// arrangement (the steer stick on the right, which is the menu on the LEFT; the game's default is the menu on the right,
+	// so its default live map has the sticks traded). The tests that replay recorded fixtures apply these.
+	PAWPOCALYPSE_API Pc::PcSettings DataArrangement();
 	// The live map changed (the navigation config is rebuilt; the device subsystem redraws the prompts after it).
 	PAWPOCALYPSE_API FSimpleMulticastDelegate& OnBindingsChanged();
 
@@ -101,6 +105,12 @@ namespace PawInput
 	PAWPOCALYPSE_API FVector2f GodotVector(float NegX, float PosX, float NegY, float PosY, float DeadZone);
 	// The steer stick from the axis values a screen has seen (Unreal's axes, key -> value): get_vector over steer_*.
 	PAWPOCALYPSE_API FVector2f SteerVector(const TMap<FKey, float>& AxisValues);
+	// A stick axis's value as the PAD sent it, from what the player controller holds (GetInputAnalogKeyState). The game
+	// viewport hands the game the right stick's Y NEGATED (FSceneViewport::OnAnalogValueChanged, UE 5.8: `Key ==
+	// EKeys::Gamepad_RightY ? -GetAnalogValue()`), and only that axis: Slate's own events (the screens, the device
+	// subsystem, the navigation) carry it as sent. Read raw, the right stick steered the cat upside down (playtest
+	// 2026-12-13, note 17; found by paw.PadPlay's steer walk).
+	PAWPOCALYPSE_API float AxisAsSent(const FKey& Key, float PlayerInputValue);
 	// Whether a key is one of the steer actions' axes (a screen keeps its value for SteerVector).
 	PAWPOCALYPSE_API bool IsSteerAxis(const FKey& Key);
 	// Settings > Controls > stick dead zone on the steer actions (InputBindings.apply: clamped to 0.05 .. 0.9). Negative: the

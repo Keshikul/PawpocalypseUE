@@ -208,6 +208,21 @@ namespace
 	FString Label(const UPawButton* B) { return B ? S(B->GetLabel()) : FString(TEXT("<missing>")); }
 	bool Shows(const UWidget* W) { return W && W->GetVisibility() != ESlateVisibility::Collapsed && W->GetVisibility() != ESlateVisibility::Hidden; }
 
+	// Where a pad's press goes from W (the explicit rules WireRows writes; the fields, not GetNavigationData(), which is
+	// WITH_EDITOR only).
+	UWidget* Rule(const UWidget* W, EUINavigation Dir)
+	{
+		const UWidgetNavigation* N = W ? W->Navigation.Get() : nullptr;
+		if (!N)
+		{
+			return nullptr;
+		}
+		const FWidgetNavigationData& Data = Dir == EUINavigation::Up ? N->Up : Dir == EUINavigation::Down ? N->Down
+			: Dir == EUINavigation::Left ? N->Left : Dir == EUINavigation::Right ? N->Right
+			: Dir == EUINavigation::Next ? N->Next : N->Previous;
+		return Data.Rule == EUINavigationRule::Explicit ? Data.Widget.Get() : nullptr;
+	}
+
 	const FString Dash = FString(TEXT(" ")) + TCHAR(0x2014) + TEXT(" ");
 }
 
@@ -457,10 +472,17 @@ bool FPawPauseLookTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Settings opens the settings dialog"), M->GetButton(TEXT("SettingsButton"))->GetIsEnabled());
 	TestFalse(TEXT("the discard hides until the quit is armed"), Shows(M->GetButton(TEXT("DiscardButton"))));
 	TestEqual(TEXT("no status yet"), S(M->GetStatusText()), FString());
-	TestEqual(TEXT("the main page: Continue, Save, Settings, Back to Main Menu"), M->GetWired().Num(), 4);
+	TestEqual(TEXT("the main page: Continue, Save, Settings, Back to Main Menu, Quit game"), M->GetWired().Num(), 5);
 	TestTrue(TEXT("the selection opens on Continue"), M->GetDesiredFocusTarget() == M->GetButton(TEXT("ContinueButton")));
+	// Playtest 2026-12-13 (note 31): with a pad, Down from Back to Main Menu went to Continue; Quit game was unreachable.
+	UWidget* const Quit = M->GetButton(TEXT("QuitGameButton"));
+	TestTrue(TEXT("a pad reaches Quit game: Down from Back to Main Menu"),
+		Quit && Rule(M->GetButton(TEXT("MainMenuButton")), EUINavigation::Down) == Quit);
+	TestTrue(TEXT("Down from Quit game wraps to Continue"), Rule(Quit, EUINavigation::Down) == M->GetButton(TEXT("ContinueButton")));
+	TestTrue(TEXT("Up from Continue wraps to Quit game"), Rule(M->GetButton(TEXT("ContinueButton")), EUINavigation::Up) == Quit);
 	M->PressMainMenu();
-	TestEqual(TEXT("armed: the discard joins"), M->GetWired().Num(), 5);
+	TestEqual(TEXT("armed: the discard joins"), M->GetWired().Num(), 6);
+	TestTrue(TEXT("armed: Down from the discard reaches Quit game"), Rule(M->GetButton(TEXT("DiscardButton")), EUINavigation::Down) == Quit);
 	M->PressSave();
 	TestTrue(TEXT("the Save page"), M->IsPageShown(true) && !M->IsPageShown(false));
 	TestEqual(TEXT("five slots and Back"), M->GetWired().Num(), 6);

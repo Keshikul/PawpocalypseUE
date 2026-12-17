@@ -41,7 +41,7 @@ def run_once(exe, saved, args, n, out_dir):
     shutil.rmtree(saved, ignore_errors=True)
     w, h = args.res.lower().split("x")
     cmd = [exe, "/Game/Pawpocalypse/Maps/L_Realm", "-NoSave", "-NoTutorial", "-windowed", "-ResX=%s" % w, "-ResY=%s" % h, "-log", "-stdout",
-           "-ExecCmds=r.VSync 0,t.MaxFPS 0,%spaw.Bench %g" % ((args.exec + ",") if args.exec else "", args.seconds)] + (args.arg or [])
+           "-ExecCmds=r.VSync 0,t.MaxFPS 0,%spaw.Bench %g%s" % ((args.exec + ",") if args.exec else "", args.seconds, " " + args.mode if args.mode else "")] + (args.arg or [])
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=args.timeout)
         text = r.stdout + r.stderr
@@ -179,6 +179,7 @@ def main():
     ap.add_argument("--res", default="1280x800")
     ap.add_argument("--runs", type=int, default=3, help="at most this many runs (stops at the first clean pass)")
     ap.add_argument("--timeout", type=float, default=300.0)
+    ap.add_argument("--mode", default="", choices=["", "late", "background"], help="paw.Bench's second word: late = the end of a game (the field dies and is spawned again every step)")
     ap.add_argument("--exec", default="", help="console commands run before the bench, comma-separated (e.g. paw.Rig 0)")
     ap.add_argument("--arg", action="append", help="an extra command-line argument (--arg=-ini:...), repeatable")
     ap.add_argument("--no-budget", action="store_true", help="the game thread's p99 reported, not judged (the PSO check's route)")

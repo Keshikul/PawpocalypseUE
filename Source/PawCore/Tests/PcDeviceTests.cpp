@@ -98,7 +98,7 @@ namespace
 		{
 			S = Pc::PcDeviceState();
 			S.PromptStyle = V.at("a");
-			S.bSwapSticks = Flag(V.at("b"));
+			S.bSteerLeftStick = Flag(V.at("b"));
 			S.BootMs = Int(V.at("c"));
 			Pc::DeviceRefreshFamily(S);
 		}

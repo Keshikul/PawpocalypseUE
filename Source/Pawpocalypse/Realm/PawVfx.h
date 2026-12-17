@@ -48,6 +48,7 @@ public:
 		Beam,
 		Shards,
 		Shock, // Thunderclap's detonation (playtest 2026-11-26, note 32)
+		CatnipBomb, // the leaf burst (B2, designer 2026-12-17)
 	};
 
 	// The field's events of a frame (FPawRealmSim::FrameEvents, in order).
@@ -69,6 +70,10 @@ public:
 		double Duration = 0.18);
 	bool Shards(const FContext& C, const FVector2D& At, const FLinearColor& Color, int32 Count, double Speed, double Duration = 0.5,
 		double Gravity = 0.0, double Size = 6.0, bool bTwinkle = false);
+	// The Catnip Bomb (B2: the designer chose draft A, 2026-12-17, its ring a natural colour): a flash at At, a ring that runs
+	// out to Reach and stops there, catnip leaves thrown to just inside it, a wash on the ground (PawFxLook::Bomb*). Drawn
+	// with nothing past Reach, so it shows how far the bomb went.
+	bool CatnipBomb(const FContext& C, const FVector2D& At, double Reach);
 
 	// What is live (tests, the debug HUD).
 	int32 Live() const { return Effects.Num(); }
@@ -80,8 +85,15 @@ public:
 
 	// A cap on live effects for safety under a flood (Godot had none; at its measured kill rates this never binds).
 	static constexpr int32 MaxLive = 2048;
+	// The frame's budget for the effects of ordinary events (a strike, a kill, a spawn, a splash): past it they are not made
+	// (2026-12-14, measured: at the end of a game 18,000 kills a second kept MaxLive effects alive, 137,000 triangles made
+	// again every frame, 25 ms of a 45 ms frame). A boss's, a pounce's and a golden kill's effects are never refused by it.
+	static constexpr int32 MaxOrdinaryPerFrame = 12;
+	int32 OrdinaryMadeLastFrame() const { return OrdinaryThisFrame; }
 
 private:
+	int32 OrdinaryThisFrame = 0;
+	bool bOrdinary = false; // the event being handled is an ordinary one (MaxOrdinaryPerFrame)
 	struct FShard
 	{
 		FVector2D Dir;
@@ -120,6 +132,7 @@ private:
 	bool Room(const FContext& C) const;
 	FFx& Add(EKind Kind);
 	void DrawEffect(const FFx& E, const FContext& C, FPawFxCanvas& Out) const;
+	void DrawBombWash(const FFx& E, FPawFxCanvas& Under) const;
 	void DrawAura(const FContext& C, FPawFxCanvas& Out) const;
 	void DrawPoopRing(FPawFxCanvas& Out) const;
 	void DrawPoopSwirl(FPawFxCanvas& Out) const;

@@ -5,6 +5,7 @@
 // argument, ", " between parts), and the number formats on 2,000 values each. Then the tooltip's decisions.
 
 #include "ThirdParty/doctest/doctest.h"
+#include "PcRecordedData.h"
 #include "PcCsv.h"
 #include "PcData.h"
 #include "PcFormat.h"
@@ -175,9 +176,23 @@ TEST_CASE("PcTreeText matches Godot's _effect_text on every branch at every leve
 	}
 	CHECK(Fx > 600);        // measured 640: every branch, levels 0..max+1
 	CHECK(Worded > 400);    // measured 456 (levels 0 and max+1 say nothing)
-	CHECK(Channels > 20);   // the merged ladders' channels are compared, not only the primary
+	CHECK(Channels >= 20);  // the merged ladders' channels are compared, not only the primary (30 before D46: Legacy had two)
 	CHECK(Nums == 18000);
 	MESSAGE(Fx << " branch levels (" << Worded << " worded, " << Channels << " with channels), " << Nums << " numbers");
+}
+
+TEST_CASE("The Pied Piper's line says the share, 1 in N, never a distance (designer 2026-12-13: no px)")
+{
+	Pc::PcGameData D = Game();
+	const std::vector<Pc::PcTreePhrase> Parts = Pc::TreeEffectPhrases(D, "pied_piper", 1);
+	REQUIRE(Parts.size() >= 1);
+	CHECK(Parts[0].Key == "FX_SPAWN_AROUND_PLAYER");
+	CHECK(Parts[0].Arg == "v");
+	CHECK(D.Code.PiedPiperOneIn == 3);
+	CHECK(Parts[0].Number == "3");
+	// The number follows the data, not the ring's radius.
+	D.Code.PiedPiperOneIn = 5;
+	CHECK(Pc::TreeEffectPhrases(D, "pied_piper", 1)[0].Number == "5");
 }
 
 TEST_CASE("Godot's fixed-decimal rounding: 17 digits, then half up")

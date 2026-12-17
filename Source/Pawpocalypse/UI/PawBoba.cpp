@@ -294,6 +294,19 @@ void UPawBobaSubsystem::ForceLater(Pc::PcBobaKind Kind, double Delay, const FStr
 	LaterTag = Tag;
 }
 
+void UPawBobaSubsystem::Host(const FString& Tag, bool bOn)
+{
+	if (bOn)
+	{
+		EnsureLayer();
+		Hosts.Add(Tag);
+	}
+	else
+	{
+		Hosts.Remove(Tag);
+	}
+}
+
 void UPawBobaSubsystem::Started()
 {
 	UPawAudioSubsystem::PlayFrom(Layer ? static_cast<const UObject*>(Layer) : static_cast<const UObject*>(GetGameInstance()), TEXT("boba_cameo"));
@@ -305,7 +318,7 @@ void UPawBobaSubsystem::Tick(float DeltaSeconds)
 	if (LaterDelay >= 0.0)
 	{
 		LaterDelay -= DeltaSeconds;
-		if (LaterDelay < 0.0 && State.Menus.count(TCHAR_TO_UTF8(*LaterTag)) > 0)
+		if (LaterDelay < 0.0 && (State.Menus.count(TCHAR_TO_UTF8(*LaterTag)) > 0 || Hosts.Contains(LaterTag)))
 		{
 			ForceKind(LaterKind);
 		}

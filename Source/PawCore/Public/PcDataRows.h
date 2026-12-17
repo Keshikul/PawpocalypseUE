@@ -35,6 +35,9 @@ namespace Pc
 		std::string GoldenEnemy = "";
 		double CatnipToUnlock = 0.0;
 		double RewardMultiplier = 1.0;
+		// Designer 2026-12-14 ("keep the enemies harder but paying more"): every enemy spawned in this biome has its HP
+		// times this, so the cat does not kill the field in one hit; the pay rises through reward_multiplier.
+		double HpMultiplier = 1.0;
 		double KillsPerWave = 0.0;
 		double WaveKillGrowth = 1.10;
 		double WaveHpGrowth = 1.35;
@@ -58,6 +61,7 @@ namespace Pc
 		R.ReadString("golden_enemy", Out.GoldenEnemy);
 		R.ReadDouble("catnip_to_unlock", Out.CatnipToUnlock);
 		R.ReadDouble("reward_multiplier", Out.RewardMultiplier);
+		R.ReadDouble("hp_multiplier", Out.HpMultiplier);
 		R.ReadDouble("kills_per_wave", Out.KillsPerWave);
 		R.ReadDouble("wave_kill_growth", Out.WaveKillGrowth);
 		R.ReadDouble("wave_hp_growth", Out.WaveHpGrowth);
@@ -457,6 +461,13 @@ namespace Pc
 		double ReawakenMultScale = 10.0;
 		double ReawakenMultExponent = 0.5;
 		double ReawakenCatnipExponent = 0.0;
+		// Enemies grow with each Reawaken (2026-12-15): HP and pay of every enemy x (1 + Stardust ever granted /
+		// enemy_growth_scale) to these powers (a scale of 0: off). Next to nothing while the Stardust is far under the
+		// scale, then a steady factor a Reawaken.
+		double EnemyGrowthScale = 0.0;
+		double EnemyGrowthKnee = 1.0; // how sharply it starts at the scale (1: the Reawaken multiplier's own form)
+		double EnemyHpExponent = 0.0;
+		double EnemyRewardExponent = 0.0;
 		int64_t PounceUnlockReawakenCount = 1;
 		int64_t OverkillUnlockReawakenCount = 2;
 		int64_t UnicornUnlockReawakenCount = 3;
@@ -474,6 +485,10 @@ namespace Pc
 		R.ReadDouble("reawaken_mult_scale", Out.ReawakenMultScale);
 		R.ReadDouble("reawaken_mult_exponent", Out.ReawakenMultExponent);
 		R.ReadDouble("reawaken_catnip_exponent", Out.ReawakenCatnipExponent);
+		R.ReadDouble("enemy_growth_scale", Out.EnemyGrowthScale);
+		R.ReadDouble("enemy_growth_knee", Out.EnemyGrowthKnee);
+		R.ReadDouble("enemy_hp_exponent", Out.EnemyHpExponent);
+		R.ReadDouble("enemy_reward_exponent", Out.EnemyRewardExponent);
 		R.ReadInt("pounce_unlock_reawaken_count", Out.PounceUnlockReawakenCount);
 		R.ReadInt("overkill_unlock_reawaken_count", Out.OverkillUnlockReawakenCount);
 		R.ReadInt("unicorn_unlock_reawaken_count", Out.UnicornUnlockReawakenCount);

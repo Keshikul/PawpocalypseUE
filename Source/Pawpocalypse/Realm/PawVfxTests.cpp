@@ -19,6 +19,13 @@
 
 namespace
 {
+	// The paw's base reach as the data has it (62 px until the playtest of 2026-12-13, 93 since: note 1, D44). The strike's
+	// arc is drawn in proportion to it, so a test swipe at the base reach uses the data's, never a number of its own.
+	double BasePawReachOf(const FPawVfx::FContext& C)
+	{
+		return C.D ? C.D->Combat.BasePawReach : 0.0;
+	}
+
 	using EKind = FPawVfx::EKind;
 
 	struct FVfxWorld
@@ -169,9 +176,10 @@ bool FPawVfxMappingTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("giblets: the gore once (60 ms apart)"), V.LiveOf(EKind::Shards), 2);
 		FPawVfx M;
 		W.Events(M, { Event(K::CatnipBomb, 0, 240.0), Event(K::PrismBurst, 0, 300.0), Event(K::AuraPulse, 0, 250.0), Event(K::Cleave) });
-		TestEqual(TEXT("bomb, prism: bursts"), M.LiveOf(EKind::Burst), 2);
+		TestEqual(TEXT("the prism: a burst"), M.LiveOf(EKind::Burst), 1);
 		TestEqual(TEXT("the aura's pulse: its shock ring (playtest 2026-11-26, note 32)"), M.LiveOf(EKind::Shock), 1);
-		TestEqual(TEXT("the bomb's spray"), M.LiveOf(EKind::Shards), 1);
+		TestEqual(TEXT("the bomb: its leaf burst (B2, 2026-12-17)"), M.LiveOf(EKind::CatnipBomb), 1);
+		TestEqual(TEXT("the bomb: no spray of shards (its leaves are its own)"), M.LiveOf(EKind::Shards), 0);
 		TestEqual(TEXT("Hammerfall's beam"), M.LiveOf(EKind::Beam), 1);
 	}
 	{
@@ -186,7 +194,7 @@ bool FPawVfxMappingTest::RunTest(const FString& Parameters)
 		FPawVfx V;
 		const FPawVfx::FContext C = W.Context();
 		V.Burst(C, FVector2D(100.0, 100.0), FLinearColor::White, 50.0, 0.35);
-		V.Swipe(C, FVector2D(0.0, 0.0), FVector2D(10.0, 0.0), 62.0, false, false);
+		V.Swipe(C, FVector2D(0.0, 0.0), FVector2D(10.0, 0.0), BasePawReachOf(C), false, false);
 		V.Tick(W.Context(1.0, 0.27));
 		TestEqual(TEXT("both alive at 0.27 s"), V.Live(), 2);
 		V.Tick(W.Context(1.0, 0.04));
@@ -291,6 +299,83 @@ namespace
 // faint fill of it, with no ink edge (Sticker Box, D18, 2026-11-18; not Godot's gold), the clutching paw at the arc's tip with
 // its toes along the motion (D3, designer 2026-11-09), crits in Sticker's yellow (not Godot's pink). The palette's bytes are written out here, not read from PawFxLook.h, so a
 // wrong token in the generated header fails too.
+// The frame's budget for ordinary effects (2026-12-14: at the end of a game 18,000 kills a second kept 2,048 effects
+// alive, 137,000 triangles a frame, 25 ms of a 45 ms frame).
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPawVfxBudgetTest, "Pawpocalypse.Realm.Vfx.Budget",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPawVfxBudgetTest::RunTest(const FString& Parameters)
+{
+	FVfxWorld W;
+	if (!W.Open(*this))
+	{
+		W.Close();
+		return false;
+	}
+	using K = Pc::PcFieldEventKind;
+	namespace Flag = Pc::FieldFlag;
+	auto Frame = [&](FPawVfx& V, int32 Kills, std::initializer_list<Pc::PcFieldEvent> After)
+	{
+		W.Sim.FrameEvents.clear();
+		for (int32 I = 0; I < Kills; ++I)
+		{
+			W.Sim.FrameEvents.push_back(Event(K::Killed));
+		}
+		W.Sim.FrameEvents.insert(W.Sim.FrameEvents.end(), After.begin(), After.end());
+		V.OnFrameEvents(W.Context());
+		W.Sim.FrameEvents.clear();
+	};
+	{
+		// A whole field killed in one frame: its bursts stop at the budget.
+		FPawVfx V;
+		Frame(V, 320, {});
+		TestEqual(TEXT("320 kills in a frame make the budget's effects, no more"), V.Live(), FPawVfx::MaxOrdinaryPerFrame);
+		// The next frame has its own budget.
+		Frame(V, 320, {});
+		TestEqual(TEXT("the next frame makes its own"), V.Live(), 2 * FPawVfx::MaxOrdinaryPerFrame);
+		// Under the budget nothing is refused.
+		FPawVfx Few;
+		Frame(Few, FPawVfx::MaxOrdinaryPerFrame - 1, {});
+		TestEqual(TEXT("a frame under the budget keeps every burst"), Few.Live(), FPawVfx::MaxOrdinaryPerFrame - 1);
+	}
+	{
+		// What matters is never refused by it: a golden kill and a pounce after a field of kills in the same frame.
+		FPawVfx V;
+		Frame(V, 320, { Event(K::Killed, Flag::Golden), Event(K::Pounce, 0, 160.0) });
+		TestEqual(TEXT("the golden kill's shards, the pounce's dust"), V.LiveOf(EKind::Shards), 2);
+		TestEqual(TEXT("the pounce's slam"), V.LiveOf(EKind::Slam), 1);
+		TestTrue(TEXT("the golden kill's and the pounce's bursts over the budget's"), V.LiveOf(EKind::Burst) >= FPawVfx::MaxOrdinaryPerFrame + 3);
+		// A Catnip bomb after a field of kills (worklist A2, 2026-12-16: on a full field the strikes and kills filled the
+		// budget first and the bomb did not show). One bomb per chain since B1, so it cannot flood a frame.
+		FPawVfx Bomb;
+		Frame(Bomb, 320, { Event(K::CatnipBomb, 0, 240.0) });
+		TestEqual(TEXT("the Catnip bomb's leaf burst over a full frame"), Bomb.LiveOf(EKind::CatnipBomb), 1);
+		TestEqual(TEXT("the kills' bursts stopped at the budget"), Bomb.LiveOf(EKind::Burst), FPawVfx::MaxOrdinaryPerFrame);
+		// And an effect made outside the events' frame (a tick's) is not counted as ordinary.
+		FPawVfx T;
+		Frame(T, 320, {});
+		W.Events(T, { Event(K::Pounce, 0, 160.0) });
+		TestEqual(TEXT("a later frame's pounce slams"), T.LiveOf(EKind::Slam), 1);
+	}
+	{
+		// A small ring is drawn with fewer segments than a large one (the same look: a third of a unit off round).
+		const FPawVfx::FContext C = W.Context(1.0, 0.11);
+		FPawVfx Small, Large;
+		W.Events(Small, { Event(K::Killed) });               // a 20-unit burst
+		W.Events(Large, { Event(K::BossPhase) });            // a 260-unit burst
+		Small.Tick(C);
+		Large.Tick(C);
+		FPawFxCanvas G, U, OS, OL;
+		Small.Draw(C, G, U, OS);
+		Large.Draw(C, G, U, OL);
+		TestTrue(TEXT("both rings are drawn"), OS.Indices.Num() > 0 && OL.Indices.Num() > 0);
+		TestTrue(FString::Printf(TEXT("the small ring has under half the large one's triangles (%d against %d)"), OS.Indices.Num() / 3, OL.Indices.Num() / 3),
+			OS.Indices.Num() * 2 < OL.Indices.Num());
+	}
+	W.Close();
+	return !HasAnyErrors();
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPawVfxLookTest, "Pawpocalypse.Realm.Vfx.Look",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
@@ -412,7 +497,8 @@ bool FPawVfxLookTest::RunTest(const FString& Parameters)
 		FPawVfx V;
 		const FPawVfx::FContext C = W.Context();
 		const FVector2D At(400.0, 400.0), To(460.0, 400.0); // the enemy straight right: the swipe's angle 0
-		V.Swipe(C, At, To, 62.0, false, false);
+		TestTrue(TEXT("the data's base reach"), BasePawReachOf(C) > 0.0);
+		V.Swipe(C, At, To, BasePawReachOf(C), false, false);
 		V.Tick(W.Context(1.0, 0.06));
 		FPawFxCanvas G, U, O;
 		V.Draw(W.Context(), G, U, O);
@@ -432,7 +518,7 @@ bool FPawVfxLookTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("the arc thicker than the first try's 9 px"), PawFxLook::StrikeArcWidth >= 14.0);
 		{
 			FPawVfx Late;
-			Late.Swipe(C, At, To, 62.0, false, false);
+			Late.Swipe(C, At, To, BasePawReachOf(C), false, false);
 			Late.Tick(W.Context(1.0, PawFxLook::StrikeSec * 0.4));
 			FPawFxCanvas G3, U3, O3;
 			Late.Draw(W.Context(), G3, U3, O3);
@@ -457,7 +543,7 @@ bool FPawVfxLookTest::RunTest(const FString& Parameters)
 		for (const bool bEarned : { false, true })
 		{
 			FPawVfx V;
-			V.Swipe(W.Context(), FVector2D(400.0, 400.0), FVector2D(460.0, 400.0), 62.0, true, bEarned);
+			V.Swipe(W.Context(), FVector2D(400.0, 400.0), FVector2D(460.0, 400.0), BasePawReachOf(W.Context()), true, bEarned);
 			V.Tick(W.Context(1.0, 0.12));
 			FPawFxCanvas G, U, O;
 			V.Draw(W.Context(), G, U, O);
@@ -557,6 +643,102 @@ bool FPawVfxCanvasTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("the under effects over the shadows, under the bodies"), UPawSpriteRenderer::UnderFxZ > 20.0
 		&& UPawSpriteRenderer::UnderFxZ < UPawSpriteRenderer::BodyZ(0.0));
 	return true;
+}
+
+// The Catnip Bomb (B2, playtest 2026-12-16 note 3: "it also needs vfx"). The designer chose draft A of the review sheet
+// (tools/art/review_catnip_bomb.py), 2026-12-17: "Leaf burst is best but make the outer outline a more natural color". The
+// ring that shows the bomb's reach is a dark olive on its ink edges (not the UI's yellow of the draft), and it runs out to
+// the reach and no further; the leaves land inside it; a wash lies on the ground under what it hits; all of it gone at
+// PawFxLook::BombSec; nothing with the effects off, fewer leaves at a lower setting. The colours' bytes are written out here,
+// not read from PawFxLook.h, so a wrong token in the generated header fails too.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPawVfxCatnipBombTest, "Pawpocalypse.Realm.Vfx.CatnipBomb",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPawVfxCatnipBombTest::RunTest(const FString& Parameters)
+{
+	FVfxWorld W;
+	if (!W.Open(*this))
+	{
+		W.Close();
+		return false;
+	}
+	using K = Pc::PcFieldEventKind;
+	const FColor Olive = Rgb(0x6E, 0x7B, 0x35), Ink = Rgb(0x2A, 0x21, 0x31), Leaf = Rgb(0x6B, 0xD4, 0x8C), Flash = Rgb(0xFF, 0xFD, 0xF6);
+	const FColor DraftYellow = Rgb(0xFF, 0xC8, 0x3D), FirstTryGreen = Rgb(140, 255, 115); // the draft's ring; the bomb before B2
+	constexpr double Reach = 240.0;                                                       // catnip_bomb_radius
+	const FVector2D At(900.0, 500.0);                                                     // where Event() puts it
+	auto Farthest = [&At](const TArray<FVector2D>& Points)
+	{
+		double Far = 0.0;
+		for (const FVector2D& P : Points)
+		{
+			Far = FMath::Max(Far, (P - At).Size());
+		}
+		return Far;
+	};
+	auto All = [](const FPawFxCanvas& C)
+	{
+		TArray<FVector2D> Out;
+		for (const FVector& V : C.Verts)
+		{
+			Out.Add(FVector2D(V.X, V.Y));
+		}
+		return Out;
+	};
+	{
+		// At the kill: the cream flash.
+		FPawVfx V;
+		W.Events(V, { Event(K::CatnipBomb, 0, Reach) });
+		FPawFxCanvas G, U, O;
+		V.Draw(W.Context(), G, U, O);
+		TestTrue(TEXT("the flash at the kill"), VertsOf(O, Flash).Num() > 0);
+	}
+	{
+		// At 0.2 s the ring has reached the reach and stopped there; the leaves are out; the wash is on the ground.
+		FPawVfx V;
+		W.Events(V, { Event(K::CatnipBomb, 0, Reach) });
+		V.Tick(W.Context(1.0, 0.20));
+		FPawFxCanvas G, U, O;
+		V.Draw(W.Context(), G, U, O);
+		const TArray<FVector2D> Ring = VertsOf(O, Olive);
+		TestTrue(TEXT("the ring is the natural colour (a dark olive)"), Ring.Num() > 0);
+		TestEqual(TEXT("none of the draft's yellow"), VertsOf(O, DraftYellow).Num(), 0);
+		TestEqual(TEXT("none of the first try's green burst"), VertsOf(O, FirstTryGreen).Num() + VertsOf(U, FirstTryGreen).Num(), 0);
+		const double InkFar = Farthest(VertsOf(O, Ink));
+		TestTrue(*FString::Printf(TEXT("its outer ink edge on the reach (%.2f of %.0f)"), InkFar, Reach), FMath::Abs(InkFar - Reach) < 1.0);
+		TestTrue(*FString::Printf(TEXT("the olive inside its outer ink edge (%.2f)"), Farthest(Ring)), Farthest(Ring) < Reach - 2.0);
+		const double Far = Farthest(All(O));
+		TestTrue(*FString::Printf(TEXT("nothing drawn past the reach (the farthest %.2f)"), Far), Far <= Reach + 0.5);
+		const TArray<FVector2D> Leaves = VertsOf(O, Leaf);
+		TestTrue(*FString::Printf(TEXT("leaves thrown out past half the reach (%.0f)"), Farthest(Leaves)), Farthest(Leaves) > Reach * 0.5);
+		TestTrue(TEXT("the wash on the ground, under the creatures"), VertsOf(U, Leaf).Num() > 0);
+		// At 0.4 s the leaves have landed (the ring fading): still nothing past the reach.
+		V.Tick(W.Context(1.0, 0.20));
+		V.Draw(W.Context(), G, U, O);
+		const double Landed = Farthest(All(O));
+		TestTrue(*FString::Printf(TEXT("landed, still nothing past the reach (the farthest %.2f)"), Landed),
+			VertsOf(O, Leaf).Num() > 0 && Landed <= Reach + 0.5);
+		V.Tick(W.Context(1.0, PawFxLook::BombSec - 0.40 + 0.01));
+		TestEqual(TEXT("gone at its end"), V.LiveOf(EKind::CatnipBomb), 0);
+	}
+	{
+		// The effects setting: off, nothing; at half, fewer leaves.
+		FPawVfx Off;
+		W.Events(Off, { Event(K::CatnipBomb, 0, Reach) }, 0.0);
+		TestEqual(TEXT("effects off: no bomb drawn"), Off.Live(), 0);
+		FPawVfx Full, Half;
+		W.Events(Full, { Event(K::CatnipBomb, 0, Reach) }, 1.0);
+		W.Events(Half, { Event(K::CatnipBomb, 0, Reach) }, 0.5);
+		Full.Tick(W.Context(1.0, 0.2));
+		Half.Tick(W.Context(0.5, 0.2));
+		FPawFxCanvas G, U, OF, OH;
+		Full.Draw(W.Context(1.0), G, U, OF);
+		Half.Draw(W.Context(0.5), G, U, OH);
+		TestTrue(*FString::Printf(TEXT("half the effects, fewer leaves (%d against %d vertices)"), VertsOf(OH, Leaf).Num(), VertsOf(OF, Leaf).Num()),
+			VertsOf(OH, Leaf).Num() > 0 && VertsOf(OH, Leaf).Num() < VertsOf(OF, Leaf).Num());
+	}
+	W.Close();
+	return !HasAnyErrors();
 }
 
 #endif

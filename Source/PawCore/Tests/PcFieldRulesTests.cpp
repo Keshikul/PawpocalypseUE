@@ -272,7 +272,7 @@ TEST_CASE("D33 E1: the roster ladder (one common, the next biome's common rare, 
 	const Pc::PcGameData& D = Game();
 	REQUIRE(D.Tiers.size() == 12);
 	const Pc::PcTier& Backyard = D.Tiers[0];
-	CHECK(Backyard.SpawnRatePerMin == 60.0);
+	CHECK(Backyard.SpawnRatePerMin == 120.0); // D46 (2026-12-14): 60 in D33
 	CHECK(Backyard.SpawnPool == std::vector<std::string>{ "backyard_mouse", "alley_mouse", "backyard_moth", "backyard_gristle" });
 	// The share of each kind at a spawn scale s, by rolling the whole 0..1 range.
 	auto Shares = [&](const Pc::PcTier& T, double S)
@@ -324,7 +324,7 @@ TEST_CASE("D33 E1: the roster ladder (one common, the next biome's common rare, 
 	Pc::PcProgress P;
 	CHECK(Pc::RosterScale(D, P) == 1.0);
 	P.UpgradeLevels["spawn_rate"] = 2;
-	CHECK(Pc::RosterScale(D, P) == doctest::Approx(1.4 * 1.4));
+	CHECK(Pc::RosterScale(D, P) == doctest::Approx(std::pow(D.FindUpgrade("spawn_rate")->EffectPerLevel, 2.0)));
 	const double Before = Pc::RosterScale(D, P);
 	P.BranchLevels["swarm"] = 3;
 	P.InfestationBonus = 0.5;

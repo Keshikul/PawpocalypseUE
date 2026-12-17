@@ -17,6 +17,7 @@
 #include "Save/PawSettingsSubsystem.h"
 #include "UI/PawBoba.h"
 #include "UI/PawButton.h"
+#include "UI/PawConfirmDialog.h"
 #include "UI/PawMainMenu.h"
 #include "UI/PawWidgets.h"
 
@@ -186,24 +187,61 @@ bool FPawBobaVictoryTest::RunTest(const FString& Parameters)
 		return false;
 	}
 	W.Effects(true);
-	W.Boba->EnterMenu(TEXT("victory"));
+	W.Boba->Host(TEXT("victory"), true);
 	W.Boba->ForceLater(Pc::PcBobaKind::Nyan, 1.5, TEXT("victory"));
 	W.Boba->TickOnce(1.4f);
 	TestFalse(TEXT("not before 1.5 s"), W.Boba->IsShowing());
 	W.Boba->TickOnce(0.2f);
 	TestTrue(TEXT("the rainbow one at 1.5 s"), W.Boba->IsShowing() && W.Boba->GetState().Cameo.Kind == Pc::PcBobaKind::Nyan);
+	// Only that one: the victory runs no clock (playtest 2026-12-13, note 19: on her own over the title and the pause only).
+	for (int32 I = 0; I < 80; ++I)
+	{
+		W.Boba->TickOnce(0.1f);
+	}
+	TestTrue(TEXT("no cameo of her own over the victory"), !W.Boba->IsShowing() && W.Until(Pc::BobaEveryMax + 20.0) < 0.0);
 	// Left before it was due: nothing.
 	FBobaWorld V;
 	if (V.Open(*this))
 	{
 		V.Effects(true);
-		V.Boba->EnterMenu(TEXT("victory"));
+		V.Boba->Host(TEXT("victory"), true);
 		V.Boba->ForceLater(Pc::PcBobaKind::Nyan, 1.5, TEXT("victory"));
-		V.Boba->LeaveMenu(TEXT("victory"));
+		V.Boba->Host(TEXT("victory"), false);
 		V.Boba->TickOnce(2.0f);
 		TestFalse(TEXT("the victory closed first: no cameo"), V.Boba->IsShowing());
 	}
 	V.Close();
+	W.Close();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPawBobaDialogTest, "Pawpocalypse.UI.Boba.NeverOverDialog", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPawBobaDialogTest::RunTest(const FString& Parameters)
+{
+	// Playtest 2026-12-13 (note 19): she never flies over a dialog (the pause menu's "Save and quit?", the tree's).
+	FBobaWorld W;
+	if (!W.Open(*this))
+	{
+		W.Close();
+		return false;
+	}
+	W.Effects(true);
+	W.Boba->EnterMenu(TEXT("pause"));
+	TestTrue(TEXT("forced"), W.Boba->ForceKind(Pc::PcBobaKind::Flyby));
+	UPawConfirmDialog* D = CreateWidget<UPawConfirmDialog>(W.GI, PawUi::Resolve<UPawConfirmDialog>());
+	if (!TestNotNull(TEXT("a dialog"), D))
+	{
+		W.Close();
+		return false;
+	}
+	D->ActivateWidget();
+	TestFalse(TEXT("a dialog opens: she is cut"), W.Boba->IsShowing());
+	TestFalse(TEXT("not forced over it"), W.Boba->Force());
+	TestTrue(TEXT("not on the clock over it"), W.Until(Pc::BobaEveryMax + 20.0) < 0.0);
+	D->PressNo();
+	TestFalse(TEXT("answered: closed"), D->IsActivated());
+	TestTrue(TEXT("back once it closes"), W.Boba->Force());
 	W.Close();
 	return true;
 }
@@ -241,6 +279,8 @@ bool FPawBobaTitleTest::RunTest(const FString& Parameters)
 	Menu->PressCredits();
 	TestFalse(TEXT("under the credits the card answers nothing"), Menu->PressBobaButton());
 	TestFalse(TEXT("nobody came"), W.Boba->IsShowing());
+	// Playtest 2026-12-13 (note 19): never over one of the title's windows, not even forced.
+	TestFalse(TEXT("not forced over the credits"), W.Boba->Force());
 	Menu->PressClose();
 	if (!TestNotNull(TEXT("the card's button"), Menu->GetBobaButton()))
 	{

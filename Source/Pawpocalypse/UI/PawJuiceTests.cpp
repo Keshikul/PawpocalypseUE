@@ -214,7 +214,10 @@ bool FPawJuiceHudTest::RunTest(const FString& Parameters)
 	Hud->RefreshNow();
 	UPawButton* Next = Hud->GetRealmButton(1);
 	TestFalse(TEXT("the next biome is shut: still"), J.IsJittering(Next));
+	Pc::AdvanceOpenBiomes(W.D(), W.P()); // D46: the goal counts from where the count began
 	W.P().LifetimeCatnipThisCycle += W.D().Tiers[1].CatnipToUnlock + 1.0;
+	W.P().LifetimeCatnipEver += W.D().Tiers[1].CatnipToUnlock + 1.0;
+	Pc::AdvanceOpenBiomes(W.D(), W.P());
 	Hud->RefreshNow();
 	TestTrue(TEXT("the newly open biome's row leans"), J.IsJittering(Next));
 	TestFalse(TEXT("the row it stands beside does not"), J.IsJittering(Hud->GetRealmButton(0)));
@@ -267,10 +270,11 @@ bool FPawJuiceBaitLeanTest::RunTest(const FString& Parameters)
 	Hud->Pump(0.02);
 	UPawButton* Bait = Hud->GetBaitButton();
 	TestTrue(TEXT("the Bait button leans"), J.IsJittering(Bait));
-	// D33 E2 / D35 (C5): "Summon <boss>", the strength meter under it, the boss's portrait, its own (salmon) plate.
+	// D33 E2 / D35 (C5): "Summon <boss>", the boss's portrait, its own (salmon) plate. No line under it (playtest
+	// 2026-12-13, note 22: the "Damage: have / need" meter is gone; the ready plate says it).
 	const FString BossName = PawText::Data(TEXT("BOSS"), Boss->Id).ToString();
 	TestEqual(TEXT("the Summon button's words"), Bait->GetLabel().ToString(), FString::Printf(TEXT("Summon %s"), *BossName));
-	TestTrue(TEXT("its strength meter"), Bait->GetDetail().ToString().StartsWith(TEXT("Damage: ")));
+	TestTrue(TEXT("no strength line under it"), Bait->GetDetail().IsEmpty());
 	TestEqual(TEXT("the boss's portrait"), Bait->GetIconName(), PawUi::BossIconName(UTF8_TO_TCHAR(Boss->Id.c_str())));
 	TestTrue(TEXT("unlocked: free to press"), !Bait->IsLocked());
 	const Pc::PcJuice* Lean = J.Find(Bait);

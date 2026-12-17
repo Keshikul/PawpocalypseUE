@@ -136,7 +136,7 @@ TEST_CASE("Spot values match the CSV text")
 	const Pc::PcGameData& D = Loaded();
 	const Pc::PcTier& T1 = D.Tiers.front();
 	CHECK(T1.DisplayName == "Backyard");
-	CHECK(T1.SpawnRatePerMin == 60.0); // D33 E1 (playtest note 9: "at least twice as low")
+	CHECK(T1.SpawnRatePerMin == 120.0); // D46 (designer, 2026-12-14: "the first biome just didn't have enough spawn rate"); D33 E1 had halved it to 60
 	CHECK(T1.KillsPerWave == 300);
 	// D33 E1: the roster ladder (the common, the Alley's common as the rare, the signature, the gristle from x4).
 	CHECK(T1.SpawnPool == std::vector<std::string>{ "backyard_mouse", "alley_mouse", "backyard_moth", "backyard_gristle" });
@@ -146,13 +146,13 @@ TEST_CASE("Spot values match the CSV text")
 	CHECK(T1.GoldenEnemy == "backyard_golden_mouse");
 	const Pc::PcEnemy* Dog = D.FindEnemy("alley_dog");
 	REQUIRE(Dog);
-	CHECK(Dog->Hp == 143.364);
+	CHECK(Dog->Hp == 150.0); // D46: the Alley's common at 60 HP, the signature 2.5 x
 	CHECK(Dog->bIsSignature);
 	CHECK(Dog->Movement == Pc::EnemyMovementKind::GROUND);
 	const Pc::PcUpgrade* Speed = D.FindUpgrade("attack_speed");
 	REQUIRE(Speed);
 	CHECK(Speed->EffectType == Pc::UpgradeEffectType::MULTIPLICATIVE);
-	CHECK(Speed->CostGrowth == 2.4364);
+	CHECK(Speed->CostGrowth == 2.5); // D46
 	const Pc::PcSkillBranch* Anvil = D.FindBranch("anvil_paw");
 	REQUIRE(Anvil);
 	CHECK(Anvil->EffectType == Pc::BranchEffectType::DOUBLE_STRIKE_SHARE);
@@ -160,13 +160,18 @@ TEST_CASE("Spot values match the CSV text")
 	CHECK(Anvil->Parent == "job_blacksmith");
 	const Pc::PcBoss* Foreman = D.FindBoss("factory_foreman");
 	REQUIRE(Foreman);
-	CHECK(Foreman->TotalHp == 2.05441e+14); // D17 E6 (2026-11-12): x31, re-priced for the new damage curve; D24 (2026-11-24): x3.2
+	CHECK(Foreman->TotalHp == 1e+14); // D46 (2026-12-14): the fitted set, round (D49 left it: its biome's HP is as it was); D24 had 2.05441e+14
 	// D24 (the designer, 2026-11-24: "2h 55m: 2x Bait + tougher bosses"): twice the kills a Bait, each boss's HP raised so
 	// its first fight at Bait-ready still lasts 1.5-3 min (tools/econ_review.py: the game 113 -> 175 min of pawsim time).
 	// D33 (r7, 2026-11-27): the Park Tyrant's HP x0.35 (strength is the gate once Bait goes, E2); every fight 120 s.
-	const struct { const char* Id; double Hp; int64_t KillsPerBait; } D24[] = { { "park_tyrant", 1.38912e+07, 480 },
-		{ "rival_champion", 2.60035e+10, 1622 }, { "void_god", 2.70293e+12, 3000 }, { "factory_foreman", 2.05441e+14, 4400 },
-		{ "litter_king", 3.03124e+15, 5600 } };
+	// D46 (2026-12-14, docs/ECONOMY-REVIEW-2026-12-13.md §9): every boss's HP fitted again to the pace (the first boss at
+	// ~60 min, the game ~5 h 20 min) under no caps, the softer Reawaken multiplier and Execute on bosses; round numbers. Fitted again the same day for
+	// biomes that lock at a Reawaken and Spawn Rate x1.25 (the review's section 11).
+	// D49 (2026-12-16, the curve after the first boss): every boss after the Park Tyrant x its biome's HP change, round
+	// (tools/econ_curve.py); the Park Tyrant unchanged (the demo ends at its first kill).
+	const struct { const char* Id; double Hp; int64_t KillsPerBait; } D24[] = { { "park_tyrant", 3e+06, 480 },
+		{ "rival_champion", 2.4e+10, 560 }, { "void_god", 2.9e+11, 560 }, { "factory_foreman", 1e+14, 600 },
+		{ "litter_king", 5.6e+14, 600 } };
 	for (const auto& Want : D24)
 	{
 		CAPTURE(Want.Id);

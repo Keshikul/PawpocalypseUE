@@ -128,6 +128,7 @@ namespace Pc
 		constexpr uint32_t Riddle = 1 << 14;   // this crit armed Riddle for the next swing (a red burst on the target)
 		constexpr uint32_t Threshold = 1 << 15; // Execute's threshold claimed the mouse (red shards and a burst; Riddle's spend does not)
 		constexpr uint32_t Beam = 1 << 16;     // the Prism's beam dealt the killing blow (the Spectrum pop when its multiplier pays)
+		constexpr uint32_t Bomb = 1 << 17;     // a Catnip bomb's blast dealt the killing blow (pawsim's shares; B1, 2026-12-16)
 	}
 
 	struct PcFieldEvent
@@ -236,6 +237,7 @@ namespace Pc
 
 		// --- the kill's and the spawner's extras, the Prism ---------------------------------------------------------
 		int64_t KillsSinceBomb = 0;
+		bool bInBomb = false;                     // a Catnip bomb is going off: its own kills set off no other (2026-12-16)
 		double VanishTimer = 0.0;                 // Sleight of Hand
 		bool bForeseen = false;                   // Sixth Sense: the next spawn, pre-rolled
 		int32_t ForeseenKind = -1;

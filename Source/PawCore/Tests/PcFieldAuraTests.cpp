@@ -129,6 +129,32 @@ TEST_CASE("Aura: contact damage inside the radius only, and nothing at all befor
 	CHECK(O.F.SlowMult[static_cast<size_t>(Mo)] == 1.0);
 }
 
+TEST_CASE("Range checks: on the line itself the field answers as hypot(dx, dy) <= reach does, one step of a double either side")
+{
+	// 2026-12-15: the field's range checks compare squares and ask hypot only in a hair's width around the line (InReach).
+	// The last position hypot calls inside is hit; the very next double is not.
+	const Pc::PcGameData& D = Game();
+	Aura A(D);
+	const double Radius = Pc::AuraRadius(D, A.P);
+	double X = 800.0 + Radius;
+	while (std::hypot(X - 800.0, 0.0) > Radius)
+	{
+		X = std::nextafter(X, 0.0);
+	}
+	while (std::hypot(std::nextafter(X, 1e9) - 800.0, 0.0) <= Radius)
+	{
+		X = std::nextafter(X, 1e9);
+	}
+	const double Beyond = std::nextafter(X, 1e9);
+	REQUIRE(std::hypot(X - 800.0, 0.0) <= Radius);
+	REQUIRE(std::hypot(Beyond - 800.0, 0.0) > Radius);
+	const int32_t In = A.Mouse("alley_dog", X, 450.0);
+	const int32_t Out = A.Mouse("alley_dog", Beyond, 450.0);
+	A.Steps(1);
+	CHECK(A.Hp(In) < 1e9);
+	CHECK(A.Hp(Out) == 1e9);
+}
+
 TEST_CASE("Aura: Crowd Work counts the crowd before any damage lands")
 {
 	const Pc::PcGameData& D = Game();

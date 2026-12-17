@@ -121,11 +121,9 @@ namespace Pc
 
 	void BobaLeaveMenu(PcBoba& B, const std::string& Tag)
 	{
+		// The clock holds (it runs only while a menu is open) and a cameo in flight finishes. The next menu counts on from here:
+		// it never starts the clock again (playtest 2026-12-13, note 32: pausing often brought her every pause).
 		B.Menus.erase(Tag);
-		if (B.Menus.empty())
-		{
-			B.Timer = -1.0; // a cameo in flight finishes
-		}
 	}
 
 	void BobaSuppress(PcBoba& B, const std::string& Tag, bool bOn)

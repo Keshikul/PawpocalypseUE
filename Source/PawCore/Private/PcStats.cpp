@@ -88,6 +88,11 @@ namespace Pc
 		{
 			return std::pow(U.EffectPerLevel, static_cast<double>(Level));
 		}
+		if (U.EffectType == UpgradeEffectType::DIMINISHING)
+		{
+			// D46: a share of what is left each level. Under 1 at every level (a step outside 0..1 is the validator's).
+			return 1.0 - std::pow(1.0 - std::clamp(U.EffectPerLevel, 0.0, 1.0), static_cast<double>(std::max<int64_t>(Level, 0)));
+		}
 		return U.EffectPerLevel * static_cast<double>(Level);
 	}
 
@@ -278,11 +283,11 @@ namespace Pc
 		S.PouncePowerMultiplier = EffectTotal(Upgrade(D, "pounce_power"), UpgradeLevel(P, "pounce_power"))
 			* CardCostMultiplier(D, P, CardCost::POUNCE_DAMAGE);
 		const PcUpgrade& Cooldown = Upgrade(D, "pounce_cooldown");
-		S.PounceCooldownReduction = std::min(EffectTotal(Cooldown, UpgradeLevel(P, "pounce_cooldown")), EffectiveCap(Cooldown, P));
+		S.PounceCooldownReduction = CappedEffect(Cooldown, UpgradeLevel(P, "pounce_cooldown"), P); // CappedEffect: an uncapped line (D46) has no cap to take the smaller of
 		const PcUpgrade& Pierce = Upgrade(D, "shield_pierce");
-		S.ShieldPierceFraction = std::min(EffectTotal(Pierce, UpgradeLevel(P, "shield_pierce")), EffectiveCap(Pierce, P));
+		S.ShieldPierceFraction = CappedEffect(Pierce, UpgradeLevel(P, "shield_pierce"), P);
 		const PcUpgrade& Overkill = Upgrade(D, "overkill");
-		S.OverkillFraction = std::min(EffectTotal(Overkill, UpgradeLevel(P, "overkill")), EffectiveCap(Overkill, P));
+		S.OverkillFraction = CappedEffect(Overkill, UpgradeLevel(P, "overkill"), P);
 
 		S.CritMultiplier = D.Combat.CritMultiplier * JobTerm(D, P, &PcJob::CritDamageMultiplier);
 		// Patience reads the job's speed, never the shop's levels (F3, D16): Attack Speed never lowers the cat's damage.

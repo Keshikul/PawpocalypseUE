@@ -87,5 +87,6 @@ namespace Pc
 		}
 		P.LifetimeCatnipThisCycle = std::max(P.LifetimeCatnipThisCycle, Deepest);
 		P.DeepestBiomeIndex = static_cast<int64_t>(D.Tiers.size()) - 1;
+		P.OpenBiomeIndex = P.DeepestBiomeIndex; // D46
 	}
 }

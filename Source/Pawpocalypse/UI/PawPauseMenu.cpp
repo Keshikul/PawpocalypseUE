@@ -334,8 +334,11 @@ void UPawPauseMenu::FocusPage(UWidget* On)
 	}
 	else
 	{
-		// A column opening on Continue; the discard joins it only while it shows.
-		for (UPawButton* B : { ContinueButton.Get(), SaveButton.Get(), SettingsButton.Get(), MainMenuButton.Get(), DiscardButton.Get() })
+		// A column opening on Continue; the discard joins it only while it shows. Quit game is in it too: it was left out,
+		// so with a pad Down from Back to Main Menu wrapped to Continue and the game could not be quit (playtest
+		// 2026-12-13, note 31).
+		for (UPawButton* B : { ContinueButton.Get(), SaveButton.Get(), SettingsButton.Get(), MainMenuButton.Get(), DiscardButton.Get(),
+			QuitGameButton.Get() })
 		{
 			if (B && B->GetIsEnabled())
 			{

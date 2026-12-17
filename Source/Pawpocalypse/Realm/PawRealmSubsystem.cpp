@@ -1,9 +1,11 @@
 #include "Realm/PawRealmSubsystem.h"
+#include "Dev/PawPerf.h"
 
 #include "Audio/PawAudioSubsystem.h"
 
 #include "Core/PawGameSubsystem.h"
 #include "Core/PawLog.h"
+#include "Dev/PawJournal.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "HAL/PlatformTime.h"
@@ -64,10 +66,54 @@ void UPawRealmSubsystem::AdvanceFrame(double RealDelta)
 	// The slot's automations, every frame: a load or a new game changes them under a running field.
 	Sim.Input.bAutoTravelSetting = Game->Slot().bAutoTravel;
 	Sim.Input.bAutoPickSetting = Game->Slot().bAutoPickCard;
-	Sim.Advance(Game->Data(), Game->Progress(), RealDelta);
+#if !UE_BUILD_SHIPPING
+	// The play journal (Dev/PawJournal.h) looks before the steps (what the player did since the last frame: every wallet
+	// drop then is a purchase) and after them (the field's: bosses, biomes, cards dealt).
+	UPawJournalSubsystem* JournalOwner = UPawJournalSubsystem::Of(this);
+	FPawJournal* Journal = JournalOwner && JournalOwner->Get().IsOpen() ? &JournalOwner->Get() : nullptr;
+	auto JournalFrame = [this, Game](bool bAfterSteps)
+	{
+		FPawJournalFrame F;
+		F.Data = &Game->Data();
+		F.Progress = &Game->Progress();
+		F.Epoch = Game->ProgressEpoch();
+		F.bAutoTravel = Game->Slot().bAutoTravel;
+		F.bAutoPick = Game->Slot().bAutoPickCard;
+		TArray<FName> Names = PauseHolds.Array();
+		Names.Sort(FNameLexicalLess());
+		for (const FName& N : Names)
+		{
+			F.Holds += (F.Holds.IsEmpty() ? TEXT("") : TEXT(", ")) + N.ToString();
+		}
+		if (bAfterSteps)
+		{
+			F.Field = &Sim.Field;
+			F.Events = &Sim.FrameEvents;
+		}
+		F.Now = FPlatformTime::Seconds();
+		return F;
+	};
+	if (Journal)
+	{
+		PAW_PERF("journal");
+		Journal->Look(JournalFrame(false), true);
+	}
+#endif
+	{
+		PAW_PERF("sim");
+		Sim.Advance(Game->Data(), Game->Progress(), RealDelta);
+	}
+#if !UE_BUILD_SHIPPING
+	if (Journal)
+	{
+		PAW_PERF("journal");
+		Journal->Look(JournalFrame(true), false);
+	}
+#endif
 	// The sound of the frame (audio_manager.gd's hookups on the field), and the biome's music when the biome changed.
 	if (UPawAudioSubsystem* Audio = UPawAudioSubsystem::Of(this))
 	{
+		PAW_PERF("audio");
 		const FString Tier = CurrentTierId();
 		Audio->OnFieldEvents(Sim.FrameEvents, Tier);
 		Audio->SetRealmTier(Tier);
@@ -149,12 +195,7 @@ bool UPawRealmSubsystem::Travel(int32 Index)
 bool UPawRealmSubsystem::SummonBoss()
 {
 	UPawGameSubsystem* Game = GetGame();
-	if (!bRunning || !Game || !Pc::SummonFieldBoss(Sim.Field, Game->Data(), Game->Progress()))
-	{
-		return false;
-	}
-	Sim.EvaluateAchievements(Game->Data(), Game->Progress()); // the bait's Catnip: currency_changed
-	return true;
+	return bRunning && Game && Pc::RealmSummonBoss(Sim, Game->Data(), Game->Progress());
 }
 
 void UPawRealmSubsystem::OnReawakened()
@@ -163,13 +204,69 @@ void UPawRealmSubsystem::OnReawakened()
 	{
 		const bool bBossWasUp = Sim.Field.bBossUp;
 		Sim.OnReawakened(Game->Data(), Game->Progress());
-		// _dismiss_boss: only a boss that was up brings the biome's music back.
-		UPawAudioSubsystem* Audio = UPawAudioSubsystem::Of(this);
-		if (bBossWasUp && Audio)
-		{
-			Audio->OnBossDismissed(CurrentTierId());
-		}
+		BossDismissedSound(bBossWasUp);
 	}
+}
+
+void UPawRealmSubsystem::BossDismissedSound(bool bBossWasUp)
+{
+	// _dismiss_boss: only a boss that was up brings the biome's music back.
+	UPawAudioSubsystem* Audio = UPawAudioSubsystem::Of(this);
+	if (bBossWasUp && Audio)
+	{
+		Audio->OnBossDismissed(CurrentTierId());
+	}
+}
+
+int64 UPawRealmSubsystem::BuyShopRow(const std::string& UpgradeId, int64 BuyMultiplier)
+{
+	UPawGameSubsystem* Game = GetGame();
+	return Game && Game->IsDataReady() ? Pc::RealmBuyShopRow(Sim, Game->Data(), Game->Progress(), UpgradeId, BuyMultiplier) : 0;
+}
+
+Pc::PcBranchPurchase UPawRealmSubsystem::BuyBranch(const std::string& Id)
+{
+	UPawGameSubsystem* Game = GetGame();
+	return Game && Game->IsDataReady() ? Pc::RealmBuyBranch(Sim, Game->Data(), Game->Progress(), Id) : Pc::PcBranchPurchase();
+}
+
+double UPawRealmSubsystem::ClaimAll()
+{
+	UPawGameSubsystem* Game = GetGame();
+	return Game && Game->IsDataReady() ? Pc::RealmClaimAll(Sim, Game->Data(), Game->Progress()) : 0.0;
+}
+
+bool UPawRealmSubsystem::BeginReawaken()
+{
+	UPawGameSubsystem* Game = GetGame();
+	if (!Game || !Game->IsDataReady())
+	{
+		return false;
+	}
+	const bool bBossWasUp = bRunning && Sim.Field.bBossUp;
+	if (!Pc::RealmBeginReawaken(Sim, Game->Data(), Game->Progress()))
+	{
+		return false;
+	}
+	BossDismissedSound(bBossWasUp);
+	return true;
+}
+
+void UPawRealmSubsystem::EndReawaken()
+{
+	UPawGameSubsystem* Game = GetGame();
+	if (!Game || !Game->IsDataReady())
+	{
+		return;
+	}
+	if (!bRunning)
+	{
+		// A realm not running yet (a resumed Reawaken that ends before StartRealm): the flag clears and nothing travels,
+		// as Travel refuses a realm not running (the path before PcRealm did both; the review of 2026-12-16).
+		Game->Progress().bReawakenInProgress = false;
+		return;
+	}
+	Sim.EndReawaken(Game->Data(), Game->Progress());
 }
 
 bool UPawRealmSubsystem::ChooseCard(const FString& CardId)
@@ -179,18 +276,8 @@ bool UPawRealmSubsystem::ChooseCard(const FString& CardId)
 	{
 		return false;
 	}
-	const Pc::PcTake Take = Pc::ChooseCard(Game->Data(), Game->Progress(), std::string(TCHAR_TO_UTF8(*CardId)));
-	if (!Take.bTaken)
-	{
-		return false;
-	}
-	if (bRunning)
-	{
-		Pc::RefreshFieldStats(Sim.Field, Game->Data(), Game->Progress());
-		// A card that costs kittens (Lone Hunter) takes them at once (TierController on card_taken; F14, 2026-11-03).
-		Pc::SyncFieldKittens(Sim.Field, Game->Data(), Game->Progress());
-	}
-	return true;
+	// The stats rebuilt and the kittens re-counted at once when a field runs (Pc::RealmChooseCard).
+	return Pc::RealmChooseCard(Sim, Game->Data(), Game->Progress(), std::string(TCHAR_TO_UTF8(*CardId)));
 }
 
 bool UPawRealmSubsystem::PickJob(const FString& JobId, bool bSecond)
@@ -200,12 +287,7 @@ bool UPawRealmSubsystem::PickJob(const FString& JobId, bool bSecond)
 	{
 		return false;
 	}
-	const bool bAgain = Pc::PickJob(Game->Data(), Game->Progress(), bSecond, std::string(TCHAR_TO_UTF8(*JobId)));
-	if (bRunning)
-	{
-		Pc::RefreshFieldStats(Sim.Field, Game->Data(), Game->Progress());
-	}
-	return bAgain;
+	return Pc::RealmPickJob(Sim, Game->Data(), Game->Progress(), std::string(TCHAR_TO_UTF8(*JobId)), bSecond);
 }
 
 bool UPawRealmSubsystem::RerollHand()
@@ -215,22 +297,18 @@ bool UPawRealmSubsystem::RerollHand()
 	{
 		return false;
 	}
-	// Every deal is its own roll stream off the field's seed (PcRngCardRolls): a session replays from its seed.
-	Pc::PcRngCardRolls Rolls(Sim.Field.Seed, ++Sim.Field.Deals);
-	return Pc::RerollHand(Game->Data(), Game->Progress(), Rolls);
+	// Every deal is its own roll stream off the field's seed (Pc::RealmRerollHand): a session replays from its seed.
+	return Pc::RealmRerollHand(Sim, Game->Data(), Game->Progress());
 }
 
 FString UPawRealmSubsystem::AutoPickNow()
 {
 	UPawGameSubsystem* Game = GetGame();
-	if (!Game || !Game->IsDataReady() || Game->Progress().Hand.empty())
+	if (!Game || !Game->IsDataReady())
 	{
 		return FString();
 	}
-	Pc::PcRngCardRolls Rolls(Sim.Field.Seed, ++Sim.Field.Deals);
-	const std::vector<std::string>& Hand = Game->Progress().Hand;
-	const FString Id = UTF8_TO_TCHAR(Hand[static_cast<size_t>(Rolls.Below(static_cast<int64_t>(Hand.size())))].c_str());
-	return ChooseCard(Id) ? Id : FString();
+	return UTF8_TO_TCHAR(Pc::RealmAutoPickNow(Sim, Game->Data(), Game->Progress()).c_str());
 }
 
 bool UPawRealmSubsystem::BanishFromHand(const FString& CardId)
@@ -240,8 +318,7 @@ bool UPawRealmSubsystem::BanishFromHand(const FString& CardId)
 	{
 		return false;
 	}
-	Pc::PcRngCardRolls Rolls(Sim.Field.Seed, ++Sim.Field.Deals);
-	return Pc::BanishFromHand(Game->Data(), Game->Progress(), std::string(TCHAR_TO_UTF8(*CardId)), Rolls);
+	return Pc::RealmBanishFromHand(Sim, Game->Data(), Game->Progress(), std::string(TCHAR_TO_UTF8(*CardId)));
 }
 
 void UPawRealmSubsystem::SetPauseHold(FName Holder, bool bHold)
@@ -274,16 +351,9 @@ void UPawRealmSubsystem::SetPounceDown(bool bDown)
 
 void UPawRealmSubsystem::OnProgressChanged(bool bKittensMayHaveChanged)
 {
-	if (UPawGameSubsystem* Game = GetGame(); bRunning && Game)
-	{
-		if (bKittensMayHaveChanged)
-		{
-			Pc::SyncFieldKittens(Sim.Field, Game->Data(), Game->Progress());
-		}
-		Pc::RefreshFieldStats(Sim.Field, Game->Data(), Game->Progress());
-	}
+	// The kittens and the stats when a field runs, then the achievements (Pc::RealmProgressChanged).
 	if (UPawGameSubsystem* Game = GetGame(); Game && Game->IsDataReady())
 	{
-		Sim.EvaluateAchievements(Game->Data(), Game->Progress()); // upgrade_purchased / currency_changed / branch_leveled_up
+		Pc::RealmProgressChanged(Sim, Game->Data(), Game->Progress(), bKittensMayHaveChanged);
 	}
 }

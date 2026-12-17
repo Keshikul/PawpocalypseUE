@@ -3,8 +3,8 @@
 // Settings > Controls, below the prompt and menu-side rows (Godot controls_panel.gd; its rules are PcControls, proven against
 // the real panel in the real dialog, fixture `controls`): Show button prompts and Tutorial tips; the binding table, ONE ROW
 // PER LOGICAL ACTION (PcBindings) with a keyboard-and-mouse cell and a controller cell, each drawn as its own prompt, and a
-// Reset; the status line; Reset all controls; Swap confirm and back, Swap sticks, Invert X / Y; the cursor speed and stick
-// dead zone sliders. Every change goes through UPawSettingsSubsystem (the one writer); the bindings reach the game through
+// Reset; the status line; Swap confirm and back, Invert X / Y; the cursor speed and stick dead zone sliders. Godot's "Reset
+// all controls" button left the page on 2026-12-16 (designer): the settings bar's Reset does it here (PressResetAll). Every change goes through UPawSettingsSubsystem (the one writer); the bindings reach the game through
 // UPawInputDeviceSubsystem (the live mapping context).
 //
 // LISTENING: pressing a cell listens; the dialog hands the panel every key, button, click and analog value first while it
@@ -51,7 +51,7 @@ public:
 	// What a player does (the controls call these; so do the tests).
 	void PressCell(int32 Row, Pc::PcBindDevice Device);
 	void PressReset(int32 Row);
-	void PressResetAll();
+	void PressResetAll(); // the settings bar's Reset on this page
 	void ToggleCheck(Pc::PcControlsCheck Check);
 	void MoveSlider(Pc::PcControlsSlider Which, double Value);
 	// bind(): the gate's direct path (also what a capture ends in).
@@ -83,7 +83,6 @@ public:
 	UPawButton* GetCheck(Pc::PcControlsCheck Check) const;
 	USlider* GetSlider(Pc::PcControlsSlider Which) const;
 	FText GetSliderLine(Pc::PcControlsSlider Which) const;
-	UPawButton* GetResetAll() const { return ResetAllButton; }
 	Pc::PcFamily GetDrawnPadColumn() const { return DrawnPadColumn; }
 	// The tests' hook: nothing listening, an empty status line (a fixture row's start), redrawn.
 	void ClearForTest();
@@ -120,11 +119,7 @@ private:
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> Status;
 	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UPawButton> ResetAllButton;
-	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UPawButton> SwapConfirmCheck;
-	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UPawButton> SwapSticksCheck;
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UPawButton> InvertXCheck;
 	UPROPERTY(meta = (BindWidgetOptional))

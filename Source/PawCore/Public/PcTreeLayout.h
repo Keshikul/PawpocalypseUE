@@ -124,8 +124,8 @@ namespace Pc
 	enum class PcTreeNodeState
 	{
 		Locked, // cannot be bought now (and was never bought)
-		Ready,  // affordable THIS instant: the halo
-		Owned,  // bought (wins outright: the node, not the next rung)
+		Ready,  // affordable THIS instant: the halo (a ladder's next level too: playtest 2026-12-13, note 30)
+		Owned,  // bought, and nothing more of it to buy now (maxed, or the next level out of reach)
 	};
 	PAWCORE_API PcTreeNodeState TreeNodeState(const PcGameData& D, const PcProgress& P, const std::string& Id);
 	// Purchasable now: not maxed, sold (parent, gates, rivals), affordable.

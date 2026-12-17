@@ -118,17 +118,19 @@ TEST_CASE("HUD: the shop's rows, multipliers and order")
 	CHECK(Pc::ShopRow(D, P, "kitten_speed", 1).Kind != Pc::PcShopRowKind::KittenLocked);
 
 	// At the cap: MAX, disabled, whatever the bank.
-	const Pc::PcUpgrade* Spawn = D.FindUpgrade("spawn_rate");
+	// D46: Kitten Count (Spawn Rate has no cap any more).
+	const Pc::PcUpgrade* Spawn = D.FindUpgrade("kitten_count");
 	REQUIRE(Spawn != nullptr);
+	REQUIRE(Spawn->Cap >= 0.0);
 	P.Catnip = 1e30;
-	CHECK(Pc::ShopRow(D, P, "spawn_rate", 1).Kind == Pc::PcShopRowKind::Price);
+	CHECK(Pc::ShopRow(D, P, "kitten_count", 1).Kind == Pc::PcShopRowKind::Price);
 	int64_t Guard = 0;
-	while (!Pc::IsUpgradeAtCap(D, P, "spawn_rate") && Guard++ < 10000)
+	while (!Pc::IsUpgradeAtCap(D, P, "kitten_count") && Guard++ < 10000)
 	{
-		P.UpgradeLevels["spawn_rate"] += 1;
+		P.UpgradeLevels["kitten_count"] += 1;
 	}
-	REQUIRE(Pc::IsUpgradeAtCap(D, P, "spawn_rate"));
-	Row = Pc::ShopRow(D, P, "spawn_rate", 10);
+	REQUIRE(Pc::IsUpgradeAtCap(D, P, "kitten_count"));
+	Row = Pc::ShopRow(D, P, "kitten_count", 10);
 	CHECK(Row.Kind == Pc::PcShopRowKind::Max);
 	CHECK_FALSE(Row.bEnabled);
 }
@@ -181,13 +183,13 @@ TEST_CASE("HUD: a bulk row prices the walked sum, and the press buys exactly wha
 	CHECK(Row.Kind == Pc::PcShopRowKind::Bulk);
 	CHECK(Row.Levels == 3);
 	CHECK(Pc::PressShopRow(D, Three, "currency_find", -1) == 3);
-	// A line that reaches its cap first stops there, whatever the bank (Attack Speed caps early in a fresh game).
+	// A line that reaches its cap first stops there, whatever the bank (D46: Kitten Count, one of the two capped lines).
 	Pc::PcProgress Capped = Fresh(D);
 	Capped.Catnip = 1e30;
-	const int64_t Bought = Pc::PressShopRow(D, Capped, "attack_speed", -1);
-	CHECK(Pc::IsUpgradeAtCap(D, Capped, "attack_speed"));
-	CHECK(Pc::ShopRow(D, Capped, "attack_speed", -1).Kind == Pc::PcShopRowKind::Max);
-	CHECK(Bought == Pc::UpgradeLevel(Capped, "attack_speed"));
+	const int64_t Bought = Pc::PressShopRow(D, Capped, "kitten_count", -1);
+	CHECK(Pc::IsUpgradeAtCap(D, Capped, "kitten_count"));
+	CHECK(Pc::ShopRow(D, Capped, "kitten_count", -1).Kind == Pc::PcShopRowKind::Max);
+	CHECK(Bought == Pc::UpgradeLevel(Capped, "kitten_count"));
 }
 
 TEST_CASE("HUD: the Catches bar fills within the level")
@@ -209,7 +211,7 @@ TEST_CASE("HUD: the Catches bar fills within the level")
 
 TEST_CASE("HUD: the zone plate says progress, ready, bait or nothing")
 {
-	const Pc::PcGameData Bait = PcTest::WithBait(Game()); // the Bait code (D33 E2 off)
+	const Pc::PcGameData Bait = PcTest::BeforeD46(PcTest::WithBait(Game())); // and this run's Catnip gates (D46 off) // the Bait code (D33 E2 off)
 	const Pc::PcGameData& D = Bait;
 	Pc::PcProgress P = Fresh(D);
 	Pc::PcField F = FieldIn(D, P, D.Tiers.front().Id);
@@ -228,7 +230,7 @@ TEST_CASE("HUD: the zone plate says progress, ready, bait or nothing")
 	Pc::PcZonePlate Plate = Pc::ZonePlate(F, D, P);
 	CHECK(Plate.Kind == Pc::PcZonePlateKind::Progress);
 	CHECK(Plate.Need == Locked->CatnipToUnlock);
-	CHECK(Plate.Have == doctest::Approx(Locked->CatnipToUnlock - Pc::CatnipUntilUnlocked(P, *Locked)));
+	CHECK(Plate.Have == doctest::Approx(Locked->CatnipToUnlock - Pc::CatnipUntilUnlocked(D, P, *Locked)));
 	CHECK_FALSE(Plate.bRainbow);
 
 	// Something open past the deepest biome reached: ready, full, rainbow.
@@ -445,7 +447,7 @@ TEST_CASE("HUD: tab badges never sit on the open tab; Achievements count; Jobs a
 
 TEST_CASE("HUD: the Realms page's rows say here, travel, boss, the Catnip still owed, or locked")
 {
-	const Pc::PcGameData& D = Game();
+	const Pc::PcGameData D = PcTest::BeforeD46(Game()); // this run's Catnip gates; D46's rows: PcD46Tests.cpp
 	Pc::PcProgress P = Fresh(D);
 	REQUIRE(D.Tiers.size() >= 3);
 
@@ -455,10 +457,10 @@ TEST_CASE("HUD: the Realms page's rows say here, travel, boss, the Catnip still 
 
 	// The second biome: its stage reached in a fresh game, its Catnip not earned.
 	REQUIRE(Pc::IsTierUnlocked(D, P, D.Tiers[1].RequiredEvolutionStage));
-	REQUIRE(Pc::CatnipUntilUnlocked(P, D.Tiers[1]) > 0.0);
+	REQUIRE(Pc::CatnipUntilUnlocked(D, P, D.Tiers[1]) > 0.0);
 	Row = Pc::RealmRow(D, P, 1);
 	CHECK(Row.Kind == Pc::PcRealmRowKind::NeedsCatnip);
-	CHECK(Row.Owed == Pc::CatnipUntilUnlocked(P, D.Tiers[1]));
+	CHECK(Row.Owed == Pc::CatnipUntilUnlocked(D, P, D.Tiers[1]));
 	CHECK_FALSE(Row.bEnabled);
 	P.LifetimeCatnipThisCycle += D.Tiers[1].CatnipToUnlock + 1.0;
 	Row = Pc::RealmRow(D, P, 1);
@@ -488,7 +490,7 @@ TEST_CASE("HUD: the Realms page's rows say here, travel, boss, the Catnip still 
 		}
 	}
 	REQUIRE(Gated >= 0);
-	if (Pc::CatnipUntilUnlocked(P, D.Tiers[static_cast<size_t>(Gated)]) > 0.0)
+	if (Pc::CatnipUntilUnlocked(D, P, D.Tiers[static_cast<size_t>(Gated)]) > 0.0)
 	{
 		CHECK(Pc::RealmRow(D, P, Gated).Kind == Pc::PcRealmRowKind::Locked); // the stage first: no "earn ... more" yet
 	}
@@ -516,7 +518,7 @@ TEST_CASE("HUD: after a Reawaken the Realms rows re-lock behind every boss not b
 {
 	// Designer 2026-11-03 ("that should not happen"): the rows ask the passage, as auto-travel and the zone bar do. The
 	// permanent stage is kept (every boss beaten ever), this run's clears are gone, the Catnip is no object.
-	const Pc::PcGameData& D = Game();
+	const Pc::PcGameData D = PcTest::BeforeD46(Game()); // D46 keeps the biomes open: this is the rule before it
 	Pc::PcProgress P = Fresh(D);
 	Pc::CheatUnlockAllTiers(D, P);
 	REQUIRE(D.Code.BossRealms.size() >= 2);
@@ -542,7 +544,7 @@ TEST_CASE("HUD: after a Reawaken the Realms rows re-lock behind every boss not b
 	// Still owing Catnip behind a boss: "locked", not "earn ... more" (the boss first, as the stage was).
 	P.LifetimeCatnipThisCycle = 0.0;
 	const int64_t Last = static_cast<int64_t>(D.Tiers.size()) - 1;
-	REQUIRE(Pc::CatnipUntilUnlocked(P, D.Tiers[static_cast<size_t>(Last)]) > 0.0);
+	REQUIRE(Pc::CatnipUntilUnlocked(D, P, D.Tiers[static_cast<size_t>(Last)]) > 0.0);
 	CHECK(Pc::RealmRow(D, P, Last).Kind == Pc::PcRealmRowKind::Locked);
 	// Standing in a re-locked biome (Territory's start): still "you are here".
 	P.CurrentBiomeId = D.Tiers[static_cast<size_t>(Last)].Id;
@@ -1033,13 +1035,13 @@ TEST_CASE("P4.1: a maxed line's tooltip holds its number")
 {
 	const Pc::PcGameData& D = Game();
 	Pc::PcProgress P = Fresh(D);
-	// Crit Chance has a cap: buy past it.
-	P.UpgradeLevels["crit_chance"] = 50;
-	REQUIRE(Pc::IsUpgradeAtCap(D, P, "crit_chance"));
-	const Pc::PcUpgradeTip Tip = Pc::UpgradeTip(D, P, "crit_chance", 1);
+	// Kitten Count has a cap (D46: one of two lines that do): buy past it.
+	P.UpgradeLevels["kitten_count"] = 50;
+	REQUIRE(Pc::IsUpgradeAtCap(D, P, "kitten_count"));
+	const Pc::PcUpgradeTip Tip = Pc::UpgradeTip(D, P, "kitten_count", 1);
 	CHECK(Tip.bMaxed);
 	CHECK(Tip.Next == Tip.Now);
-	CHECK(Tip.Now == doctest::Approx(Pc::EffectiveCap(*D.FindUpgrade("crit_chance"), P)));
+	CHECK(Tip.Now == doctest::Approx(Pc::EffectiveCap(*D.FindUpgrade("kitten_count"), P)));
 	CHECK(Tip.Price == 0.0);
 }
 

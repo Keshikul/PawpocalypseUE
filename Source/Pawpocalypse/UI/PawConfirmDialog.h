@@ -37,6 +37,10 @@ public:
 	// The answers (the buttons call these; Back is PressNo; so do the tests and the drivers). The first one counts.
 	void PressYes();
 	void PressNo();
+	// Back closes the question with neither answer (Settings' "Keep your changes?": Back again stays in Settings, so two
+	// presses of Back never throw the changes away; Brine Time's D-1115). Off by default: Back is No.
+	void SetBackStays(bool bStays) { bBackStays = bStays; }
+	void PressBack();
 
 	// What the tests read (and only read).
 	FText GetPrompt() const;
@@ -48,10 +52,14 @@ public:
 
 protected:
 	virtual FReply NativeOnPreviewKeyDown(const FGeometry& Geometry, const FKeyEvent& KeyEvent) override;
+	// Boba never flies over a dialog (playtest 2026-12-13, note 19): held off while it is up.
+	virtual void NativeOnActivated() override;
+	virtual void NativeOnDeactivated() override;
 
 private:
 	void OnLayoutReady();
 	void Answer(bool bYes);
+	void Close();
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UBorder> Dim;
@@ -67,4 +75,5 @@ private:
 	TFunction<void()> OnYes;
 	TFunction<void()> OnNo;
 	bool bAnswered = false;
+	bool bBackStays = false;
 };

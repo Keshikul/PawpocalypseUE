@@ -25,6 +25,7 @@
 #include "Save/PawSettingsSubsystem.h"
 #include "UI/PawBoba.h"
 #include "UI/PawButton.h"
+#include "UI/PawConfirmDialog.h"
 #include "UI/PawControlsPanel.h"
 #include "UI/PawText.h"
 #include "UI/PawTokens.h"
@@ -86,6 +87,7 @@ namespace
 		S->IsFocusable = true;
 		S->SetSliderBarColor(PawTokens::UI_TEXT_MUTED);
 		S->SetSliderHandleColor(PawTokens::UI_BUTTON_FRAME);
+		StyleSlider(S); // a thick bar, a big handle (playtest 2026-12-13, note 16)
 		USizeBox* Box = T->ConstructWidget<USizeBox>(USizeBox::StaticClass(), FName(*(FString(Name) + TEXT("Box"))));
 		Box->SetMinDesiredHeight(static_cast<float>(SettingsSliderHeight));
 		Box->SetContent(S);
@@ -187,8 +189,8 @@ int32 UPawSettingsDialog::NativePaint(const FPaintArgs& Args, const FGeometry& A
 	// The selection ring over a list (the theme's OptionButton focus: SBF_focus), as UPawButton paints its own.
 	static const FSlateBrush Ring = PawUi::FocusRing();
 	const FVector2f E(PawUi::FocusRingExpand, PawUi::FocusRingExpand);
-	for (const UComboBoxString* List : { OutputOption.Get(), LanguageOption.Get(), ResolutionOption.Get(), QualityOption.Get(),
-		MaxFpsOption.Get(), PromptsOption.Get(), DockSideOption.Get() })
+	for (const UComboBoxString* List : { OutputOption.Get(), LanguageOption.Get(), WindowModeOption.Get(), ResolutionOption.Get(),
+		QualityOption.Get(), MaxFpsOption.Get(), PromptsOption.Get(), DockSideOption.Get() })
 	{
 		if (OptionShowsRing(List))
 		{
@@ -307,9 +309,11 @@ bool UPawSettingsDialog::Initialize()
 		VideoPage = MakePage(T, Pages, TEXT("VideoPage"));
 		LanguageLabel = PageLabel(T, VideoPage, TEXT("LanguageLabel"), TEXT("SETTINGS_language"), true);
 		LanguageOption = PageOption(T, VideoPage, TEXT("LanguageOption"));
+		// Playtest 2026-12-16 (note 1): Window mode before Resolution, which it greys for Borderless (Brine Time's order).
+		WindowModeLabel = PageLabel(T, VideoPage, TEXT("WindowModeLabel"), TEXT("SETTINGS_window_mode"), false);
+		WindowModeOption = PageOption(T, VideoPage, TEXT("WindowModeOption"));
 		ResolutionLabel = PageLabel(T, VideoPage, TEXT("ResolutionLabel"), TEXT("SETTINGS_resolution"), false);
 		ResolutionOption = PageOption(T, VideoPage, TEXT("ResolutionOption"));
-		FullscreenCheck = PageCheck(T, VideoPage, TEXT("FullscreenCheck"), TEXT("SETTINGS_fullscreen"));
 		VsyncCheck = PageCheck(T, VideoPage, TEXT("VsyncCheck"), TEXT("SETTINGS_vsync"));
 		QualityLabel = PageLabel(T, VideoPage, TEXT("QualityLabel"), TEXT("SETTINGS_quality"), false);
 		QualityOption = PageOption(T, VideoPage, TEXT("QualityOption"));
@@ -332,12 +336,24 @@ bool UPawSettingsDialog::Initialize()
 		GamePage = MakePage(T, Pages, TEXT("GamePage"));
 		AutoPickCheck = PageCheck(T, GamePage, TEXT("AutoPickCheck"), TEXT("SETTINGS_auto_pick"));
 
-		CloseButton = T->ConstructWidget<UPawButton>(PawUi::Resolve<UPawButton>(), TEXT("CloseButton"));
-		CloseButton->SetLabel(PawText::Ui(TEXT("SETTINGS_close")));
-		CloseButton->SetMinDimensions(0, static_cast<int32>(SettingsRowHeight));
-		UVerticalBoxSlot* CloseSlot = Body->AddChildToVerticalBox(CloseButton);
-		CloseSlot->SetHorizontalAlignment(HAlign_Fill);
-		CloseSlot->SetPadding(FMargin(0.0f, Gap, 0.0f, 0.0f));
+		// The bar (2026-12-16; Brine Time's Reset / Back / Apply): three buttons sharing the width, as the section bar's.
+		UHorizontalBox* Footer = T->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("FooterBar"));
+		UVerticalBoxSlot* FooterSlot = Body->AddChildToVerticalBox(Footer);
+		FooterSlot->SetHorizontalAlignment(HAlign_Fill);
+		FooterSlot->SetPadding(FMargin(0.0f, Gap, 0.0f, 0.0f));
+		auto BarButton = [&](const TCHAR* Name, const TCHAR* Key, bool bFirst)
+		{
+			UPawButton* B = T->ConstructWidget<UPawButton>(PawUi::Resolve<UPawButton>(), Name);
+			B->SetLabel(PawText::Ui(Key));
+			B->SetMinDimensions(0, static_cast<int32>(SettingsRowHeight));
+			UHorizontalBoxSlot* S = Footer->AddChildToHorizontalBox(B);
+			S->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+			S->SetPadding(FMargin(bFirst ? 0.0f : static_cast<float>(SettingsSectionSeparation), 0.0f, 0.0f, 0.0f));
+			return B;
+		};
+		ResetButton = BarButton(TEXT("ResetButton"), TEXT("SETTINGS_reset"), true);
+		CloseButton = BarButton(TEXT("CloseButton"), TEXT("SETTINGS_back"), false);
+		ApplyButton = BarButton(TEXT("ApplyButton"), TEXT("SETTINGS_apply"), false);
 	}
 	const bool bOk = Super::Initialize();
 	// The screen itself takes the keys when a click lands on nothing focusable (its scrim, a plate): Slate gives focus to
@@ -361,25 +377,31 @@ void UPawSettingsDialog::OnLayoutReady()
 			B->OnClicked().AddWeakLambda(this, MoveTemp(Do));
 		}
 	};
-	// D18 (S4): Close, the thing to press when done, on the yellow plate (the concept's).
+	// D18 (S4): the thing to press when done on the yellow plate (the concept's): Apply since the bar (2026-12-16).
 	if (CloseButton)
 	{
-		CloseButton->SetCallLook(true);
+		CloseButton->SetCallLook(false);
+	}
+	if (ApplyButton)
+	{
+		ApplyButton->SetCallLook(true);
 	}
 	Click(SectionAudio, [this]() { PressSection(Pc::PcSettingsSection::Audio); });
 	Click(SectionVideo, [this]() { PressSection(Pc::PcSettingsSection::Video); });
 	Click(SectionControls, [this]() { PressSection(Pc::PcSettingsSection::Controls); });
 	Click(CloseButton, [this]() { PressClose(); });
+	Click(ResetButton, [this]() { PressReset(); });
+	Click(ApplyButton, [this]() { PressApply(); });
 	Click(MuteCheck, [this]() { ToggleMute(); });
 	Click(SectionGame, [this]() { PressSection(Pc::PcSettingsSection::Game); });
 	Click(AutoPickCheck, [this]() { ToggleAutoPick(); });
-	Click(FullscreenCheck, [this]() { ToggleFullscreen(); });
 	Click(VsyncCheck, [this]() { ToggleVsync(); });
 	Click(EffectsCheck, [this]() { ToggleEffects(); });
 	if (VolumeSlider) { VolumeSlider->OnValueChanged.AddUniqueDynamic(this, &UPawSettingsDialog::OnMasterSlider); }
 	if (MusicSlider) { MusicSlider->OnValueChanged.AddUniqueDynamic(this, &UPawSettingsDialog::OnMusicSlider); }
 	if (SfxSlider) { SfxSlider->OnValueChanged.AddUniqueDynamic(this, &UPawSettingsDialog::OnSfxSlider); }
 	if (OutputOption) { OutputOption->OnSelectionChanged.AddUniqueDynamic(this, &UPawSettingsDialog::OnOutputPicked); }
+	if (WindowModeOption) { WindowModeOption->OnSelectionChanged.AddUniqueDynamic(this, &UPawSettingsDialog::OnWindowModePicked); }
 	if (ResolutionOption) { ResolutionOption->OnSelectionChanged.AddUniqueDynamic(this, &UPawSettingsDialog::OnResolutionPicked); }
 	if (QualityOption) { QualityOption->OnSelectionChanged.AddUniqueDynamic(this, &UPawSettingsDialog::OnQualityPicked); }
 	if (MaxFpsOption) { MaxFpsOption->OnSelectionChanged.AddUniqueDynamic(this, &UPawSettingsDialog::OnFpsPicked); }
@@ -408,9 +430,10 @@ UPawSettingsDialog* UPawSettingsDialog::Open(UCommonActivatableWidgetStack* Moda
 	{
 		return nullptr;
 	}
-	return Modal->AddWidget<UPawSettingsDialog>(PawUi::Resolve<UPawSettingsDialog>(), [&InOnClosed](UPawSettingsDialog& D)
+	return Modal->AddWidget<UPawSettingsDialog>(PawUi::Resolve<UPawSettingsDialog>(), [&InOnClosed, Modal](UPawSettingsDialog& D)
 	{
 		D.OnClosed = MoveTemp(InOnClosed);
+		D.Stack = Modal;
 	});
 }
 
@@ -427,9 +450,35 @@ bool UPawSettingsDialog::CanTakeFocus() const
 void UPawSettingsDialog::NativeOnActivated()
 {
 	Super::NativeOnActivated();
+	if (bAsking)
+	{
+		// Back from "Keep your changes?": the edit, the hold and the listening are as they were. Answered: it closes now
+		// (CloseAfterQuestion runs next); Back there: the selection back on Back.
+		bAsking = false;
+		KeepQuestion.Reset();
+		if (bCloseOnReturn)
+		{
+			bCloseOnReturn = false;
+			FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this](float)
+			{
+				if (IsActivated())
+				{
+					DeactivateWidget();
+				}
+				return false;
+			}));
+			return;
+		}
+		RefreshBar();
+		if (CanTakeFocus() && CloseButton)
+		{
+			CloseButton->SetFocus();
+		}
+		return;
+	}
 	if (UPawBobaSubsystem* Boba = UPawBobaSubsystem::Of(this))
 	{
-		Boba->EnterMenu(TEXT("settings")); // P4.3
+		Boba->Suppress(TEXT("settings"), true); // never over Settings (playtest 2026-12-13, notes 19 and 32)
 	}
 	// open(): the controls from the settings (without counting as changes), the tree paused, the page's first control.
 	if (const UWorld* W = GetWorld())
@@ -439,9 +488,14 @@ void UPawSettingsDialog::NativeOnActivated()
 			R->SetPauseHold(PauseHolder, true);
 		}
 	}
-	if (UPawSettingsSubsystem* S = Settings(); S && !SettingsHandle.IsValid())
+	if (UPawSettingsSubsystem* S = Settings())
 	{
-		SettingsHandle = S->OnChanged.AddWeakLambda(this, [this]() { OnSettingsChanged(); });
+		// What is kept now: a change shows at once and is kept only with Apply (2026-12-16).
+		S->BeginEdit();
+		if (!SettingsHandle.IsValid())
+		{
+			SettingsHandle = S->OnChanged.AddWeakLambda(this, [this]() { OnSettingsChanged(); });
+		}
 	}
 	Sync();
 	ShowSection();
@@ -460,16 +514,29 @@ void UPawSettingsDialog::OnSettingsChanged()
 	{
 		Sync();
 	}
+	// Any change (the dialog's own, the Controls panel's, Discard's): Apply live or not.
+	if (IsActivated())
+	{
+		RefreshBar();
+	}
 }
 
 void UPawSettingsDialog::NativeOnDeactivated()
 {
+	if (bAsking)
+	{
+		// Stepped aside for its own question (the stack shows one screen at a time): nothing closes.
+		Super::NativeOnDeactivated();
+		return;
+	}
 	if (UPawBobaSubsystem* Boba = UPawBobaSubsystem::Of(this))
 	{
-		Boba->LeaveMenu(TEXT("settings"));
+		Boba->Suppress(TEXT("settings"), false);
 	}
 	if (UPawSettingsSubsystem* S = Settings())
 	{
+		// Closed: anything not kept goes back (Back's Discard did it already; a close by any other way does it here).
+		S->EndEdit();
 		S->OnChanged.Remove(SettingsHandle);
 	}
 	SettingsHandle.Reset();
@@ -498,16 +565,21 @@ void UPawSettingsDialog::FillOptions()
 	const UPawSettingsSubsystem* S = Settings();
 	const Pc::PcSettings P = S ? S->Get() : Pc::PcSettings();
 	bSyncing = true;
+	Fill(WindowModeOption, { Str(PawText::Ui(TEXT("SETTINGS_window_windowed"))), Str(PawText::Ui(TEXT("SETTINGS_window_borderless"))),
+		Str(PawText::Ui(TEXT("SETTINGS_fullscreen"))) }, static_cast<int32>(P.WindowMode));
+	// The window's monitor's own sizes (2026-12-16; Brine Time's list): refilled on every open (the window may be on another
+	// monitor now).
+	const Pc::PcIntSize Screen = S ? S->GetScreenSize() : Pc::PcIntSize{ 0, 0 };
+	ResolutionSizes = Pc::SettingsResolutionList(S ? S->GetMonitorModes() : std::vector<Pc::PcIntSize>(), Screen, P.Resolution);
 	TArray<FString> Items;
-	for (int64 I = 0; I < Pc::SettingsResolutionCount; ++I)
+	for (const Pc::PcIntSize& R : ResolutionSizes)
 	{
-		const Pc::PcIntSize R = Pc::SettingsResolution(I);
 		FFormatNamedArguments Args;
 		Args.Add(TEXT("w"), PawText::Count(R.X));
 		Args.Add(TEXT("h"), PawText::Count(R.Y));
 		Items.Add(Str(PawText::Ui(TEXT("SETTINGS_resolution_size"), Args)));
 	}
-	Fill(ResolutionOption, Items, static_cast<int32>(P.ResolutionIndex));
+	Fill(ResolutionOption, Items, static_cast<int32>(Pc::SettingsResolutionSelected(ResolutionSizes, P, Screen)));
 	Fill(QualityOption, { Str(PawText::Ui(TEXT("SETTINGS_quality_low"))), Str(PawText::Ui(TEXT("SETTINGS_quality_medium"))),
 		Str(PawText::Ui(TEXT("SETTINGS_quality_high"))) }, static_cast<int32>(P.GraphicsQuality));
 	Items.Reset();
@@ -594,16 +666,16 @@ void UPawSettingsDialog::Sync()
 		const UPawRealmSubsystem* R = GetWorld() ? GetWorld()->GetSubsystem<UPawRealmSubsystem>() : nullptr;
 		AutoPickCheck->SetCheck(true, R && R->GetAutoPick());
 	}
-	if (FullscreenCheck) { FullscreenCheck->SetCheck(true, P.bFullscreen); }
 	if (VsyncCheck) { VsyncCheck->SetCheck(true, P.bVsync); }
 	if (EffectsCheck) { EffectsCheck->SetCheck(true, P.bEffectsEnabled); }
 	// open(): controls_panel.sync().
 	if (ControlsPanel) { ControlsPanel->Sync(); }
-	// Resolution is meaningless while fullscreen owns the window size.
+	// Resolution means nothing while Borderless owns the window's size (it shows the screen's).
 	if (ResolutionOption)
 	{
-		ResolutionOption->SetIsEnabled(!P.bFullscreen);
+		ResolutionOption->SetIsEnabled(!Pc::SettingsResolutionLocked(P));
 	}
+	RefreshBar();
 }
 
 // --- sections and the selection ------------------------------------------------------------------------------------------
@@ -660,13 +732,28 @@ void UPawSettingsDialog::ShowSection()
 			Toggles[I]->SetCallLook(S == Dialog.Section); // R4a: the open section on the Butter plate
 		}
 	}
+	RefreshBar(); // Reset: none on the Game page
 	FocusPage();
 }
 
 void UPawSettingsDialog::FocusPage()
 {
-	// _focus_page(): the section bar on top, then every live control of the page, one per row, then Close; rewired on every
-	// section change (a hidden page's controls must not be in the loop). Opens on the page's first control.
+	// _focus_page(): rewired on every section change (a hidden page's controls must not be in the loop). Opens on the
+	// page's first control.
+	WireFocus();
+	if (CanTakeFocus())
+	{
+		if (UWidget* Target = FirstControl.IsValid() ? FirstControl.Get() : static_cast<UWidget*>(CloseButton.Get()))
+		{
+			Target->SetFocus();
+		}
+	}
+}
+
+void UPawSettingsDialog::WireFocus()
+{
+	// The section bar on top, then every live control of the page, one per row, then the bar (its greyed buttons left out:
+	// a dead stop for a pad).
 	TArray<TArray<UWidget*>> Rows;
 	TArray<UWidget*> Bar;
 	for (UPawButton* B : { SectionAudio.Get(), SectionVideo.Get(), SectionControls.Get(), SectionGame.Get() })
@@ -685,7 +772,7 @@ void UPawSettingsDialog::FocusPage()
 		Controls = { VolumeSlider.Get(), MusicSlider.Get(), SfxSlider.Get(), MuteCheck.Get(), OutputOption.Get() };
 		break;
 	case Pc::PcSettingsSection::Video:
-		Controls = { LanguageOption.Get(), ResolutionOption.Get(), FullscreenCheck.Get(), VsyncCheck.Get(), QualityOption.Get(),
+		Controls = { LanguageOption.Get(), WindowModeOption.Get(), ResolutionOption.Get(), VsyncCheck.Get(), QualityOption.Get(),
 			MaxFpsOption.Get(), EffectsCheck.Get() };
 		break;
 	case Pc::PcSettingsSection::Game:
@@ -709,15 +796,41 @@ void UPawSettingsDialog::FocusPage()
 	{
 		Rows.Append(ControlsPanel->FocusRows());
 	}
-	Rows.Add({ CloseButton.Get() });
+	TArray<UWidget*> Footer;
+	for (UPawButton* B : { ResetButton.Get(), CloseButton.Get(), ApplyButton.Get() })
+	{
+		if (B && (B->GetIsEnabled() || B == CloseButton.Get()))
+		{
+			Footer.Add(B);
+		}
+	}
+	Rows.Add(Footer);
 	Wired = WireRows(Rows);
 	FirstControl = First;
-	if (CanTakeFocus())
+}
+
+void UPawSettingsDialog::RefreshBar()
+{
+	const UPawSettingsSubsystem* S = Settings();
+	const bool bApply = S && S->HasUnkeptChanges();
+	const bool bReset = Dialog.Section != Pc::PcSettingsSection::Game;
+	bool bChanged = false;
+	for (const TPair<UPawButton*, bool>& B : { TPair<UPawButton*, bool>(ApplyButton.Get(), bApply), TPair<UPawButton*, bool>(ResetButton.Get(), bReset) })
 	{
-		if (UWidget* Target = First ? First : CloseButton.Get())
+		if (B.Key && B.Key->GetIsEnabled() != B.Value)
 		{
-			Target->SetFocus();
+			// The selection on a button going grey moves to Back first (a greyed button takes no keys).
+			if (!B.Value && (B.Key->HasAnyUserFocus() || B.Key->HasFocusedDescendants()) && CloseButton && CanTakeFocus())
+			{
+				CloseButton->SetFocus();
+			}
+			B.Key->SetIsEnabled(B.Value);
+			bChanged = true;
 		}
+	}
+	if (bChanged && Wired.Num() > 0)
+	{
+		WireFocus();
 	}
 }
 
@@ -740,9 +853,93 @@ void UPawSettingsDialog::StepSection(int64 Direction)
 
 void UPawSettingsDialog::PressClose()
 {
+	if (!IsActivated() || bAsking)
+	{
+		return;
+	}
+	UPawSettingsSubsystem* S = Settings();
+	if (S && S->HasUnkeptChanges() && Stack.IsValid())
+	{
+		// Brine Time's D-1115: "Keep your changes?" Keep / Discard; Back there stays in Settings. The question opens with
+		// its No (Discard) selected, as every question does. The dialog steps aside for it (bAsking: not a close).
+		bAsking = true;
+		const TWeakObjectPtr<UPawSettingsDialog> Self(this);
+		UPawConfirmDialog* Q = UPawConfirmDialog::Open(Stack.Get(), PawText::Ui(TEXT("SETTINGS_keep_question")),
+			PawText::Ui(TEXT("SETTINGS_keep")), PawText::Ui(TEXT("SETTINGS_discard")),
+			[Self]()
+			{
+				if (UPawSettingsDialog* D = Self.Get())
+				{
+					if (UPawSettingsSubsystem* Sub = D->Settings())
+					{
+						Sub->KeepEdit();
+					}
+					D->CloseAfterQuestion();
+				}
+			},
+			[Self]()
+			{
+				if (UPawSettingsDialog* D = Self.Get())
+				{
+					if (UPawSettingsSubsystem* Sub = D->Settings())
+					{
+						Sub->DiscardEdit();
+					}
+					D->CloseAfterQuestion();
+				}
+			});
+		if (Q)
+		{
+			Q->SetBackStays(true);
+			KeepQuestion = Q;
+			return;
+		}
+		bAsking = false; // no question could open: closing throws the changes away, as any other close does
+	}
+	DeactivateWidget();
+}
+
+void UPawSettingsDialog::CloseAfterQuestion()
+{
+	if (bAsking)
+	{
+		bCloseOnReturn = true; // still aside (a stack with a transition): it closes as it comes back
+		return;
+	}
 	if (IsActivated())
 	{
 		DeactivateWidget();
+	}
+}
+
+void UPawSettingsDialog::PressApply()
+{
+	if (UPawSettingsSubsystem* S = Settings(); S && S->HasUnkeptChanges())
+	{
+		S->KeepEdit();
+		RefreshBar();
+	}
+}
+
+void UPawSettingsDialog::PressReset()
+{
+	UPawSettingsSubsystem* S = Settings();
+	if (!S || Dialog.Section == Pc::PcSettingsSection::Game)
+	{
+		return;
+	}
+	// The page's settings to their defaults (Brine Time's ResetTab), shown at once and kept with Apply like any change.
+	// The Controls page: first the panel's own reset (the bindings, its switches and sliders, and its line "Every control
+	// is back to its default."): its "Reset all controls" button left the page for this one (designer, 2026-12-16).
+	if (Dialog.Section == Pc::PcSettingsSection::Controls && ControlsPanel)
+	{
+		ControlsPanel->PressResetAll();
+	}
+	Pc::PcSettings P = S->Get();
+	if (Pc::SettingsResetSection(P, Dialog.Section, S->GetScreenSize()))
+	{
+		S->Replace(P);
+		Sync();
 	}
 }
 
@@ -854,15 +1051,26 @@ void UPawSettingsDialog::ToggleMute()
 	}
 }
 
-void UPawSettingsDialog::ToggleFullscreen()
+void UPawSettingsDialog::PickWindowMode(int32 Index)
 {
-	if (UPawSettingsSubsystem* S = Settings())
+	UPawSettingsSubsystem* S = Settings();
+	if (!S || Index < 0 || Index >= Pc::SettingsWindowModeCount)
 	{
-		S->SetFullscreen(!S->Get().bFullscreen);
-		if (FullscreenCheck) { FullscreenCheck->SetCheck(true, S->Get().bFullscreen); }
-		// Resolution greys at once: Godot greyed it only as the dialog opened, so in the same visit a size picked there
-		// changed nothing (F35, a Godot fault the port does not copy: D16).
-		if (ResolutionOption) { ResolutionOption->SetIsEnabled(!S->Get().bFullscreen); }
+		return;
+	}
+	S->SetWindowMode(static_cast<Pc::PcWindowMode>(Index));
+	ShowPicked(WindowModeOption, Index);
+	// Resolution greys at once for Borderless (Godot greyed it only as the dialog opened, so in the same visit a size picked
+	// there changed nothing: F35, a Godot fault the port does not copy, D16) and shows the size the mode will use.
+	if (ResolutionOption)
+	{
+		const bool bLive = !Pc::SettingsResolutionLocked(S->Get());
+		ShowPicked(ResolutionOption, Pc::SettingsResolutionSelected(ResolutionSizes, S->Get(), S->GetScreenSize()));
+		if (ResolutionOption->GetIsEnabled() != bLive)
+		{
+			ResolutionOption->SetIsEnabled(bLive);
+			WireFocus(); // a greyed list is no stop for the pad
+		}
 	}
 }
 
@@ -897,10 +1105,10 @@ void UPawSettingsDialog::ShowPicked(UComboBoxString* List, int64 Index)
 
 void UPawSettingsDialog::PickResolution(int32 Index)
 {
-	if (UPawSettingsSubsystem* S = Settings())
+	if (UPawSettingsSubsystem* S = Settings(); S && Index >= 0 && Index < static_cast<int32>(ResolutionSizes.size()))
 	{
-		S->SetResolutionIndex(Index);
-		ShowPicked(ResolutionOption, S->Get().ResolutionIndex);
+		S->SetResolution(ResolutionSizes[Index]);
+		ShowPicked(ResolutionOption, Pc::SettingsResolutionSelected(ResolutionSizes, S->Get(), S->GetScreenSize()));
 	}
 }
 
@@ -978,6 +1186,10 @@ void UPawSettingsDialog::OnLanguagePicked(FString, ESelectInfo::Type How)
 void UPawSettingsDialog::OnOutputPicked(FString, ESelectInfo::Type How)
 {
 	if (!bSyncing && ByPlayer(How) && OutputOption) { PickOutput(OutputOption->GetSelectedIndex()); }
+}
+void UPawSettingsDialog::OnWindowModePicked(FString, ESelectInfo::Type How)
+{
+	if (!bSyncing && ByPlayer(How) && WindowModeOption) { PickWindowMode(WindowModeOption->GetSelectedIndex()); }
 }
 void UPawSettingsDialog::OnResolutionPicked(FString, ESelectInfo::Type How)
 {

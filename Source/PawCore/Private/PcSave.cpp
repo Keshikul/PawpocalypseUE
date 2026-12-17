@@ -3,6 +3,7 @@
 #include "PcAchievements.h"
 #include "PcCards.h"
 #include "PcData.h"
+#include "PcEconomy.h"
 #include "PcJobs.h"
 #include "PcJson.h"
 #include "PcProgress.h"
@@ -82,6 +83,9 @@ namespace Pc
 		S.CardsTakenThisRun = P.CardsTakenThisRun;
 		// Where the run stands (F26-F29).
 		S.DeepestBiomeIndex = P.DeepestBiomeIndex;
+		S.OpenBiomeIndex = P.OpenBiomeIndex;
+		S.BiomeGoalFor = P.BiomeGoalFor;
+		S.BiomeGoalMark = P.BiomeGoalMark;
 		S.PendingSecondHelping = P.PendingSecondHelping;
 		S.KillsThisCycle = P.KillsThisCycle;
 		S.KillsSinceTithe = P.KillsSinceTithe;
@@ -420,10 +424,16 @@ namespace Pc
 		}
 		// Where the run stands (F26-F29). An older save holds the defaults, which is what a restart always gave.
 		P.DeepestBiomeIndex = std::clamp<int64_t>(S.DeepestBiomeIndex, 0, static_cast<int64_t>(D.Tiers.size()) - 1);
+		// D46: a save from before it opens what its run had reached; the next biome's count starts now.
+		P.OpenBiomeIndex = std::clamp<int64_t>(S.OpenBiomeIndex < 0 ? P.DeepestBiomeIndex : S.OpenBiomeIndex, 0,
+			static_cast<int64_t>(D.Tiers.size()) - 1);
+		P.BiomeGoalFor = S.OpenBiomeIndex < 0 ? -1 : S.BiomeGoalFor;
+		P.BiomeGoalMark = std::clamp(S.BiomeGoalMark, 0.0, std::max(P.LifetimeCatnipEver, 0.0));
 		P.PendingSecondHelping = std::max(S.PendingSecondHelping, 0.0);
 		P.KillsThisCycle = std::max<int64_t>(S.KillsThisCycle, 0);
 		P.KillsSinceTithe = std::max<int64_t>(S.KillsSinceTithe, 0);
 		P.bReawakenInProgress = S.bReawakenInProgress;
+		AdvanceOpenBiomes(D, P);
 		return R;
 	}
 
@@ -723,6 +733,9 @@ namespace Pc
 		Key(Body, "prototype_card", bFirst); JsonString(Body, S.PrototypeCard);
 		Key(Body, "cards_taken_this_run", bFirst); JsonInt(Body, S.CardsTakenThisRun);
 		Key(Body, "deepest_biome_index", bFirst); JsonInt(Body, S.DeepestBiomeIndex);
+		Key(Body, "open_biome_index", bFirst); JsonInt(Body, S.OpenBiomeIndex);
+		Key(Body, "biome_goal_for", bFirst); JsonInt(Body, S.BiomeGoalFor);
+		Key(Body, "biome_goal_mark", bFirst); JsonDouble(Body, S.BiomeGoalMark);
 		Key(Body, "pending_second_helping", bFirst); JsonDouble(Body, S.PendingSecondHelping);
 		Key(Body, "kills_this_cycle", bFirst); JsonInt(Body, S.KillsThisCycle);
 		Key(Body, "kills_since_tithe", bFirst); JsonInt(Body, S.KillsSinceTithe);
@@ -860,6 +873,9 @@ namespace Pc
 		Rd.String("prototype_card", S.PrototypeCard);
 		Rd.Int("cards_taken_this_run", S.CardsTakenThisRun);
 		Rd.Int("deepest_biome_index", S.DeepestBiomeIndex);
+		Rd.Int("open_biome_index", S.OpenBiomeIndex);
+		Rd.Int("biome_goal_for", S.BiomeGoalFor);
+		Rd.Double("biome_goal_mark", S.BiomeGoalMark);
 		Rd.Double("pending_second_helping", S.PendingSecondHelping);
 		Rd.Int("kills_this_cycle", S.KillsThisCycle);
 		Rd.Int("kills_since_tithe", S.KillsSinceTithe);

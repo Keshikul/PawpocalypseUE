@@ -1,19 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="256" height="256">
-<g stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round">
-<ellipse cx="64.0" cy="64.0" rx="61.0" ry="61.0" fill="#2A2131" stroke="none"/>
-<ellipse cx="64.0" cy="64.0" rx="55.9" ry="55.9" fill="#F2C65B" stroke="none"/>
-<ellipse cx="64.0" cy="64.0" rx="30.2" ry="30.2" fill="#B6944E" stroke="none"/>
-<polygon points="67.7,70.0 104.5,64.0 67.7,58.0" fill="#2A2131" stroke="none"/>
-<polygon points="60.6,70.2 84.3,99.1 71.1,64.2" fill="#2A2131" stroke="none"/>
-<polygon points="56.9,64.2 43.7,99.1 67.4,70.2" fill="#2A2131" stroke="none"/>
-<polygon points="60.3,58.0 23.5,64.0 60.3,70.0" fill="#2A2131" stroke="none"/>
-<polygon points="67.4,57.8 43.7,28.9 56.9,63.8" fill="#2A2131" stroke="none"/>
-<polygon points="71.1,63.8 84.3,28.9 60.6,57.8" fill="#2A2131" stroke="none"/>
-<polygon points="74.7,67.1 96.9,64.0 74.7,60.9" fill="#8596C3" stroke="none"/>
-<polygon points="66.7,74.9 80.4,92.5 72.0,71.8" fill="#8596C3" stroke="none"/>
-<polygon points="56.0,71.8 47.6,92.5 61.3,74.9" fill="#8596C3" stroke="none"/>
-<polygon points="53.3,60.9 31.1,64.0 53.3,67.1" fill="#8596C3" stroke="none"/>
-<polygon points="61.3,53.1 47.6,35.5 56.0,56.2" fill="#8596C3" stroke="none"/>
-<polygon points="72.0,56.2 80.4,35.5 66.7,53.1" fill="#8596C3" stroke="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" data-look="sticker" data-rim="0.000" data-ink="6.656">
+<g stroke-linejoin="round" stroke-linecap="round">
+<ellipse cx="28.16" cy="53.25" rx="16.13" ry="16.13" fill="#C99A70" stroke="#2A2131" stroke-width="6.66"/>
+<ellipse cx="74.24" cy="53.25" rx="16.13" ry="16.13" fill="#C99A70" stroke="#2A2131" stroke-width="6.66"/>
+<ellipse cx="28.16" cy="53.25" rx="7.37" ry="7.37" fill="#F58BA8" stroke="none"/>
+<ellipse cx="74.24" cy="53.25" rx="7.37" ry="7.37" fill="#F58BA8" stroke="none"/>
+<ellipse cx="51.20" cy="80.90" rx="33.41" ry="27.65" fill="#C99A70" stroke="#2A2131" stroke-width="6.66"/>
+<ellipse cx="51.20" cy="94.72" rx="17.28" ry="11.52" fill="#F3DEC6" stroke="none"/>
+<ellipse cx="37.38" cy="72.83" rx="12.90" ry="12.90" fill="#FFFFFF" stroke="#2A2131" stroke-width="4.35"/>
+<ellipse cx="64.56" cy="70.53" rx="9.45" ry="9.45" fill="#FFFFFF" stroke="#2A2131" stroke-width="4.35"/>
+<ellipse cx="33.69" cy="75.83" rx="4.38" ry="4.38" fill="#2A2131" stroke="none"/>
+<ellipse cx="67.10" cy="67.30" rx="3.23" ry="3.23" fill="#2A2131" stroke="none"/>
+<ellipse cx="51.20" cy="86.89" rx="3.46" ry="3.46" fill="#F58BA8" stroke="none"/>
+<ellipse cx="51.20" cy="97.48" rx="4.84" ry="6.22" fill="#2A2131" stroke="none"/>
+<polygon points="79.40,114.57 76.25,106.51 74.69,98.72 74.64,91.30 76.02,84.32 78.72,77.87 82.65,72.04 87.74,66.91 93.87,62.55 100.98,59.06 108.95,56.52 111.25,64.49 112.31,72.22 112.16,79.62 110.82,86.60 108.32,93.07 104.69,98.94 99.95,104.11 94.14,108.51 87.28,112.02" fill="#5DB33D" stroke="#2A2131" stroke-width="6.66"/>
+<polyline points="82.25,108.47 103.26,68.73" fill="none" stroke="#2A2131" stroke-width="3.17"/>
+<polygon points="78.08,50.29 79.46,44.58 81.63,39.66 84.48,35.52 87.96,32.18 91.96,29.66 96.41,27.95 101.23,27.07 106.33,27.04 111.62,27.87 117.03,29.56 115.21,34.87 112.80,39.57 109.84,43.62 106.38,46.97 102.48,49.59 98.19,51.43 93.55,52.47 88.62,52.65 83.45,51.93" fill="#5DB33D" stroke="#2A2131" stroke-width="6.66"/>
+<polyline points="82.03,48.01 109.13,34.12" fill="none" stroke="#2A2131" stroke-width="2.15"/>
+<polygon points="15.36,11.52 15.89,13.29 16.56,14.93 17.36,16.43 18.31,17.79 19.39,19.01 20.61,20.09 21.97,21.04 23.47,21.84 25.11,22.51 26.88,23.04 25.11,23.57 23.47,24.24 21.97,25.04 20.61,25.99 19.39,27.07 18.31,28.29 17.36,29.65 16.56,31.15 15.89,32.79 15.36,34.56 14.83,32.79 14.16,31.15 13.36,29.65 12.41,28.29 11.33,27.07 10.11,25.99 8.75,25.04 7.25,24.24 5.61,23.57 3.84,23.04 5.61,22.51 7.25,21.84 8.75,21.04 10.11,20.09 11.33,19.01 12.41,17.79 13.36,16.43 14.16,14.93 14.83,13.29" fill="#FFFFFF" stroke="#2A2131" stroke-width="3.84"/>
 </g>
 </svg>

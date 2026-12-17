@@ -297,10 +297,10 @@ TEST_CASE("Extras: the Catnip Bomb card goes off on every Nth kill")
 {
 	const Pc::PcGameData& D = Game();
 	Extra A(D, -5000.0, -5000.0);
-	A.P.CardLevels["catnip_bomb"] = 4; // every 15th
+	A.P.CardLevels["catnip_bomb"] = 4; // every 30th (D49; was every 15th)
 	A.Refresh();
 	const int64_t Every = static_cast<int64_t>(Pc::CardEffectBestLow(D, A.P, Pc::CardEffect::CATNIP_BOMB_EVERY));
-	REQUIRE(Every == 15);
+	REQUIRE(Every == 30);
 	auto Kill = [&A](int64_t N)
 	{
 		for (int64_t K = 0; K < N; ++K)
@@ -315,6 +315,65 @@ TEST_CASE("Extras: the Catnip Bomb card goes off on every Nth kill")
 	CHECK(A.Of(Pc::PcFieldEventKind::CatnipBomb).size() == 1);
 	Kill(Every);
 	CHECK(A.Of(Pc::PcFieldEventKind::CatnipBomb).size() == 2);
+}
+
+// The designer, 2026-12-16 (worklist B1, question 4: "Yes"): a bomb's own kills do not count toward the next bomb. Before,
+// a bomb that killed Every enemies set off the next one where the Every-th died, in the same step, and Overflow dropped a
+// bomb for every overshot kill inside a bomb: a chain with no end but the field (the playtest: "way too strong").
+TEST_CASE("Extras: a Catnip bomb's own kills never set off another bomb, by the card's count or by Overflow")
+{
+	const Pc::PcGameData& D = Game();
+	for (const bool bOverflow : { false, true })
+	{
+		CAPTURE(bOverflow);
+		Extra A(D); // the cat at (800, 450), no aura: only the paw and the bombs deal damage
+		if (bOverflow)
+		{
+			A.P.BranchLevels["overflow"] = 1; // a kill overshooting x10 its health drops a bomb
+		}
+		else
+		{
+			A.P.CardLevels["catnip_bomb"] = 4; // every 15th kill
+		}
+		A.Refresh();
+		A.F.Stats.CritChance = 0.0;
+		// The paw's victim, in its reach: its kill drops the one bomb (the 15th kill, or a huge overshoot).
+		const int32_t Victim = A.Mouse("alley_mouse", 830.0, 450.0, 1e-9);
+		A.F.MaxHp[static_cast<size_t>(Victim)] = 1e-9;
+		if (!bOverflow)
+		{
+			A.F.KillsSinceBomb = static_cast<int64_t>(Pc::CardEffectBestLow(D, A.P, Pc::CardEffect::CATNIP_BOMB_EVERY)) - 1;
+		}
+		// Forty frail enemies past the paw's reach, inside the bomb's.
+		std::vector<int32_t> Crowd;
+		for (int K = 0; K < 40; ++K)
+		{
+			const int32_t S = A.Mouse("alley_mouse", 960.0 + 2.0 * K, 430.0 + K, 1e-9);
+			A.F.MaxHp[static_cast<size_t>(S)] = 1e-9;
+			REQUIRE(std::hypot(960.0 + 2.0 * K - 830.0, 430.0 + K - 450.0) < D.Code.CatnipBombRadius);
+			Crowd.push_back(S);
+		}
+		const int64_t KillsBefore = A.P.LifetimeKills;
+		A.F.StrikeTimer = 10.0; // a swipe is due
+		A.Steps(1);
+		REQUIRE_FALSE(A.F.Active[static_cast<size_t>(Victim)]);
+		CHECK(A.Of(Pc::PcFieldEventKind::CatnipBomb).size() == 1);
+		CHECK(std::none_of(Crowd.begin(), Crowd.end(), [&A](int32_t S) { return A.F.Active[static_cast<size_t>(S)] != 0; }));
+		CHECK(A.P.LifetimeKills - KillsBefore == 41); // every one of them still a kill
+		// The bomb's kills say so (pawsim counts the bomb's share of the kills); the paw's victim does not.
+		const std::vector<Pc::PcFieldEvent> Kills = A.Of(Pc::PcFieldEventKind::Killed);
+		REQUIRE(Kills.size() == 41);
+		CHECK(std::count_if(Kills.begin(), Kills.end(), [](const Pc::PcFieldEvent& E) { return (E.Flags & Pc::FieldFlag::Bomb) != 0; }) == 40);
+		CHECK(A.F.KillsSinceBomb == 0);               // the count began again at the victim; the bomb's forty are not in it
+		CHECK_FALSE(A.F.bInBomb);
+		// The next ordinary kill counts from there.
+		if (!bOverflow)
+		{
+			A.Mouse("alley_mouse", 100.0, 100.0, 1e-9);
+			Pc::KillAllEnemies(A.F, A.D, A.P, A.In);
+			CHECK(A.F.KillsSinceBomb == 1);
+		}
+	}
 }
 
 TEST_CASE("Extras: Long Lunch pays its bank on a kill and empties it; Levy pays every levy_every kills")
@@ -381,21 +440,65 @@ TEST_CASE("Extras: a mouse that walks off recovers Scavenge + Pickpocket of its 
 	CHECK(G.P.Catnip == Catnip);
 }
 
-TEST_CASE("Extras: the Pied Piper summons every mouse on a ring around the cat; Sixth Sense's foreseen spawn arrives as foreseen")
+TEST_CASE("Extras: the Pied Piper summons 1 in 3 mice on a ring around the cat, the rest from the edges; Sixth Sense's foreseen spawn arrives as foreseen")
 {
-	const Pc::PcGameData& D = Game();
-	Extra A(D, 800.0, 450.0, true);
+	// Playtest 2026-12-13 (note 29; designer: "1 in 3"): over 3000 spawns a third on the ring (280 px out), the rest on an
+	// edge, nothing anywhere else. The game's data, with room on the field for every one of them.
+	Pc::PcGameData Roomy = Game();
+	Roomy.Code.MaxLiveEnemies = 1000000;
+	CHECK(Roomy.Code.PiedPiperOneIn == 3);
+	Extra A(Roomy, 800.0, 450.0, true);
 	A.P.BranchLevels["pied_piper"] = 1; // 280 px
 	A.Refresh();
-	A.Steps(60 * 20);
-	const std::vector<Pc::PcFieldEvent> Spawns = A.Of(Pc::PcFieldEventKind::Spawned);
+	int Ring = 0, Edge = 0, Elsewhere = 0;
+	const Pc::PcRect& B = A.F.Bounds;
+	const double Inset = Roomy.Code.SpawnEdgeInset;
+	for (int Guard = 0; Guard < 200000 && Ring + Edge + Elsewhere < 3000; ++Guard)
+	{
+		A.F.SpawnTimeLeft = -1e-9; // a batch every step
+		A.Steps(1);
+		for (const Pc::PcFieldEvent& E : A.Of(Pc::PcFieldEventKind::Spawned))
+		{
+			const double Out = std::hypot(E.X - 800.0, E.Y - 450.0);
+			// On an edge: Inset in from one of the four (near a corner it is nearer the other edge than that).
+			const bool bOnEdge = std::fabs(E.X - B.X - Inset) < 1e-6 || std::fabs(B.Right() - E.X - Inset) < 1e-6
+				|| std::fabs(E.Y - B.Y - Inset) < 1e-6 || std::fabs(B.Bottom() - E.Y - Inset) < 1e-6;
+			if (std::fabs(Out - 280.0) < 1e-6)
+			{
+				++Ring;
+			}
+			else if (bOnEdge)
+			{
+				++Edge;
+			}
+			else
+			{
+				++Elsewhere;
+			}
+		}
+		A.F.Events.clear();
+	}
+	const int N = Ring + Edge + Elsewhere;
+	REQUIRE(N >= 3000);
+	CHECK(Elsewhere == 0);
+	CHECK(static_cast<double>(Ring) / N == doctest::Approx(1.0 / 3.0).epsilon(0.09)); // 1/3 +- 3 points
+	CHECK(Edge > Ring);
+
+	// The first try's rule (the replays): every one on the ring.
+	Pc::PcGameData Every = Roomy;
+	Every.Code.PiedPiperOneIn = 1;
+	Extra All(Every, 800.0, 450.0, true);
+	All.P.BranchLevels["pied_piper"] = 1;
+	All.Refresh();
+	All.Steps(60 * 20);
+	const std::vector<Pc::PcFieldEvent> Spawns = All.Of(Pc::PcFieldEventKind::Spawned);
 	REQUIRE(Spawns.size() > 5);
 	for (const Pc::PcFieldEvent& E : Spawns)
 	{
 		CHECK(std::hypot(E.X - 800.0, E.Y - 450.0) == doctest::Approx(280.0));
 	}
 
-	Extra S(D, -5000.0, -5000.0, true);
+	Extra S(Game(), -5000.0, -5000.0, true);
 	S.P.BranchLevels["sixth_sense"] = 1;
 	S.Refresh();
 	int Checked = 0;

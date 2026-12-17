@@ -70,6 +70,34 @@ namespace PcTest
 		Out.Code.BossSummonFree = 0;
 		return Out;
 	}
+
+	// Today's data under the rules before D46 (2026-12-14): a biome opens on THIS RUN's Catnip and re-locks behind a boss
+	// on a Reawaken, a kill pays whole Catnip, Execute is the paw's alone. For the tests of those rules, which the switch
+	// (d46_rules 0), the recorded replays and the old saves still run. D46's own rules: PcD46Tests.cpp.
+	inline Pc::PcGameData BeforeD46(const Pc::PcGameData& Today)
+	{
+		Pc::PcGameData Out = Today;
+		Out.Code.D46Rules = 0;
+		return Out;
+	}
+
+	// Today's data with Legacy as it was recorded (starting shop levels and a starting biome; D46 left it the Catnip
+	// alone): for the tests of what those two channels do when a row has them.
+	inline Pc::PcGameData WithRecordedLegacy(const Pc::PcGameData& Today)
+	{
+		Pc::PcGameData Out = Today;
+		const Pc::PcSkillBranch* Old = RecordedData().FindBranch("legacy");
+		REQUIRE(Old);
+		for (Pc::PcSkillBranch& B : Out.Branches)
+		{
+			if (B.Id == "legacy")
+			{
+				B = *Old;
+			}
+		}
+		Out.RebuildIndex();
+		return Out;
+	}
 }
 
 #endif

@@ -293,7 +293,7 @@ def parse_tres(path: Path) -> dict:
 # Data model — field names mirror the GDScript Resource classes
 # --------------------------------------------------------------------------
 
-MULTIPLICATIVE, ADDITIVE = 0, 1
+MULTIPLICATIVE, ADDITIVE, DIMINISHING = 0, 1, 2   # DIMINISHING (D46): a share of what is left each level
 
 
 @dataclass
@@ -316,6 +316,8 @@ class Upgrade:
         # GameState._effect_total()
         if self.effect_type == MULTIPLICATIVE:
             return self.effect_per_level**level
+        if self.effect_type == DIMINISHING or getattr(self, "asym", False):
+            return 1.0 - (1.0 - self.effect_per_level) ** level   # PcStats EffectTotal (D46): never 1
         return self.effect_per_level * level
 
     def effective_cap(self, floors: int = 0, reawakens: int = 0) -> float:
@@ -603,7 +605,7 @@ _CSV_LIST_COLUMNS = {
 }
 # Enums are written by NAME (docs/06 §3); these are the ones the sim reads as numbers, with the Godot enum order.
 _CSV_ENUMS = {
-    ("UpgradeData", "effect_type"): ["MULTIPLICATIVE", "ADDITIVE"],
+    ("UpgradeData", "effect_type"): ["MULTIPLICATIVE", "ADDITIVE", "DIMINISHING"],
     ("EnemyData", "movement"): ["GROUND", "FLIER"],
 }
 
@@ -663,6 +665,11 @@ def load_game_data_csv() -> GameData:
     MAX_GOLDEN_CHANCE = float(consts["max_golden_chance"])
     BOSS_SUMMON_FREE = consts.get("boss_summon_free", "0").strip() not in ("", "0")
     RETIRED_BRANCHES = {x for x in consts.get("retired_branches", "").split(";") if x}
+    # D46 (CodeConstants d46_rules): biomes stay open and open one at a time, Catnip banked in fractions, Execute for
+    # every damage source and on a boss at execute_boss_share. The model's side of those rules is tools/econ_b2.py.
+    if consts.get("d46_rules", "0").strip() not in ("", "0"):
+        import econ_b2
+        econ_b2.install_d46(sys.modules[__name__], float(consts.get("execute_boss_share", "0.5")))
     enemies = {d["id"]: d for d in _csv_rows("EnemyData")}
     bosses = {d["id"]: d for d in _csv_rows("BossData")}
 

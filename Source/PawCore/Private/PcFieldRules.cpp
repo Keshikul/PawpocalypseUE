@@ -200,7 +200,8 @@ namespace Pc
 	PcEnemySpawnStats EnemySpawnStats(const PcGameData& D, const PcProgress& P, const PcEnemy& Enemy)
 	{
 		PcEnemySpawnStats Out;
-		Out.Hp = Enemy.Hp * CardCostMultiplier(D, P, CardCost::MOUSE_HP) * WaveHpMultiplier(D, P);
+		Out.Hp = Enemy.Hp * CardCostMultiplier(D, P, CardCost::MOUSE_HP) * WaveHpMultiplier(D, P) * BiomeHpMultiplier(D, P)
+			* ReawakenEnemyHpMultiplier(D, P);
 		Out.MaxHp = Out.Hp;
 		Out.WaveRewardMultiplier = WaveRewardMultiplier(D, P);
 		Out.SpeedMultiplier = CardCostMultiplier(D, P, CardCost::MOUSE_SPEED);

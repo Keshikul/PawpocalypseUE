@@ -6,10 +6,15 @@
 // independence test runs the very loop the game runs.
 //
 // Ownership: the data and the progress belong to UPawGameSubsystem and are passed in; the sim owns the field.
+//
+// The rules of a step and of the player's acts are PawCore's (Pc::PcRealm, PcRealm.h, 2026-12-16): this adds the real
+// clock (the accumulator, the spiral-of-death guard, the game speed, the pause), the snapshots and the measurements. The
+// economy forecaster pawsim runs the same PcRealm headless.
 
 #include "CoreMinimal.h"
 
 #include "PcField.h"
+#include "PcRealm.h"
 
 #include <vector>
 
@@ -19,25 +24,20 @@ namespace Pc
 	struct PcProgress;
 }
 
-struct PAWPOCALYPSE_API FPawRealmSim
+// Pc::PcRealm holds the field, the input (the cat and the settings, written by the game once per frame), the bounds, the
+// base seed, the travel count and the achievements earned and not yet drained.
+struct PAWPOCALYPSE_API FPawRealmSim : Pc::PcRealm
 {
-	static constexpr double Step = 1.0 / 60.0;
 	// The spiral-of-death guard: a frame never runs more steps than this; the time beyond is dropped (docs/03 §5).
 	static constexpr int32 MaxStepsPerFrame = 8;
 
-	Pc::PcField Field;
-	Pc::PcFieldInput Input;          // the cat and the settings, written by the game once per frame
-	Pc::PcRect Bounds{ 0.0, 0.0, 1920.0, 1080.0 };
 	double GameSpeed = 1.0;          // 1 in play; the cheat's 2x / 5x; never World Time Dilation
 	bool bPaused = false;            // the pause menu, the skill tree, a card pick: the accumulator stops
-	uint64 BaseSeed = 1;             // each biome begun takes BaseSeed + its ordinal: a session replays from its seed
 
 	// Every event of the last Advance, oldest first (the steps' drains in order).
 	std::vector<Pc::PcFieldEvent> FrameEvents;
-	// Achievements earned and not yet drained, in earn order (AchievementManager.achievement_earned). Godot re-scans on every
-	// kill, currency change, purchase, Reawaken, boss and branch level; the realm re-scans after every fixed step, which
-	// sees all of those within the step, and the subsystem after every progress change made outside the field.
-	std::vector<std::string> EarnedAchievements;
+	// Pc::RealmEvaluateAchievements: the realm re-scans after every fixed step, which sees all of those within the step,
+	// and the subsystem after every progress change made outside the field.
 	void EvaluateAchievements(const Pc::PcGameData& D, Pc::PcProgress& P);
 
 	// Measurements (the debug HUD; the travel test).
@@ -46,7 +46,6 @@ struct PAWPOCALYPSE_API FPawRealmSim
 	double LastTravelMs = 0.0;
 	double WorstTravelMs = 0.0;
 	double LastStepsMs = 0.0;        // the last frame's steps, all of them
-	int64 Travels = 0;
 
 	// The current biome again (a fresh field there): the realm's first frame, and a New Game.
 	void Start(const Pc::PcGameData& D, Pc::PcProgress& P);
@@ -58,6 +57,9 @@ struct PAWPOCALYPSE_API FPawRealmSim
 	// TierController._on_reawakened(): kittens re-counted, stats rebuilt, the boss dismissed. No travel: the HUD takes
 	// the player to the starting biome after the spend step (Territory wins, designer 2026-11-01).
 	void OnReawakened(const Pc::PcGameData& D, Pc::PcProgress& P);
+	// The end of a Reawaken (Pc::RealmEndReawaken): the flag cleared, the travel to the starting biome, then the new
+	// field's snapshot and the travel's time.
+	void EndReawaken(const Pc::PcGameData& D, Pc::PcProgress& P);
 
 	// One real frame: the steps it owes (at most MaxStepsPerFrame), each followed by the play clock and the drain of its
 	// events. A TravelRequested from the field travels at once; the remaining steps run in the new biome. Returns the
@@ -77,7 +79,8 @@ struct PAWPOCALYPSE_API FPawRealmSim
 
 private:
 	void Snapshot();
-	void BeginHere(const Pc::PcGameData& D, Pc::PcProgress& P, const std::string& TierId);
+	// After a biome is begun (Pc::RealmStart / RealmTravel): the snapshot, and the travel's time since T0.
+	void Begun(double T0);
 
 	double Accumulator = 0.0;
 

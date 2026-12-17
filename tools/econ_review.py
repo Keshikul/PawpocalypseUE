@@ -35,6 +35,7 @@ from pathlib import Path
 PROJ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJ / "tools"))
 import pawsim as P  # noqa: E402
+import econ_b2 as B2  # noqa: E402
 
 OUT = PROJ.parent / "build" / "econ"
 
@@ -306,6 +307,8 @@ def _keepbait(P):
 PRESETS = {
     "today": "",
     "before_d17": "relock+inc0+uni1+kitold+unl0.02+hpold",
+    # The playtest of 2026-12-13 (B2, docs/ECONOMY-REVIEW-2026-12-13.md) is in Data/ since D46 (2026-12-14): `today` is it,
+    # and its stop-1 preset "b2" (levers over the data before it) is gone.
 }
 
 # Boss HP before D17 E6 (Data/BossData.csv on 2026-11-12, before the re-pricing).
@@ -493,7 +496,7 @@ def apply(name, g, P, RULES):
             tier_s, f = lever[2:].split("x")
             t = g.tiers[int(tier_s) - 1]
             t.boss["total_hp"] = float(t.boss["total_hp"]) * float(f)
-        elif lever:
+        elif lever and not B2.apply_b2(lever, g, P, lambda: STATE):  # the playtest of 2026-12-13 (tools/econ_b2.py)
             raise SystemExit(f"unknown lever {lever}")
 
 

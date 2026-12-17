@@ -30,10 +30,11 @@ namespace Pc
 		constexpr double EvolutionTopDamageMultiplier = 128.0;
 		constexpr double EvolutionTopDamageTolerance = 2.0;
 
-		// check_resources.gd (Numbers Doc §4): catnip_per_kill = 0.0433 x HP in the second biome, the per-HP curve then
-		// declining by 3.40/3.90 per biome (HP x3.90, reward x3.40 per biome: each biome needs 1.15x more DPS per unit of
-		// income). NOT a band: breaking "rewards track HP" once made the game mathematically uncompletable.
-		constexpr double CatnipPerHp = 0.0433;
+		// check_resources.gd (Numbers Doc §4): catnip_per_kill = a tenth of HP in the Backyard, the per-HP curve then
+		// declining by 3.40/3.90 per biome (each biome needs 1.15x more DPS per unit of income). NOT a band: breaking
+		// "rewards track HP" once made the game mathematically uncompletable. D46 (2026-12-14): 0.1, was 0.0433 (with
+		// Catnip banked in fractions a Backyard kill no longer rounds up to 1; a 10 HP mouse pays 1).
+		constexpr double CatnipPerHp = 0.1;
 		constexpr double RewardHpDivergence = 3.40 / 3.90;
 		constexpr double CatnipTolerance = 0.02;
 		// Signatures pay double the tier's common Catnip and carry 2.5x its HP.
@@ -59,8 +60,11 @@ namespace Pc
 		constexpr size_t SpawnLadderFirstStep = 2;
 		// A bait gate is a design bound, not a mirror of an engine ceiling: past 400,000 kills it is a wall.
 		constexpr double MaxBaitGateKills = 400000.0;
-		// Uncapped multiplicative shop lines: the SUM of return exponents log(effect)/log(growth) <= 0.80. Over 1.0
-		// income reaches infinity in finite time and no HP figure can fix it (measured 1.986 on 2026-08-24).
+		// The uncapped multiplicative shop lines that multiply INCOME together (Currency Find x Spawn Rate: what a
+		// spawn-bound player earns): the SUM of their return exponents log(effect)/log(growth) <= 0.80. Over 1.0 income
+		// reaches infinity in finite time and no HP figure can fix it (measured 1.986 on 2026-08-24). D46 (2026-12-14,
+		// "no caps"): the damage lines are out of the sum. They raise income only while the player kills slower than
+		// enemies arrive, which ends at the spawn rate; each still has to cost more per point of effect (upgrade.runaway).
 		constexpr double ExponentBudget = 0.80;
 		// Fraction lines (cap in 0..1) must stay under 0.9 at the deepest biome (7 floors of growth) after 12 Reawakens.
 		constexpr double FractionCeiling = 0.9;
@@ -68,9 +72,13 @@ namespace Pc
 		constexpr double DeepestReawakens = 12.0;
 		// The kittens' return exponent may run hotter than the paw's, never more than 0.02 colder.
 		constexpr double KittenExponentSlack = 0.02;
-		// Reward bounds of a biome: below 1.0 it pays worse than the Backyard; over 4.0 it dwarfs every earlier one.
+		// Reward bounds of a biome: below 1.0 it pays worse than the Backyard. The ceiling was 4.0 until 2026-12-14: with
+		// hp_multiplier a deep biome's enemies are hundreds of times tougher and pay several times more (never the full
+		// HP multiple: that fed Stardust and ran away in the soak of 2026-12-14, biome 12 at minute 129).
 		constexpr double RewardMultiplierMin = 1.0;
-		constexpr double RewardMultiplierMax = 4.0;
+		constexpr double RewardMultiplierMax = 200.0;
+		// What a biome may pay with enemies at their data HP (the whole ceiling until 2026-12-14).
+		constexpr double RewardMultiplierPlain = 4.0;
 		// Cards: every flavour holds 4 cards, exactly one with a cost, except the DECK flavour (none).
 		constexpr int CardsPerFlavour = 4;
 		constexpr int CostCardsPerFlavour = 1;
@@ -215,6 +223,28 @@ namespace Pc
 					C.Fail("upgrade.runaway", Where + " is uncapped multiplicative with effect_per_level " + Num(U.EffectPerLevel)
 						+ " >= cost_growth " + Num(U.CostGrowth) + "; it gets cheaper per point of effect forever");
 				}
+				// D46: an uncapped ADDITIVE line whose price does not rise is bought without end for the same money.
+				if (U.Cap < 0.0 && U.EffectType == UpgradeEffectType::ADDITIVE && U.CostGrowth <= 1.0)
+				{
+					C.Fail("upgrade.runaway", Where + " is uncapped additive with cost_growth " + Num(U.CostGrowth) + " <= 1");
+				}
+				// D46: a share of what is left each level. The step is a share (0..1, never all of it), the price rises, and
+				// the line has no cap: it cannot reach 1.
+				if (U.EffectType == UpgradeEffectType::DIMINISHING)
+				{
+					if (!(U.EffectPerLevel > 0.0 && U.EffectPerLevel < 1.0))
+					{
+						C.Fail("upgrade.diminishing_step", Where + " takes " + Num(U.EffectPerLevel) + " of what is left; a share must be in (0, 1)");
+					}
+					if (U.CostGrowth <= 1.0)
+					{
+						C.Fail("upgrade.runaway", Where + " is a diminishing line with cost_growth " + Num(U.CostGrowth) + " <= 1");
+					}
+					if (U.Cap >= 0.0)
+					{
+						C.Fail("upgrade.diminishing_cap", Where + " has a cap on a line that cannot reach 100 %");
+					}
+				}
 			}
 		}
 
@@ -297,9 +327,15 @@ namespace Pc
 					}
 				}
 				// The one term deliberately allowed to diverge from the HP curve, so it is bounded instead of tracked.
-				if (T.RewardMultiplier < RewardMultiplierMin || T.RewardMultiplier > RewardMultiplierMax)
+				if (T.RewardMultiplier < RewardMultiplierMin || T.RewardMultiplier > RewardMultiplierMax
+					|| T.RewardMultiplier > RewardMultiplierPlain * std::max(T.HpMultiplier, 1.0))
 				{
-					C.Fail("tier.reward_multiplier", Where + " reward_multiplier " + Num(T.RewardMultiplier) + " outside 1.0..4.0");
+					C.Fail("tier.reward_multiplier", Where + " reward_multiplier " + Num(T.RewardMultiplier) + " outside 1.0..200.0, or over 4.0 x its hp_multiplier (pay must not outrun HP)");
+				}
+				// Never under 1: a biome softer than its enemies' data.
+				if (T.HpMultiplier < 1.0)
+				{
+					C.Fail("tier.hp_multiplier", Where + " hp_multiplier " + Num(T.HpMultiplier) + " under 1");
 				}
 				if (T.CatnipToUnlock < 0.0)
 				{
@@ -678,11 +714,15 @@ namespace Pc
 				{
 					continue;
 				}
+				if (U.TargetStat != UpgradeTargetStat::CURRENCY_FIND && U.TargetStat != UpgradeTargetStat::SPAWN_RATE)
+				{
+					continue;
+				}
 				Total += ReturnExponent(U);
 			}
 			if (Total > ExponentBudget)
 			{
-				C.Fail("upgrade.exponent_budget", "the uncapped multiplicative lines sum to a return exponent of " + Num(Total) + " against 0.80");
+				C.Fail("upgrade.exponent_budget", "the uncapped income lines sum to a return exponent of " + Num(Total) + " against 0.80");
 			}
 
 			// D17 E3: Catnip x the Reawaken multiplier ^ reawaken_catnip_exponent. At 1 or more, Catnip feeds the Stardust
@@ -691,6 +731,14 @@ namespace Pc
 			if (!(CatnipExponent >= 0.0 && CatnipExponent < 1.0))
 			{
 				C.Fail("reawaken.catnip_exponent", "reawaken_catnip_exponent " + Num(CatnipExponent) + " is not in [0, 1)");
+			}
+			// Enemies grow with each Reawaken: never softer, and the pay by less than the HP (the full multiple fed Stardust
+			// and ran away in the soak of 2026-12-14). A scale of 0 switches it off.
+			const double EnemyScale = D.Reawaken.EnemyGrowthScale, EnemyHp = D.Reawaken.EnemyHpExponent, EnemyPay = D.Reawaken.EnemyRewardExponent;
+			if (!(EnemyScale >= 0.0) || !(D.Reawaken.EnemyGrowthKnee >= 1.0) || !(EnemyHp >= 0.0) || !(EnemyPay >= 0.0) || (EnemyScale > 0.0 && EnemyHp > 0.0 && !(EnemyPay < EnemyHp)))
+			{
+				C.Fail("reawaken.enemy_growth", "enemy_growth_scale " + Num(EnemyScale) + ", enemy_hp_exponent " + Num(EnemyHp)
+					+ ", enemy_reward_exponent " + Num(EnemyPay) + ": none under 0, enemy_growth_knee at least 1, the pay's under the HP's");
 			}
 		}
 	}
@@ -752,7 +800,8 @@ namespace Pc
 			"ids.empty", "ids.duplicate", "ids.lower_case",
 			"job.neutral", "job.free_gift", "job.no_name", "job.no_description", "job.wrong_art", "job.drop_and_gate", "ref.job_biome",
 			"upgrade.cap_growth_on_uncapped", "upgrade.cap_growth_negative", "upgrade.fraction_ceiling", "upgrade.runaway",
-			"tier.spawn_pool", "ref.spawn_pool", "tier.reward_multiplier", "tier.catnip_to_unlock", "tier.golden", "ref.golden",
+			"upgrade.diminishing_step", "upgrade.diminishing_cap",
+			"tier.spawn_pool", "ref.spawn_pool", "tier.reward_multiplier", "tier.hp_multiplier", "tier.catnip_to_unlock", "tier.golden", "ref.golden",
 			"tier.no_waves", "tier.skill_tick", "tier.spawn_rate", "tier.stage_gate", "ref.boss", "boss.hp", "boss.bait_price", "boss.bait_gate",
 			"tier.boss_realms", "boss.phases",
 			"enemy.hp", "enemy.reward_scaling",
@@ -760,7 +809,7 @@ namespace Pc
 			"achievement.threshold", "achievement.target", "achievement.stardust",
 			"branch.levels", "ref.branch_parent", "branch.parent_required", "ref.branch_exclusive", "ref.branch_job", "ref.branch_boss", "branch.cycle",
 			"card.levels", "card.description", "card.cost", "card.weight", "card.monotone", "card.deck_shape",
-			"upgrade.damage_lines", "tier.spawn_ladder", "upgrade.exponent_budget", "reawaken.catnip_exponent",
+			"upgrade.damage_lines", "tier.spawn_ladder", "upgrade.exponent_budget", "reawaken.catnip_exponent", "reawaken.enemy_growth",
 			"code.stage_ladder", "code.range",
 		};
 		return Rules;

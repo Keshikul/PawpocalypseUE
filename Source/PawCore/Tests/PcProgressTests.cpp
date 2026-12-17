@@ -705,7 +705,7 @@ TEST_CASE("D17 E1/E2: a Reawaken keeps a beaten boss beaten and the Bait earned 
 {
 	// Designer, 2026-11-12 (docs/ECONOMY-REVIEW-2026-11-12.md): Godot re-locked passage on every Reawaken and cleared the
 	// Bait with the waves, so every run re-farmed 40 Bait for every boss already beaten: 52 % of the game.
-	const Pc::PcGameData& D = Game();
+	const Pc::PcGameData D = PcTest::BeforeD46(Game()); // the biome behind opens on this run's Catnip (D46 off)
 	const std::string First = D.Code.BossRealms[0];
 	const std::string Second = D.Code.BossRealms[1];
 	const Pc::PcTier* SecondTier = nullptr;

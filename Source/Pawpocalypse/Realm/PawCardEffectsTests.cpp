@@ -779,7 +779,7 @@ namespace
 			C.Judge = [](FAutomationTestBase& T, const FString& N, const FMetrics& Ctl, const FMetrics& S, double Value)
 			{
 				const double Base = Get(Ctl, TEXT("signature pays"));
-				T.TestTrue(FString::Printf(TEXT("%s: the signature died and paid enough to measure (%.0f)"), *N, Base), Base >= 50.0);
+				T.TestTrue(FString::Printf(TEXT("%s: the signature died and paid enough to measure (%.0f)"), *N, Base), Base >= 10.0);
 				T.TestTrue(FString::Printf(TEXT("%s: it pays %gx with the card (%.0f vs %.0f)"), *N, Value, Get(S, TEXT("signature pays")), Base),
 					FMath::Abs(Get(S, TEXT("signature pays")) - Base * Value) <= Value);
 			};

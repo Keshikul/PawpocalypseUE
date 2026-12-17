@@ -303,6 +303,62 @@ bool FPawTreeBrowseTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPawTreeLadderTest, "Pawpocalypse.UI.Tree.LadderForSale", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPawTreeLadderTest::RunTest(const FString& Parameters)
+{
+	// Playtest 2026-12-13 (note 30): a skill with more levels says it can be bought again. Bought once with its next level
+	// affordable: the gold ring and halo, its next price on a yellow chip, its level chip, its owned card inside the ring.
+	FTreeWorld W;
+	if (!W.Open(*this))
+	{
+		W.Close();
+		return false;
+	}
+	const Pc::PcSkillBranch* B = W.D().FindBranch("instinct");
+	if (!TestTrue(TEXT("instinct is a ladder"), B && Pc::BranchMaxLevel(*B) > 1))
+	{
+		W.Close();
+		return false;
+	}
+	W.P().BranchLevels["instinct"] = 1;
+	W.P().Stardust = Pc::NextBranchCost(W.D(), W.P(), "instinct");
+	UPawSkillTreeScreen* Tree = W.OpenTree(*this, false);
+	UPawTreeNode* Node = Tree ? Tree->GetNode(TEXT("instinct")) : nullptr;
+	if (!TestNotNull(TEXT("the instinct node"), Node))
+	{
+		W.Close();
+		return false;
+	}
+	TestTrue(TEXT("bought once, the next level affordable: READY"), Node->GetState() == Pc::PcTreeNodeState::Ready);
+	TestTrue(TEXT("with its halo"), Tree->IsHaloShown(TEXT("instinct")));
+	TestEqual(TEXT("its next price on a chip"), Node->GetPrice().ToString(),
+		PawText::Amount(Pc::NextBranchCost(W.D(), W.P(), "instinct")).ToString());
+	TestTrue(TEXT("yellow: it can be paid"), Node->GetLook().bAffordable);
+	TestFalse(TEXT("and its level chip"), Node->GetCounter().IsEmpty());
+	TestTrue(TEXT("its owned card inside the gold ring"), Node->GetFrameFill().Equals(Node->GetLook().Card)
+		&& Node->GetFrameEdge().Equals(PawTokens::UI_TREE_READY_RING));
+	Tree->PressClose();
+	// Out of reach: owned, no price.
+	W.P().Stardust = 0.0;
+	Tree = W.OpenTree(*this, false);
+	Node = Tree ? Tree->GetNode(TEXT("instinct")) : nullptr;
+	TestTrue(TEXT("broke: owned"), Node && Node->GetState() == Pc::PcTreeNodeState::Owned && !Tree->IsHaloShown(TEXT("instinct")));
+	TestTrue(TEXT("broke: no price"), Node && Node->GetPrice().IsEmpty());
+	if (Tree)
+	{
+		Tree->PressClose();
+	}
+	// Maxed: owned however rich.
+	W.P().BranchLevels["instinct"] = Pc::BranchMaxLevel(*B);
+	W.P().Stardust = 1e12;
+	Tree = W.OpenTree(*this, false);
+	Node = Tree ? Tree->GetNode(TEXT("instinct")) : nullptr;
+	TestTrue(TEXT("maxed: owned, no price"), Node && Node->GetState() == Pc::PcTreeNodeState::Owned && Node->GetPrice().IsEmpty());
+	W.Close();
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPawTreeTipOnceTest, "Pawpocalypse.UI.Tree.TipOnce", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
 // Review CR9: the tooltip's lines are built when its node or its numbers change, not every frame (NativeTick only places
@@ -426,7 +482,9 @@ bool FPawTreeSpendTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("a press buys one level"), Tree->PressNode(Id));
 	TestEqual(TEXT("at its price"), P.Stardust, Before - Price, 1e-6);
 	TestEqual(TEXT("one level"), Pc::BranchLevel(P, Cheapest), static_cast<int64_t>(1));
-	TestTrue(TEXT("the node turns owned"), Tree->GetNode(Id)->GetState() == Pc::PcTreeNodeState::Owned);
+	// Owned, or READY again while a ladder's next level is for sale (playtest 2026-12-13, note 30).
+	TestTrue(TEXT("the node turns owned"), Tree->GetNode(Id)->GetState()
+		== (Pc::TreeCanBuyNow(D, P, Cheapest) ? Pc::PcTreeNodeState::Ready : Pc::PcTreeNodeState::Owned));
 	bool bLinkOwned = false;
 	for (const UPawTreeLinks::FLink& L : Tree->GetLinks()->Links)
 	{

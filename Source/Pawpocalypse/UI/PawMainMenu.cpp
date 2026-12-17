@@ -756,6 +756,7 @@ void UPawMainMenu::NativeOnActivated()
 	if (UPawBobaSubsystem* Boba = UPawBobaSubsystem::Of(this))
 	{
 		Boba->EnterMenu(TEXT("main_menu")); // P4.3
+		Boba->Suppress(TEXT("title_window"), GetTopLayer() != ELayer::Menu);
 		ShowBobaPhoto();
 	}
 }
@@ -766,6 +767,7 @@ void UPawMainMenu::NativeOnDeactivated()
 	if (UPawBobaSubsystem* Boba = UPawBobaSubsystem::Of(this))
 	{
 		Boba->LeaveMenu(TEXT("main_menu"));
+		Boba->Suppress(TEXT("title_window"), false); // a window left up (a slot picked from the list) holds her no more
 	}
 }
 
@@ -945,6 +947,11 @@ void UPawMainMenu::Show(ELayer Layer, bool bShow)
 	if (W)
 	{
 		W->SetVisibility(bShow ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	}
+	// Boba never flies over one of the title's windows (playtest 2026-12-13, note 19): held off while one is up.
+	if (UPawBobaSubsystem* Boba = UPawBobaSubsystem::Of(this))
+	{
+		Boba->Suppress(TEXT("title_window"), GetTopLayer() != ELayer::Menu);
 	}
 }
 

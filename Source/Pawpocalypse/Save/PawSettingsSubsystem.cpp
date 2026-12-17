@@ -5,9 +5,12 @@
 #include "Engine/GameViewportClient.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GenericPlatform/GenericApplication.h"
+#include "GenericPlatform/GenericWindow.h"
 #include "HAL/IConsoleManager.h"
 #include "Internationalization/Culture.h"
 #include "Internationalization/Internationalization.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "HAL/PlatformMisc.h"
@@ -17,6 +20,11 @@
 #include "UI/PawText.h"
 #include "UnrealEngine.h"
 #include "Widgets/SWindow.h"
+#if PLATFORM_WINDOWS
+#include "Windows/AllowWindowsPlatformTypes.h"
+#include "Windows/MinWindows.h"
+#include "Windows/HideWindowsPlatformTypes.h"
+#endif
 
 #include <string>
 #include <vector>
@@ -75,6 +83,16 @@ void UPawSettingsSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		ActivationHandle = FSlateApplication::Get().OnApplicationActivationStateChanged().AddUObject(this,
 			&UPawSettingsSubsystem::OnActivationChanged);
 	}
+	// The engine sets the window's style again on every mode change: looked at twice a second (one style read). The game's
+	// window only: never the editor's.
+	if (!GIsEditor && FApp::CanEverRender() && !IsRunningCommandlet())
+	{
+		MinimiseTicker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [](float)
+		{
+			KeepWindowMinimisable();
+			return true;
+		}), 0.5f);
+	}
 }
 
 void UPawSettingsSubsystem::Deinitialize()
@@ -90,7 +108,75 @@ void UPawSettingsSubsystem::Deinitialize()
 		FTSTicker::GetCoreTicker().RemoveTicker(StartupApply);
 		StartupApply.Reset();
 	}
+	if (MinimiseTicker.IsValid())
+	{
+		FTSTicker::GetCoreTicker().RemoveTicker(MinimiseTicker);
+		MinimiseTicker.Reset();
+	}
 	Super::Deinitialize();
+}
+
+bool UPawSettingsSubsystem::KeepWindowMinimisable()
+{
+#if PLATFORM_WINDOWS
+	const UGameViewportClient* Viewport = GEngine ? GEngine->GameViewport : nullptr;
+	const TSharedPtr<SWindow> Window = Viewport ? Viewport->GetWindow() : nullptr;
+	const TSharedPtr<FGenericWindow> Native = Window.IsValid() ? Window->GetNativeWindow() : nullptr;
+	HWND Handle = Native.IsValid() ? static_cast<HWND>(Native->GetOSWindowHandle()) : nullptr;
+	if (GIsEditor || !Handle)
+	{
+		return false;
+	}
+	const LONG Style = ::GetWindowLongW(Handle, GWL_STYLE);
+	if (Style & WS_MINIMIZEBOX)
+	{
+		return false;
+	}
+	::SetWindowLongW(Handle, GWL_STYLE, Style | WS_MINIMIZEBOX);
+	return true;
+#else
+	return false;
+#endif
+}
+
+std::vector<Pc::PcIntSize> UPawSettingsSubsystem::GetMonitorModes() const
+{
+	TArray<FIntPoint> Modes;
+	if (MonitorModes)
+	{
+		Modes = MonitorModes();
+	}
+	else
+	{
+		UKismetSystemLibrary::GetSupportedFullscreenResolutions(Modes);
+	}
+	std::vector<Pc::PcIntSize> Out;
+	for (const FIntPoint& M : Modes)
+	{
+		Out.push_back({ M.X, M.Y });
+	}
+	return Out;
+}
+
+Pc::PcIntSize UPawSettingsSubsystem::GetScreenSize() const
+{
+	if (ScreenSize)
+	{
+		const FIntPoint S = ScreenSize();
+		return { S.X, S.Y };
+	}
+	if (!FSlateApplication::IsInitialized())
+	{
+		return { 0, 0 };
+	}
+	// The monitor the game's window is on (as ApplyVideo finds it); the primary without one.
+	FDisplayMetrics Metrics;
+	FDisplayMetrics::RebuildDisplayMetrics(Metrics);
+	const TSharedPtr<SWindow> Window = GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWindow() : nullptr;
+	const FVector2D Centre = Window.IsValid() ? Window->GetPositionInScreen() + Window->GetSizeInScreen() * 0.5 : FVector2D::ZeroVector;
+	FPlatformRect Display, Work;
+	WindowMonitor(Metrics, Centre, Display, Work);
+	return { Display.Right - Display.Left, Display.Bottom - Display.Top };
 }
 
 void UPawSettingsSubsystem::Reload()
@@ -108,6 +194,8 @@ void UPawSettingsSubsystem::Reload()
 			Settings = Pc::PcSettings();
 		}
 	}
+	// What the file holds is what is kept (a test reloading under an open dialog).
+	Kept = Settings;
 	// apply_all()'s language: before anything listening rebuilds its text.
 	ApplyLanguage();
 	// Whoever already listens acts on what was read (at startup nobody does yet: the device subsystem reads them itself).
@@ -118,7 +206,7 @@ void UPawSettingsSubsystem::FirstRunDefaults(Pc::PcSettings& InOut, bool bInHadF
 {
 	if (!bInHadFile && !bInWindowFromCommandLine)
 	{
-		InOut.bFullscreen = true; // ApplyVideo: WindowedFullscreen at the size of the monitor the window opened on (the main one)
+		InOut.WindowMode = Pc::PcWindowMode::Borderless; // ApplyVideo: at the size of the monitor the window opened on (the main one)
 	}
 }
 
@@ -127,10 +215,22 @@ void UPawSettingsSubsystem::UseStorageForTest(TSharedPtr<IPawSaveStorage> InStor
 	Storage = InStorage;
 	Writes = 0;
 	Video = FPawVideoApplied();
+	bEditing = false;
+	MonitorModes = nullptr;
+	ScreenSize = nullptr;
 	Reload();
 }
 
 void UPawSettingsSubsystem::Save()
+{
+	// While the dialog edits, the file keeps what is kept (written on Apply).
+	if (!bEditing)
+	{
+		WriteFile();
+	}
+}
+
+void UPawSettingsSubsystem::WriteFile()
 {
 	// save_settings(): the whole file, every time (the one writer: a second writer would lose changes).
 	if (!Storage.IsValid())
@@ -151,11 +251,89 @@ void UPawSettingsSubsystem::Save()
 void UPawSettingsSubsystem::Changed(bool bVideo)
 {
 	Save();
-	if (bVideo)
+	// In the dialog the window waits for Apply (a mode switch on every pick in a list would throw the dialog around).
+	if (bVideo && !bEditing)
 	{
 		ApplyVideo();
 	}
 	OnChanged.Broadcast();
+}
+
+void UPawSettingsSubsystem::Replace(const Pc::PcSettings& NewSettings)
+{
+	const bool bLanguage = Settings.Language != NewSettings.Language;
+	const bool bVideo = !Pc::SettingsVideoSame(Settings, NewSettings);
+	Settings = NewSettings;
+	if (bLanguage)
+	{
+		ApplyLanguage();
+	}
+	Changed(bVideo);
+}
+
+void UPawSettingsSubsystem::BeginEdit()
+{
+	Kept = Settings;
+	bEditing = true;
+}
+
+bool UPawSettingsSubsystem::HasUnkeptChanges() const
+{
+	return bEditing && !Pc::SettingsSame(Settings, Kept);
+}
+
+void UPawSettingsSubsystem::KeepEdit()
+{
+	if (!bEditing)
+	{
+		return;
+	}
+	const bool bVideo = !Pc::SettingsVideoSame(Settings, Kept);
+	// last_slot too: a game saved while the dialog was up.
+	if (!Pc::SettingsSame(Settings, Kept) || Settings.LastSlot != Kept.LastSlot)
+	{
+		WriteFile();
+	}
+	Kept = Settings;
+	if (bVideo)
+	{
+		ApplyVideo();
+	}
+}
+
+void UPawSettingsSubsystem::DiscardEdit()
+{
+	if (!bEditing)
+	{
+		return;
+	}
+	Pc::PcSettings Back = Kept;
+	Back.LastSlot = Settings.LastSlot; // the saves', never the dialog's
+	const bool bSlot = Back.LastSlot != Kept.LastSlot;
+	const bool bLanguage = Settings.Language != Back.Language;
+	const bool bAny = !Pc::SettingsSame(Settings, Back);
+	Settings = Back;
+	Kept = Back;
+	if (bSlot)
+	{
+		WriteFile();
+	}
+	if (bLanguage)
+	{
+		ApplyLanguage();
+	}
+	// The window was never applied in the edit: nothing to put back there. The listeners (the volumes, the controls, the
+	// dock) take the kept values again; nothing changed, nothing told (a close with no change rebuilds nothing).
+	if (bAny)
+	{
+		OnChanged.Broadcast();
+	}
+}
+
+void UPawSettingsSubsystem::EndEdit()
+{
+	DiscardEdit();
+	bEditing = false;
 }
 
 bool UPawSettingsSubsystem::MayApplyToEngine(bool bEditor, bool bStored, bool bViewport)
@@ -225,10 +403,22 @@ void UPawSettingsSubsystem::ApplyVideo()
 	// apply_video(): V-Sync, the frame cap (max(cap, 0): a file's negative cap is no cap), then the window.
 	Video.bVsync = Settings.bVsync;
 	Video.MaxFps = FMath::Max<int64>(Settings.MaxFps, 0);
-	Video.bFullscreen = Settings.bFullscreen;
-	const Pc::PcIntSize Want = Pc::SettingsResolution(Settings.ResolutionIndex);
-	Video.Width = static_cast<int32>(Want.X);
-	Video.Height = static_cast<int32>(Want.Y);
+	Video.Mode = Settings.WindowMode;
+	const Pc::PcIntSize Want = Settings.Resolution;
+	// The size the mode uses: Borderless the screen's (the window's monitor), Fullscreen the chosen one but never larger
+	// than the screen (a size saved on a bigger one), Windowed the chosen one (fitted to the work area below).
+	const Pc::PcIntSize Screen = GetScreenSize();
+	Pc::PcIntSize Size = Want;
+	if (Settings.WindowMode == Pc::PcWindowMode::Borderless && Screen.X > 0 && Screen.Y > 0)
+	{
+		Size = Screen;
+	}
+	else if (Settings.WindowMode == Pc::PcWindowMode::Fullscreen)
+	{
+		Size = Pc::SettingsFitToDesktop(Want, Screen);
+	}
+	Video.Width = static_cast<int32>(Size.X);
+	Video.Height = static_cast<int32>(Size.Y);
 	++Video.Count;
 	Video.bToEngine = MayApplyToEngine(GIsEditor, Storage.IsValid(), GEngine && GEngine->GameViewport);
 	if (!Video.bToEngine)
@@ -254,23 +444,27 @@ void UPawSettingsSubsystem::ApplyVideo()
 	{
 		return;
 	}
+	if (Settings.WindowMode == Pc::PcWindowMode::Borderless)
+	{
+		FSystemResolution::RequestResolutionChange(Video.Width, Video.Height, EWindowMode::WindowedFullscreen);
+		return;
+	}
+	if (Settings.WindowMode == Pc::PcWindowMode::Fullscreen)
+	{
+		// The screen switches to that size (exclusive fullscreen).
+		FSystemResolution::RequestResolutionChange(Video.Width, Video.Height, EWindowMode::Fullscreen);
+		return;
+	}
 	FDisplayMetrics Metrics;
 	FDisplayMetrics::RebuildDisplayMetrics(Metrics);
 	TSharedPtr<SWindow> Window = GEngine->GameViewport->GetWindow();
 	FVector2D Centre = FVector2D::ZeroVector;
 	if (Window.IsValid())
 	{
-		const FVector2D At = Window->GetPositionInScreen();
-		const FVector2D Size = Window->GetSizeInScreen();
-		Centre = At + Size * 0.5;
+		Centre = Window->GetPositionInScreen() + Window->GetSizeInScreen() * 0.5;
 	}
 	FPlatformRect Display, Work;
 	WindowMonitor(Metrics, Centre, Display, Work);
-	if (Settings.bFullscreen)
-	{
-		FSystemResolution::RequestResolutionChange(Display.Right - Display.Left, Display.Bottom - Display.Top, EWindowMode::WindowedFullscreen);
-		return;
-	}
 	// The CLIENT area that fits on the screen once the title bar and borders are added, centred, never off the top or left.
 	Pc::PcIntSize Decoration{ 0, 0 };
 	if (Window.IsValid())
@@ -280,13 +474,13 @@ void UPawSettingsSubsystem::ApplyVideo()
 		Decoration = { static_cast<int64_t>(Whole.X - Client.X), static_cast<int64_t>(Whole.Y - Client.Y) };
 	}
 	const Pc::PcIntSize Usable{ Work.Right - Work.Left, Work.Bottom - Work.Top };
-	const Pc::PcIntSize Size = Pc::FitToScreen(Want, Usable, Decoration);
-	Video.Width = static_cast<int32>(Size.X);
-	Video.Height = static_cast<int32>(Size.Y);
+	const Pc::PcIntSize Fitted = Pc::FitToScreen(Want, Usable, Decoration);
+	Video.Width = static_cast<int32>(Fitted.X);
+	Video.Height = static_cast<int32>(Fitted.Y);
 	FSystemResolution::RequestResolutionChange(Video.Width, Video.Height, EWindowMode::Windowed);
 	if (Window.IsValid())
 	{
-		const Pc::PcIntSize At = Pc::CentredPosition({ Work.Left, Work.Top }, Usable, Size);
+		const Pc::PcIntSize At = Pc::CentredPosition({ Work.Left, Work.Top }, Usable, Fitted);
 		Window->MoveWindowTo(FVector2D(static_cast<double>(At.X), static_cast<double>(At.Y)));
 	}
 }
@@ -349,9 +543,15 @@ void UPawSettingsSubsystem::SetMusicVolume(double V) { Settings.MusicVolume = Pc
 void UPawSettingsSubsystem::SetSfxVolume(double V) { Settings.SfxVolume = Pc::SettingsClampVolume(V); Changed(false); }
 void UPawSettingsSubsystem::SetMuted(bool b) { Settings.bMuted = b; Changed(false); }
 void UPawSettingsSubsystem::SetOutputDevice(const FString& Name) { Settings.OutputDevice = Utf8(Name); Changed(false); }
-void UPawSettingsSubsystem::SetFullscreen(bool b) { Settings.bFullscreen = b; Changed(true); }
+void UPawSettingsSubsystem::SetWindowMode(Pc::PcWindowMode Mode) { Settings.WindowMode = Mode; Changed(true); }
 void UPawSettingsSubsystem::SetVsync(bool b) { Settings.bVsync = b; Changed(true); }
-void UPawSettingsSubsystem::SetResolutionIndex(int64 Index) { Settings.ResolutionIndex = Pc::SettingsClampResolution(Index); Changed(true); }
+
+void UPawSettingsSubsystem::SetResolution(Pc::PcIntSize Size)
+{
+	const Pc::PcIntSize Min = Pc::SettingsMinWindow();
+	Settings.Resolution = { FMath::Clamp<int64>(Size.X, Min.X, Pc::SettingsMaxResolution), FMath::Clamp<int64>(Size.Y, Min.Y, Pc::SettingsMaxResolution) };
+	Changed(true);
+}
 void UPawSettingsSubsystem::SetGraphicsQuality(int64 Quality) { Settings.GraphicsQuality = Pc::SettingsClampQuality(Quality); Changed(false); }
 void UPawSettingsSubsystem::SetMaxFps(int64 Fps) { Settings.MaxFps = Pc::SettingsClampFps(Fps); Changed(true); }
 void UPawSettingsSubsystem::SetConfirmReawaken(bool b) { Settings.bConfirmReawaken = b; Changed(false); }
@@ -375,7 +575,6 @@ namespace
 void UPawSettingsSubsystem::SetShowPrompts(bool b) { if (SetControl(Settings.bShowPrompts, b)) { Changed(false); } }
 void UPawSettingsSubsystem::SetTutorialTips(bool b) { if (SetControl(Settings.bTutorialTips, b)) { Changed(false); } }
 void UPawSettingsSubsystem::SetSwapConfirmBack(bool b) { if (SetControl(Settings.bSwapConfirmBack, b)) { Changed(false); } }
-void UPawSettingsSubsystem::SetSwapSticks(bool b) { if (SetControl(Settings.bSwapSticks, b)) { Changed(false); } }
 void UPawSettingsSubsystem::SetInvertX(bool b) { if (SetControl(Settings.bInvertX, b)) { Changed(false); } }
 void UPawSettingsSubsystem::SetInvertY(bool b) { if (SetControl(Settings.bInvertY, b)) { Changed(false); } }
 

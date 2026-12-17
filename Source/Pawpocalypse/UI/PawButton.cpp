@@ -236,6 +236,28 @@ bool UPawButton::ShowsRing() const
 	return RingRule(IsHovered(), HasAnyUserFocus() || HasFocusedDescendants(), Device && Device->LastWasPointer());
 }
 
+void UPawButton::NativeOnMouseEnter(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	Super::NativeOnMouseEnter(InGeometry, InMouseEvent);
+	// Slate sends the enter whatever the button's interaction (Common UI only skips its own hover then): the pointer is here.
+	if (!InMouseEvent.IsTouchEvent())
+	{
+		bPointerOver = true;
+	}
+}
+
+void UPawButton::NativeOnMouseLeave(const FPointerEvent& InMouseEvent)
+{
+	Super::NativeOnMouseLeave(InMouseEvent);
+	bPointerOver = false;
+}
+
+void UPawButton::NativeDestruct()
+{
+	bPointerOver = false; // off screen: no pointer over it (a leave may never come)
+	Super::NativeDestruct();
+}
+
 bool UPawButton::RingRule(bool bHovered, bool bFocused, bool bLastWasPointer)
 {
 	// Godot rings the FOCUSED control and hides focus the mouse gave (4.6+); a locked row takes focus but never Common UI's

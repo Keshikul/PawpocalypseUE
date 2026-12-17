@@ -249,7 +249,7 @@ bool FPawInputHalfAxisTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("every value as Godot's"), Mismatch, 0);
 	TestEqual(TEXT("rows"), Checked, 5726);
-	PawInput::ResetBindings();
+	PawInput::ApplyBindings(PawInput::DataArrangement()); // the recorded arrangement: the steer stick on the right
 	TestTrue(TEXT("both pressed and released values"), PressedRows > 1000 && PressedRows < Checked - 1000);
 	TestTrue(TEXT("the dead zone's edge (pressed, strength ~0)"), EdgeRows >= 14);
 	AddInfo(FString::Printf(TEXT("%d values, %d pressed, %d on the edge"), Checked, PressedRows, EdgeRows));
@@ -373,7 +373,7 @@ bool FPawInputKeysTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
-	PawInput::ResetBindings();
+	PawInput::ApplyBindings(PawInput::DataArrangement()); // the recorded arrangement: the steer stick on the right
 	const TMap<FKey, TSet<FString>> Want = ExpectedActions(Rows);
 	for (const TPair<FKey, TSet<FString>>& W : Want)
 	{
@@ -410,7 +410,7 @@ bool FPawInputNavigationTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
-	PawInput::ResetBindings();
+	PawInput::ApplyBindings(PawInput::DataArrangement()); // the recorded arrangement: the steer stick on the right
 	const FPawNavigationConfig Nav;
 	TMap<FString, EUINavigation> Dir = { { TEXT("ui_up"), EUINavigation::Up }, { TEXT("ui_down"), EUINavigation::Down },
 		{ TEXT("ui_left"), EUINavigation::Left }, { TEXT("ui_right"), EUINavigation::Right } };
@@ -422,9 +422,9 @@ bool FPawInputNavigationTest::RunTest(const FString& Parameters)
 		{
 			if (R.GodotEvent == TEXT("pad_axis"))
 			{
-				// The left stick: Slate's analog navigation, at the ui_* dead zone.
+				// A stick: Slate's analog navigation, at the ui_* dead zone.
 				TestTrue(FString::Printf(TEXT("%s: the stick navigates as analog"), *R.Id),
-					(R.UeKey == FName(TEXT("Gamepad_LeftX")) && Nav.AnalogX() == Key) || (R.UeKey == FName(TEXT("Gamepad_LeftY")) && Nav.AnalogY() == Key));
+					(R.UeKey == FName(TEXT("Gamepad_LeftX")) && Nav.NavigatesAcrossOn(Key)) || (R.UeKey == FName(TEXT("Gamepad_LeftY")) && Nav.NavigatesAlongOn(Key)));
 				TestEqual(FString::Printf(TEXT("%s: at its dead zone"), *R.Id), Nav.AnalogThreshold(), R.DeadZone);
 				continue;
 			}
@@ -438,6 +438,36 @@ bool FPawInputNavigationTest::RunTest(const FString& Parameters)
 			TestEqual(FString::Printf(TEXT("%s: %s"), *R.Id, *Key.ToString()), static_cast<int32>(Nav.ActionOf(Key)), static_cast<int32>(Want));
 			Acting.Add(Key);
 		}
+	}
+	// BOTH STICKS move a menu's selection (designer, 2026-12-13), asked as Slate asks (GetNavigationDirectionFromAnalog): up is
+	// up on either stick (Slate's events carry the right stick's Y as the pad sent it).
+	{
+		auto Push = [](FPawNavigationConfig& C, const FKey& Axis, float Value)
+		{
+			// A fresh user index per ask: the config repeats a held direction on a clock of its own.
+			static int32 User = 100;
+			return static_cast<int32>(C.GetNavigationDirectionFromAnalog(FAnalogInputEvent(Axis, FModifierKeysState(), FInputDeviceId::CreateFromInternalId(0), false, 0, 0, Value, TOptional<int32>(++User))));
+		};
+		FPawNavigationConfig Menus;
+		TestEqual(TEXT("the left stick up: up"), Push(Menus, EKeys::Gamepad_LeftY, 0.9f), static_cast<int32>(EUINavigation::Up));
+		TestEqual(TEXT("the right stick up: up"), Push(Menus, EKeys::Gamepad_RightY, 0.9f), static_cast<int32>(EUINavigation::Up));
+		TestEqual(TEXT("the right stick down: down"), Push(Menus, EKeys::Gamepad_RightY, -0.9f), static_cast<int32>(EUINavigation::Down));
+		TestEqual(TEXT("the left stick left: left"), Push(Menus, EKeys::Gamepad_LeftX, -0.9f), static_cast<int32>(EUINavigation::Left));
+		TestEqual(TEXT("the right stick right: right"), Push(Menus, EKeys::Gamepad_RightX, 0.9f), static_cast<int32>(EUINavigation::Right));
+		TestEqual(TEXT("inside the ui_* dead zone: nothing"), Push(Menus, EKeys::Gamepad_RightX, 0.4f), static_cast<int32>(EUINavigation::Invalid));
+		// The field in play: the steer stick is the cat's alone, the other still moves the dock.
+		bool bInPlay = true;
+		FPawNavigationConfig Play([&bInPlay]() { return bInPlay; });
+		const bool bSteerLeft = PawInput::IsSteerAxis(EKeys::Gamepad_LeftX);
+		const FKey SteerX = bSteerLeft ? EKeys::Gamepad_LeftX : EKeys::Gamepad_RightX, SteerY = bSteerLeft ? EKeys::Gamepad_LeftY : EKeys::Gamepad_RightY;
+		const FKey MenuX = bSteerLeft ? EKeys::Gamepad_RightX : EKeys::Gamepad_LeftX, MenuY = bSteerLeft ? EKeys::Gamepad_RightY : EKeys::Gamepad_LeftY;
+		TestTrue(TEXT("one stick steers, whole"), PawInput::IsSteerAxis(SteerY) && !PawInput::IsSteerAxis(MenuX) && !PawInput::IsSteerAxis(MenuY));
+		TestEqual(TEXT("in play the steer stick moves no selection (up)"), Push(Play, SteerY, 0.9f), static_cast<int32>(EUINavigation::Invalid));
+		TestEqual(TEXT("in play the steer stick moves no selection (right)"), Push(Play, SteerX, 0.9f), static_cast<int32>(EUINavigation::Invalid));
+		TestEqual(TEXT("in play the menu's stick still does"), Push(Play, MenuY, 0.9f), static_cast<int32>(EUINavigation::Up));
+		TestEqual(TEXT("in play the menu's stick still does (left)"), Push(Play, MenuX, -0.9f), static_cast<int32>(EUINavigation::Left));
+		bInPlay = false; // a menu opened over the field
+		TestEqual(TEXT("a menu up: the steer stick moves the selection too"), Push(Play, SteerY, -0.9f), static_cast<int32>(EUINavigation::Down));
 	}
 	// Godot's, beside Slate's arrows and D-pad.
 	TestEqual(TEXT("W is up"), static_cast<int32>(Nav.DirectionOf(EKeys::W)), static_cast<int32>(EUINavigation::Up));
@@ -468,7 +498,7 @@ bool FPawInputVectorTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
-	PawInput::ResetBindings();
+	PawInput::ApplyBindings(PawInput::DataArrangement()); // the recorded arrangement: the steer stick on the right
 	TArray<FString> Lines;
 	Text.ParseIntoArrayLines(Lines);
 	int32 Rows = 0, Mismatch = 0, Zero = 0, Clamped = 0;
@@ -517,7 +547,7 @@ bool FPawInputScreensTest::RunTest(const FString& Parameters)
 		W.Close();
 		return false;
 	}
-	PawInput::ResetBindings();
+	PawInput::ApplyBindings(PawInput::DataArrangement()); // the recorded arrangement: the steer stick on the right
 	UPawHudScreen* Hud = W.Hud;
 	using Tab = Pc::PcDockTab;
 
@@ -669,7 +699,7 @@ bool FPawInputScreensTest::RunTest(const FString& Parameters)
 		D->PressClose();
 	}
 
-	// --- the skill tree: zoom while held, the steer stick pans, back and open_skill_tree close ---
+	// --- the skill tree: zoom while held, the sticks are not the tree's (they move the selection), back and open_skill_tree close ---
 	if (TestTrue(TEXT("the tree opens"), Hud->OpenSkillTree(false)))
 	{
 		UPawSkillTreeScreen* Tree = Hud->GetSkillTree();
@@ -710,21 +740,22 @@ bool FPawInputScreensTest::RunTest(const FString& Parameters)
 		SendAnalog(Tree, EKeys::Gamepad_RightTriggerAxis, 0.0f);
 		SendAnalog(Tree, EKeys::Gamepad_LeftTriggerAxis, 0.0f);
 		TestEqual(TEXT("let go: no zoom"), Tree->GetZoomHeld(), 0.0);
-		// The steer stick (the right stick): Godot's get_vector (Settings > Invert X / Y join with the Controls page, slice 4).
-		SendAnalog(Tree, EKeys::Gamepad_RightX, 0.8f);
-		SendAnalog(Tree, EKeys::Gamepad_RightY, 0.0f);
-		TMap<FKey, float> Axes;
-		Axes.Add(EKeys::Gamepad_RightX, 0.8f);
-		Axes.Add(EKeys::Gamepad_RightY, 0.0f);
-		const FVector2f Want = PawInput::SteerVector(Axes);
-		TestTrue(TEXT("the steer stick pans the tree as Godot's get_vector"), Tree->GetSteer().X > 0.0 && Tree->GetSteer().X == Want.X);
-		SendAnalog(Tree, EKeys::Gamepad_RightY, 0.9f);
-		TestTrue(TEXT("stick up is the screen's up"), Tree->GetSteer().Y < 0.0);
-		SendAnalog(Tree, EKeys::Gamepad_RightX, 0.0f);
-		SendAnalog(Tree, EKeys::Gamepad_RightY, 0.1f);
-		TestTrue(TEXT("inside the dead zone: no pan"), Tree->GetSteer().IsZero());
-		SendAnalog(Tree, EKeys::Gamepad_LeftX, 1.0f);
-		TestTrue(TEXT("the left stick does not pan"), Tree->GetSteer().IsZero());
+		// No stick pans (designer, 2026-12-13: both sticks move the selection and the view follows it): the tree leaves a
+		// stick's event to Slate's navigation (unhandled); the pad tour walks the tree with each stick in a real window.
+		{
+			for (const FKey& Axis : { EKeys::Gamepad_RightX, EKeys::Gamepad_RightY, EKeys::Gamepad_LeftX, EKeys::Gamepad_LeftY })
+			{
+				const FReply Reply = Tree->TakeWidget()->OnAnalogValueChanged(FGeometry(), FAnalogInputEvent(Axis, FModifierKeysState(), 0, false, 0, 0, 0.9f));
+				// (A focusable widget answers a stick with a NAVIGATION reply itself, SWidget::OnAnalogValueChanged: here the
+				// editor's own config, the left stick only. Never a plain Handled, which would swallow the stick.)
+				TestTrue(FString::Printf(TEXT("%s is left to the navigation"), *Axis.ToString()),
+					!Reply.IsEventHandled() || Reply.GetNavigationType() != EUINavigation::Invalid);
+			}
+			for (const FKey& Axis : { EKeys::Gamepad_RightX, EKeys::Gamepad_RightY, EKeys::Gamepad_LeftX, EKeys::Gamepad_LeftY })
+			{
+				SendAnalog(Tree, Axis, 0.0f);
+			}
+		}
 		for (const FKey& K : Unbound)
 		{
 			SendKey(Tree, K);
@@ -822,7 +853,7 @@ bool FPawInputVelocityTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("a stick at rest"), Still >= 50);
 	TestTrue(TEXT("a full push"), Full >= 50);
 	// Settings > Controls > stick dead zone (InputBindings.apply): the steer actions take it, clamped to 0.05 .. 0.9.
-	PawInput::ResetBindings();
+	PawInput::ApplyBindings(PawInput::DataArrangement()); // the recorded arrangement: the steer stick on the right
 	PawInput::SetSteerDeadZone(0.4f);
 	TestEqual(TEXT("the setting is the steer dead zone"), PawInput::DeadZoneOf(TEXT("steer_left")), 0.4f);
 	TestEqual(TEXT("other actions keep theirs"), PawInput::DeadZoneOf(TEXT("menu_up")), 0.5f);
@@ -872,7 +903,7 @@ bool FPawInputDeviceTest::RunTest(const FString& Parameters)
 		W.Close();
 		return false;
 	}
-	PawInput::ResetBindings();
+	PawInput::ApplyBindings(PawInput::DataArrangement()); // the recorded arrangement: the steer stick on the right
 	UPawInputDeviceSubsystem* D = W.GI->GetSubsystem<UPawInputDeviceSubsystem>();
 	if (!TestNotNull(TEXT("the device subsystem"), D))
 	{
@@ -895,13 +926,15 @@ bool FPawInputDeviceTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("the pad in hand"), D->GetState().ActiveDevice, static_cast<int64_t>(1));
 	TestFalse(TEXT("a button does not take the cursor"), D->IsStickSteering());
 	TestTrue(TEXT("the family changed and said so"), FamilyChanges >= 1);
-	// The steer stick (the right stick) past AXIS_CLAIM takes the cursor and hides the pointer; the left one does not.
-	D->ObserveAnalog(Stick(EKeys::Gamepad_LeftX, 0.9f, 1));
-	TestFalse(TEXT("the left stick is not the steer stick"), D->IsStickSteering());
-	D->ObserveAnalog(Stick(EKeys::Gamepad_RightY, 0.3f, 1));
+	// The steer stick past AXIS_CLAIM takes the cursor and hides the pointer; the menu's stick does not. The menu is on the
+	// right (the default), so the steer stick is the LEFT one (designer, 2026-12-13).
+	TestTrue(TEXT("the menu on the right: the left stick is the steer stick"), !W.Settings->IsDockOnLeft() && D->GetState().bSteerLeftStick);
+	D->ObserveAnalog(Stick(EKeys::Gamepad_RightX, 0.9f, 1));
+	TestFalse(TEXT("the right stick (the menu's) is not the steer stick"), D->IsStickSteering());
+	D->ObserveAnalog(Stick(EKeys::Gamepad_LeftY, 0.3f, 1));
 	TestFalse(TEXT("under the claim: nothing"), D->IsStickSteering());
-	D->ObserveAnalog(Stick(EKeys::Gamepad_RightY, -0.7f, 1));
-	TestTrue(TEXT("the right stick steers"), D->IsStickSteering());
+	D->ObserveAnalog(Stick(EKeys::Gamepad_LeftY, -0.7f, 1));
+	TestTrue(TEXT("the left stick steers"), D->IsStickSteering());
 	TestTrue(TEXT("the pointer hides while the stick steers"), D->IsPointerHidden());
 	// The cat warps the pointer: the motion that follows is the echo.
 	D->NoteWarp();
@@ -934,7 +967,7 @@ bool FPawInputDeviceTest::RunTest(const FString& Parameters)
 	Clock += 400;
 	TestTrue(TEXT("after the guard"), D->PressCountsFor(Opened));
 	TestFalse(TEXT("not for a modal that opened after the press"), D->PressCountsFor(Clock - 5));
-	// Settings > Controls > Button prompts pins the family; Swap sticks steers with the left.
+	// Settings > Controls > Button prompts pins the family.
 	W.Settings->SetPromptStyle(TEXT("playstation"));
 	TestEqual(TEXT("pinned: PlayStation"), static_cast<int32>(D->GetFamily()), static_cast<int32>(Fam::PlayStation));
 	D->ObserveKey(KeyDown(EKeys::A), true);
@@ -942,7 +975,7 @@ bool FPawInputDeviceTest::RunTest(const FString& Parameters)
 	W.Settings->SetPromptStyle(TEXT("auto"));
 	TestEqual(TEXT("auto: what was detected"), static_cast<int32>(D->GetFamily()), static_cast<int32>(Fam::Keyboard));
 	// Connections: a toast after the boot window, the pad in hand gone back to the mouse and keys.
-	D->ObserveAnalog(Stick(EKeys::Gamepad_RightX, 1.0f, 2));
+	D->ObserveAnalog(Stick(EKeys::Gamepad_LeftX, 1.0f, 2));
 	TestTrue(TEXT("pad 2 steers"), D->IsStickSteering());
 	D->ObserveConnection(3, true);
 	TestTrue(TEXT("a pad connected: the toast"), D->IsToastShown() && S(D->GetToastText()) == TEXT("Controller connected"));
@@ -987,11 +1020,31 @@ bool FPawInputDeviceTest::RunTest(const FString& Parameters)
 	D->ObserveMouseButton(MouseClick(), false);
 	TestFalse(TEXT("left button up: open again"), D->IsPawClosed());
 	TestEqual(TEXT("never applied in the editor"), D->GetPawApplied(), 0);
-	for (const bool bClosed : { false, true })
+	// Every size of both paws is there, drawn at its size (a PNG's IHDR: width and height, big-endian, at bytes 16 and 20).
+	for (const int32 Px : UPawInputDeviceSubsystem::PawCursorSizes())
 	{
-		const FString Png = FPaths::ProjectContentDir() / UPawInputDeviceSubsystem::PawCursorPath(bClosed).ToString() + TEXT(".png");
-		TestTrue(FString::Printf(TEXT("the paw's PNG is there: %s"), *Png), FPaths::FileExists(Png));
+		for (const bool bClosed : { false, true })
+		{
+			const FString Png = FPaths::ProjectContentDir() / UPawInputDeviceSubsystem::PawCursorPath(bClosed, Px).ToString() + TEXT(".png");
+			TArray<uint8> Bytes;
+			if (!TestTrue(FString::Printf(TEXT("the paw's PNG is there: %s"), *Png), FFileHelper::LoadFileToArray(Bytes, *Png) && Bytes.Num() > 24))
+			{
+				continue;
+			}
+			auto Be = [&Bytes](int32 At) { return (Bytes[At] << 24) | (Bytes[At + 1] << 16) | (Bytes[At + 2] << 8) | Bytes[At + 3]; };
+			TestTrue(FString::Printf(TEXT("%s is %d x %d"), *Png, Px, Px), Be(16) == Px && Be(20) == Px);
+		}
 	}
+	// Designer, 2026-12-13: "Make the paw cursor smaller" (it was 40 px on every screen), and the same size beside the UI on any
+	// screen: by the UI's own scale rule.
+	TestEqual(TEXT("the paw at 1080p: 32 px"), UPawInputDeviceSubsystem::PawCursorPxForView(FVector2D(1920.0, 1080.0)), 32);
+	TestTrue(TEXT("smaller than the first try's 40"), UPawInputDeviceSubsystem::PawCursorPxForView(FVector2D(1920.0, 1080.0)) < 40);
+	TestEqual(TEXT("at 2160p (4K): 64 px, twice"), UPawInputDeviceSubsystem::PawCursorPxForView(FVector2D(3840.0, 2160.0)), 64);
+	TestEqual(TEXT("at 1440p: 40 px"), UPawInputDeviceSubsystem::PawCursorPxForView(FVector2D(2560.0, 1440.0)), 40);
+	TestEqual(TEXT("on a Deck (1280 x 800): 24 px"), UPawInputDeviceSubsystem::PawCursorPxForView(FVector2D(1280.0, 800.0)), 24);
+	TestEqual(TEXT("a view not there yet: the 1080p size"), UPawInputDeviceSubsystem::PawCursorPxForView(FVector2D::ZeroVector), 32);
+	TestEqual(TEXT("the largest past the sizes"), UPawInputDeviceSubsystem::PawCursorPxFor(10.0), 128);
+	TestTrue(TEXT("the click point: the paw's top middle"), UPawInputDeviceSubsystem::PawHotSpot().Equals(FVector2D(0.5, 0.1)));
 	// The pointer over the open field hides with the mouse; never while it is not over the field.
 	D->SetPointerOverField(true);
 	TestTrue(TEXT("over the field: hidden"), D->IsPointerHidden());

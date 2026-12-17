@@ -96,8 +96,12 @@ def expected_cultures():
 
 
 def expected_cursors():
+    # One folder per size since 2026-12-13 (<px>/ui_cursor_paw_open.png): every PNG below the folder, by its path under it.
     folder = os.path.join(CONTENT, "UI", "Cursors")
-    return sorted(f for f in os.listdir(folder) if f.lower().endswith(".png"))
+    found = []
+    for here, _, names in os.walk(folder):
+        found += [os.path.relpath(os.path.join(here, n), folder).replace(os.sep, "/") for n in names if n.lower().endswith(".png")]
+    return sorted(found)
 
 
 def audit(files, packages, loose, config, cultures, cursors):
@@ -225,7 +229,7 @@ def run_audit(archive, config):
 
 def self_test():
     """The audit's rules on a clean listing, then one planted fault at a time: each must FAIL, the clean one PASS."""
-    cultures, cursors = ["de", "th", "zh-Hant"], ["ui_cursor_paw_open.png", "ui_cursor_paw_closed.png"]
+    cultures, cursors = ["de", "th", "zh-Hant"], ["32/ui_cursor_paw_open.png", "32/ui_cursor_paw_closed.png"]
 
     def clean(config):
         files = {EXES[config]: 100, "Pawpocalypse/Content/Paks/Pawpocalypse-Windows.utoc": 10, "Pawpocalypse.exe": 5,
@@ -256,7 +260,7 @@ def self_test():
         "L_Realm not cooked": ("map not cooked", "Development", lambda f, p, l: p.remove("Pawpocalypse/Content/Pawpocalypse/Maps/L_Realm.umap")),
         "a string table not staged": ("string table not staged", "Development", lambda f, p, l: l.remove("%s/Strings/ST_Tree.csv" % LOC)),
         "a translation not staged": ("translation not staged: th/ST_Data", "Development", lambda f, p, l: l.remove("%s/Translations/th/ST_Data.csv" % LOC)),
-        "a cursor not staged": ("cursor not staged", "Development", lambda f, p, l: l.remove("Pawpocalypse/Content/Pawpocalypse/UI/Cursors/ui_cursor_paw_closed.png")),
+        "a cursor not staged": ("cursor not staged", "Development", lambda f, p, l: l.remove("Pawpocalypse/Content/Pawpocalypse/UI/Cursors/32/ui_cursor_paw_closed.png")),
         "the English ICU preset (no Thai dictionary)": ("without thaidict", "Development", lambda f, p, l: l.remove(ICU_NEEDED[0])),
         "the English ICU preset (no zh-Hant)": ("without zh_Hant", "Development", lambda f, p, l: l.remove(ICU_NEEDED[1])),
         "a debug layer left in the archive": ("not needed by this game", "Shipping",

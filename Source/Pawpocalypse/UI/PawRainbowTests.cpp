@@ -25,6 +25,7 @@
 #include "Input/HittestGrid.h"
 #include "Misc/App.h"
 #include "Misc/AutomationTest.h"
+#include "PcEconomy.h"
 #include "PcBackdrop.h"
 #include "PcHud.h"
 #include "PcRainbow.h"
@@ -270,7 +271,10 @@ bool FPawRainbowFrameTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("(no outline in Slate)"), QuietBatches.Contains(FrameTris));
 
 	// A biome to go to: the plate shouts, the frame shows, turns 0.12 a second and paints round the plate.
+	Pc::AdvanceOpenBiomes(W.D(), W.P()); // D46: the goal counts from where the count began
 	W.P().LifetimeCatnipThisCycle += W.D().Tiers[1].CatnipToUnlock + 1.0;
+	W.P().LifetimeCatnipEver += W.D().Tiers[1].CatnipToUnlock + 1.0;
+	Pc::AdvanceOpenBiomes(W.D(), W.P());
 	W.Hud->RefreshNow();
 	TestTrue(TEXT("the plate shouts"), Pc::ZonePlate(W.Realm->GetSim().Field, W.D(), W.P()).bRainbow);
 	TestTrue(TEXT("the frame is on"), Frame->IsActive());

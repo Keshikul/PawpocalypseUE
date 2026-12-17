@@ -1,79 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
-<g stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round">
-<ellipse cx="86.7" cy="85.7" rx="10.9" ry="9.8" fill="#2A2131" stroke="none"/>
-<ellipse cx="94.3" cy="72.8" rx="9.8" ry="13.0" fill="#2A2131" stroke="none"/>
-<ellipse cx="86.7" cy="85.7" rx="7.5" ry="6.5" fill="#BD966A" stroke="none"/>
-<ellipse cx="94.3" cy="72.8" rx="6.5" ry="9.7" fill="#BD966A" stroke="none"/>
-<ellipse cx="54.4" cy="79.2" rx="36.7" ry="31.4" fill="#2A2131" stroke="none"/>
-<ellipse cx="71.6" cy="74.9" rx="27.0" ry="28.1" fill="#2A2131" stroke="none"/>
-<ellipse cx="35.0" cy="53.4" rx="28.1" ry="28.1" fill="#2A2131" stroke="none"/>
-<ellipse cx="39.3" cy="102.9" rx="9.8" ry="8.7" fill="#2A2131" stroke="none"/>
-<ellipse cx="56.5" cy="104.0" rx="9.8" ry="8.7" fill="#2A2131" stroke="none"/>
-<ellipse cx="73.8" cy="101.9" rx="9.8" ry="8.7" fill="#2A2131" stroke="none"/>
-<polygon points="35.3,29.7 3.0,15.3 11.6,49.6" fill="#2A2131" stroke="none"/>
-<polygon points="58.4,49.6 67.0,15.3 34.6,29.7" fill="#2A2131" stroke="none"/>
-<ellipse cx="54.4" cy="79.2" rx="33.4" ry="28.0" fill="#BD966A" stroke="none"/>
-<ellipse cx="71.6" cy="74.9" rx="23.7" ry="24.8" fill="#BD966A" stroke="none"/>
-<ellipse cx="35.0" cy="53.4" rx="24.8" ry="24.8" fill="#BD966A" stroke="none"/>
-<ellipse cx="39.3" cy="102.9" rx="6.5" ry="5.4" fill="#BD966A" stroke="none"/>
-<ellipse cx="56.5" cy="104.0" rx="6.5" ry="5.4" fill="#BD966A" stroke="none"/>
-<ellipse cx="73.8" cy="101.9" rx="6.5" ry="5.4" fill="#BD966A" stroke="none"/>
-<polygon points="30.3,30.1 6.2,19.1 12.9,44.8" fill="#BD966A" stroke="none"/>
-<polygon points="57.1,44.8 63.8,19.1 39.6,30.1" fill="#BD966A" stroke="none"/>
-<ellipse cx="52.2" cy="85.7" rx="24.8" ry="16.2" fill="#E2D0B8" stroke="none"/>
-<polygon points="26.0,33.8 13.9,28.3 17.2,41.1" fill="#AF9D8F" stroke="none"/>
-<polygon points="52.7,41.1 56.1,28.3 44.0,33.8" fill="#AF9D8F" stroke="none"/>
-<polyline points="27.4,65.3 11.3,62.7" fill="none" stroke="#2A2131" stroke-width="1.6"/>
-<polyline points="27.4,67.0 11.3,67.0" fill="none" stroke="#2A2131" stroke-width="1.6"/>
-<polyline points="27.4,68.7 11.3,71.3" fill="none" stroke="#2A2131" stroke-width="1.6"/>
-<polyline points="42.5,65.3 58.7,62.7" fill="none" stroke="#2A2131" stroke-width="1.6"/>
-<polyline points="42.5,67.0 58.7,67.0" fill="none" stroke="#2A2131" stroke-width="1.6"/>
-<polyline points="42.5,68.7 58.7,71.3" fill="none" stroke="#2A2131" stroke-width="1.6"/>
-<ellipse cx="23.1" cy="51.9" rx="11.9" ry="11.9" fill="#F6F6F6" stroke="#2A2131"/>
-<ellipse cx="23.1" cy="52.6" rx="2.8" ry="2.8" fill="#2A2131" stroke="none"/>
-<ellipse cx="26.6" cy="47.6" rx="1.8" ry="1.8" fill="#F6F6F6" stroke="none"/>
-<ellipse cx="46.9" cy="51.9" rx="14.5" ry="14.5" fill="#F6F6F6" stroke="#2A2131"/>
-<ellipse cx="46.9" cy="52.8" rx="3.5" ry="3.5" fill="#2A2131" stroke="none"/>
-<ellipse cx="51.2" cy="46.7" rx="2.2" ry="2.2" fill="#F6F6F6" stroke="none"/>
-<ellipse cx="35.0" cy="67.0" rx="3.4" ry="2.7" fill="#6C564B" stroke="none"/>
-<polyline points="28.5,70.2 29.1,70.6 29.7,71.0 30.3,71.3 30.9,71.5 31.5,71.8 32.1,71.9 32.6,72.1 33.2,72.2 33.8,72.3 34.4,72.4 35.0,72.4 35.6,72.4 36.2,72.3 36.8,72.2 37.3,72.1 37.9,71.9 38.5,71.8 39.1,71.5 39.7,71.3 40.3,71.0 40.9,70.6 41.5,70.2" fill="none" stroke="#2A2131" stroke-width="1.7"/>
-<ellipse cx="112.8" cy="82.6" rx="6.2" ry="5.6" fill="#2A2131" stroke="none"/>
-<ellipse cx="119.4" cy="76.0" rx="5.6" ry="6.7" fill="#2A2131" stroke="none"/>
-<ellipse cx="112.8" cy="82.6" rx="4.4" ry="3.9" fill="#7795C7" stroke="none"/>
-<ellipse cx="119.4" cy="76.0" rx="3.9" ry="5.0" fill="#7795C7" stroke="none"/>
-<ellipse cx="91.7" cy="78.2" rx="21.7" ry="17.2" fill="#2A2131" stroke="none"/>
-<ellipse cx="101.7" cy="76.0" rx="15.0" ry="15.0" fill="#2A2131" stroke="none"/>
-<ellipse cx="77.3" cy="64.9" rx="15.6" ry="15.6" fill="#2A2131" stroke="none"/>
-<ellipse cx="81.7" cy="91.5" rx="5.6" ry="4.5" fill="#2A2131" stroke="none"/>
-<ellipse cx="92.8" cy="92.0" rx="5.6" ry="4.5" fill="#2A2131" stroke="none"/>
-<ellipse cx="103.9" cy="90.9" rx="5.6" ry="4.5" fill="#2A2131" stroke="none"/>
-<ellipse cx="68.9" cy="56.8" rx="13.6" ry="13.6" fill="#2A2131" stroke="none"/>
-<ellipse cx="85.7" cy="56.8" rx="13.6" ry="13.6" fill="#2A2131" stroke="none"/>
-<ellipse cx="91.7" cy="78.2" rx="19.9" ry="15.5" fill="#7795C7" stroke="none"/>
-<ellipse cx="101.7" cy="76.0" rx="13.3" ry="13.3" fill="#7795C7" stroke="none"/>
-<ellipse cx="77.3" cy="64.9" rx="13.9" ry="13.9" fill="#7795C7" stroke="none"/>
-<ellipse cx="81.7" cy="91.5" rx="3.9" ry="2.8" fill="#7795C7" stroke="none"/>
-<ellipse cx="92.8" cy="92.0" rx="3.9" ry="2.8" fill="#7795C7" stroke="none"/>
-<ellipse cx="103.9" cy="90.9" rx="3.9" ry="2.8" fill="#7795C7" stroke="none"/>
-<ellipse cx="68.9" cy="56.8" rx="11.9" ry="11.9" fill="#7795C7" stroke="none"/>
-<ellipse cx="85.7" cy="56.8" rx="11.9" ry="11.9" fill="#7795C7" stroke="none"/>
-<ellipse cx="90.6" cy="82.6" rx="15.0" ry="9.4" fill="#C6D0DD" stroke="none"/>
-<ellipse cx="68.9" cy="56.8" rx="6.2" ry="6.2" fill="#9EA6BB" stroke="none"/>
-<ellipse cx="85.7" cy="56.8" rx="6.2" ry="6.2" fill="#9EA6BB" stroke="none"/>
-<polyline points="73.4,71.6 60.7,70.3" fill="none" stroke="#2A2131" stroke-width="1.4"/>
-<polyline points="73.4,72.5 60.7,72.5" fill="none" stroke="#2A2131" stroke-width="1.4"/>
-<polyline points="73.4,73.4 60.7,74.7" fill="none" stroke="#2A2131" stroke-width="1.4"/>
-<polyline points="81.2,71.6 93.9,70.3" fill="none" stroke="#2A2131" stroke-width="1.4"/>
-<polyline points="81.2,72.5 93.9,72.5" fill="none" stroke="#2A2131" stroke-width="1.4"/>
-<polyline points="81.2,73.4 93.9,74.7" fill="none" stroke="#2A2131" stroke-width="1.4"/>
-<ellipse cx="70.6" cy="64.1" rx="6.6" ry="6.6" fill="#F6F6F6" stroke="#2A2131"/>
-<ellipse cx="70.6" cy="64.6" rx="0.9" ry="0.9" fill="#2A2131" stroke="none"/>
-<polyline points="72.3,54.2 65.4,56.4" fill="none" stroke="#2A2131" stroke-width="1.6"/>
-<ellipse cx="83.9" cy="64.1" rx="8.0" ry="8.0" fill="#F6F6F6" stroke="#2A2131"/>
-<ellipse cx="83.9" cy="64.7" rx="1.0" ry="1.0" fill="#2A2131" stroke="none"/>
-<polyline points="81.9,52.0 90.4,54.7" fill="none" stroke="#2A2131" stroke-width="1.6"/>
-<ellipse cx="77.3" cy="72.5" rx="1.8" ry="1.4" fill="#4D5574" stroke="none"/>
-<polyline points="74.0,74.2 74.3,74.4 74.6,74.5 74.9,74.7 75.2,74.8 75.5,75.0 75.8,75.1 76.1,75.1 76.4,75.2 76.7,75.2 77.0,75.3 77.3,75.3 77.6,75.3 77.9,75.2 78.2,75.2 78.5,75.1 78.8,75.1 79.1,75.0 79.4,74.8 79.7,74.7 80.0,74.5 80.3,74.4 80.6,74.2" fill="none" stroke="#2A2131" stroke-width="1.4"/>
-<polyline points="63.0,45.7 99.9,61.1" fill="none" stroke="#F2ADA8" stroke-width="7.7"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" data-look="sticker" data-rim="0.000" data-ink="6.656">
+<g stroke-linejoin="round" stroke-linecap="round">
+<polyline points="7.68,87.04 28.16,87.04" fill="none" stroke="#2A2131" stroke-width="6.66"/>
+<polyline points="12.80,104.96 33.28,104.96" fill="none" stroke="#2A2131" stroke-width="6.66"/>
+<ellipse cx="57.34" cy="85.81" rx="10.04" ry="10.04" fill="#C99A70" stroke="#2A2131" stroke-width="6.66"/>
+<ellipse cx="86.02" cy="85.81" rx="10.04" ry="10.04" fill="#C99A70" stroke="#2A2131" stroke-width="6.66"/>
+<ellipse cx="57.34" cy="85.81" rx="4.59" ry="4.59" fill="#F58BA8" stroke="none"/>
+<ellipse cx="86.02" cy="85.81" rx="4.59" ry="4.59" fill="#F58BA8" stroke="none"/>
+<ellipse cx="71.68" cy="103.01" rx="20.79" ry="17.20" fill="#C99A70" stroke="#2A2131" stroke-width="6.66"/>
+<ellipse cx="71.68" cy="111.62" rx="10.75" ry="7.17" fill="#F3DEC6" stroke="none"/>
+<ellipse cx="63.08" cy="98.00" rx="8.03" ry="8.03" fill="#FFFFFF" stroke="#2A2131" stroke-width="4.35"/>
+<ellipse cx="79.99" cy="96.56" rx="5.88" ry="5.88" fill="#FFFFFF" stroke="#2A2131" stroke-width="4.35"/>
+<ellipse cx="60.78" cy="99.86" rx="2.72" ry="2.72" fill="#2A2131" stroke="none"/>
+<ellipse cx="81.57" cy="94.56" rx="2.01" ry="2.01" fill="#2A2131" stroke="none"/>
+<ellipse cx="71.68" cy="106.74" rx="2.15" ry="2.15" fill="#F58BA8" stroke="none"/>
+<ellipse cx="71.68" cy="113.34" rx="3.01" ry="3.87" fill="#2A2131" stroke="none"/>
+<polygon points="35.38,46.80 36.48,9.37 57.40,31.39" fill="#F2A65A" stroke="#2A2131" stroke-width="6.66"/>
+<polygon points="92.62,46.80 91.52,9.37 70.60,31.39" fill="#F2A65A" stroke="#2A2131" stroke-width="6.66"/>
+<polygon points="39.78,37.99 40.22,20.38 50.79,31.39" fill="#F58BA8" stroke="none"/>
+<polygon points="88.22,37.99 87.78,20.38 77.21,31.39" fill="#F58BA8" stroke="none"/>
+<ellipse cx="64.00" cy="57.80" rx="31.92" ry="25.32" fill="#F2A65A" stroke="#2A2131" stroke-width="6.66"/>
+<polyline points="58.28,35.35 58.28,40.63" fill="none" stroke="#D9803A" stroke-width="3.52"/>
+<polyline points="64.00,34.47 64.00,41.07" fill="none" stroke="#D9803A" stroke-width="3.52"/>
+<polyline points="69.72,35.35 69.72,40.63" fill="none" stroke="#D9803A" stroke-width="3.52"/>
+<ellipse cx="64.00" cy="70.13" rx="16.51" ry="10.13" fill="#FCE3C4" stroke="none"/>
+<ellipse cx="51.23" cy="55.60" rx="9.47" ry="9.47" fill="#FFFFFF" stroke="#2A2131" stroke-width="4.35"/>
+<ellipse cx="76.77" cy="55.60" rx="9.47" ry="9.47" fill="#FFFFFF" stroke="#2A2131" stroke-width="4.35"/>
+<ellipse cx="54.53" cy="57.14" rx="2.75" ry="2.75" fill="#2A2131" stroke="none"/>
+<ellipse cx="73.47" cy="57.14" rx="2.75" ry="2.75" fill="#2A2131" stroke="none"/>
+<polyline points="38.68,41.95 59.16,50.32" fill="none" stroke="#2A2131" stroke-width="5.06"/>
+<polyline points="89.32,41.95 68.84,50.32" fill="none" stroke="#2A2131" stroke-width="5.06"/>
+<polyline points="51.89,69.25 54.31,70.92 56.73,72.21 59.16,73.14 61.58,73.69 64.00,73.88 66.42,73.69 68.84,73.14 71.27,72.21 73.69,70.92 76.11,69.25" fill="none" stroke="#2A2131" stroke-width="3.30"/>
+<polygon points="56.51,72.34 59.16,79.60 61.80,74.32" fill="#FFFFFF" stroke="#2A2131" stroke-width="2.56"/>
 </g>
 </svg>

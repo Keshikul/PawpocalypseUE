@@ -44,6 +44,12 @@ namespace Pc
 		int64_t KillsThisWave = 0;                        // Fence
 		double LifetimeCatnipThisCycle = 0.0;             // biome gates read this
 		double LifetimeCatnipEver = 0.0;                  // the Stardust grant reads this (split-invariant)
+		// D46: the deepest biome OPENED (0 = the Backyard). A Reawaken keeps it. AdvanceOpenBiomes moves it.
+		int64_t OpenBiomeIndex = 0;
+		// D46: the biome whose Catnip goal is being counted (-1: none yet), and LifetimeCatnipEver when its count began
+		// (the biome before it opened, or the boss in front of it fell).
+		int64_t BiomeGoalFor = -1;
+		double BiomeGoalMark = 0.0;
 
 		// --- the run's cards (CardManager; PcCards reads these) ---
 		std::set<std::string> BanishedCards;              // CardManager.banished: never offered again this run

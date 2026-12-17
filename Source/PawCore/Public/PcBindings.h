@@ -136,7 +136,7 @@ namespace Pc
 	// apply(): the live map: the working state (an event an action already has is not added twice, as InputMap does), then
 	// Swap sticks (left and right sticks' axes trade) and Swap confirm and back (pad A and B trade in ui_accept, press,
 	// ui_cancel, back).
-	PAWCORE_API PcInputState BindingApply(const PcSavedBindings& Saved, bool bSwapSticks, bool bSwapConfirm, const PcInputState& Defaults);
+	PAWCORE_API PcInputState BindingApply(const PcSavedBindings& Saved, bool bSteerLeftStick, bool bSwapConfirm, const PcInputState& Defaults);
 	// The steer actions' dead zone apply() sets: the stick dead zone held to 0.05 .. 0.9, stored as Godot's float.
 	PAWCORE_API double BindingSteerDeadZone(double DeadZone);
 

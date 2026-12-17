@@ -65,6 +65,7 @@ namespace Pc
 			// Beaten in an EARLIER cycle: the record and the stage do not move, but this cycle's passage does. That is the
 			// whole point of re-baiting; returning early would make every rematch after the first open nothing.
 			Out.bDefeated = P.BossesClearedThisCycle.insert(TierId).second;
+			AdvanceOpenBiomes(D, P);
 			return Out;
 		}
 		P.BossesDefeated.insert(TierId);
@@ -76,6 +77,7 @@ namespace Pc
 		}
 		Out.bNew = true;
 		Out.bDefeated = true;
+		AdvanceOpenBiomes(D, P); // D46: the biome behind this boss starts counting now
 		return Out;
 	}
 
@@ -122,7 +124,9 @@ namespace Pc
 
 	void AddCurrency(const PcGameData& D, PcProgress& P, double BaseReward)
 	{
+		AdvanceOpenBiomes(D, P); // D46: the next biome's count exists before the Catnip lands in it
 		CreditCurrency(P, KillCatnip(D, P, BaseReward));
+		AdvanceOpenBiomes(D, P);
 	}
 
 	void CreditUntouchedCatnip(PcProgress& P, double Amount)
@@ -206,6 +210,7 @@ namespace Pc
 		// _credit_currency, NOT add_currency: the kill multipliers already priced this money once.
 		const double Paid = WholeCatnip(P.Catnip * Rate);
 		CreditCurrency(P, Paid);
+		AdvanceOpenBiomes(D, P);
 		return Paid;
 	}
 
@@ -457,6 +462,17 @@ namespace Pc
 		// spent is kept (E2); Godot cleared both, so every run re-farmed 40 Bait for every boss already beaten.
 		P.TierKillsByBiome.clear();
 		P.ReawakenCount += 1;
+		// D46, revised the same day (designer, 2026-12-14: "the biomes should still be locked every time until legacy is
+		// bought"): the biomes lock again with the run. Legacy's starting biome, and every biome before it, is open; the
+		// count toward the next starts over.
+		if (D.Code.D46Rules != 0)
+		{
+			P.OpenBiomeIndex = std::clamp<int64_t>(StartingBiomeIndex(D, P) - 1, 0,
+				std::max<int64_t>(static_cast<int64_t>(D.Tiers.size()) - 1, 0));
+			P.BiomeGoalFor = -1;
+			P.BiomeGoalMark = 0.0;
+		}
+		AdvanceOpenBiomes(D, P);
 		// A NEW RUN ASKS AGAIN; the preference stays as the picker's default.
 		ClearRunJobs(P);
 		// The compounding counters are the run, so they go with it.
@@ -514,6 +530,7 @@ namespace Pc
 		// Through _credit_currency, as Compound: the kill multipliers already priced this money.
 		const double Paid = WholeCatnip(P.Catnip * Rate);
 		CreditCurrency(P, Paid);
+		AdvanceOpenBiomes(D, P);
 		return Paid;
 	}
 
@@ -542,6 +559,9 @@ namespace Pc
 		P.BossesClearedThisCycle.clear();
 		P.CurrentBiomeId.clear();
 		P.DeepestBiomeIndex = 0;
+		P.OpenBiomeIndex = 0;
+		P.BiomeGoalFor = -1;
+		P.BiomeGoalMark = 0.0;
 		P.LifetimeCatnipThisCycle = 0.0;
 		P.PlaySecondsThisCycle = 0.0;
 		P.LifetimeCatnipEver = 0.0;
@@ -576,5 +596,6 @@ namespace Pc
 			Level = 0;
 		}
 		ResetRunCards(D, P);
+		AdvanceOpenBiomes(D, P); // D46: the Alley's count starts with the game
 	}
 }

@@ -93,7 +93,7 @@ namespace
 
 		void Close()
 		{
-			PawInput::ApplyBindings(Pc::PcSettings());
+			PawInput::ApplyBindings(PawInput::DataArrangement());
 			DialogSlate.Reset();
 			RootSlate.Reset();
 			if (Settings)
@@ -272,7 +272,7 @@ namespace
 		case 0: S->SetShowPrompts(bOn); break;
 		case 1: S->SetTutorialTips(bOn); break;
 		case 2: S->SetSwapConfirmBack(bOn); break;
-		case 3: S->SetSwapSticks(bOn); break;
+		case 3: break; // Swap sticks: no box and no setter since 2026-12-13 (the sticks follow Menu side); the fixture's flag is the first try's
 		case 4: S->SetInvertX(bOn); break;
 		default: S->SetInvertY(bOn); break;
 		}
@@ -513,6 +513,10 @@ bool FPawControlsGodotTest::RunTest(const FString& Parameters)
 		V[TEXT("checks")].ParseIntoArray(Checks, TEXT(","), false);
 		for (int32 I = 0; I < Pc::ControlsCheckCount; ++I)
 		{
+			if (static_cast<Pc::PcControlsCheck>(I) == Pc::PcControlsCheck::SwapSticks)
+			{
+				continue; // no box (2026-12-13)
+			}
 			Same(CheckNames[I], W.Panel->GetCheck(static_cast<Pc::PcControlsCheck>(I))->IsTicked() ? TEXT("1") : TEXT("0"), Checks[I]);
 		}
 		const Pc::PcSettings& S = W.Settings->Get();
@@ -555,13 +559,20 @@ bool FPawControlsDialogTest::RunTest(const FString& Parameters)
 	// Every part, Godot's words.
 	for (int32 I = 0; I < Pc::ControlsCheckCount; ++I)
 	{
+		// Swap sticks has no box (designer, 2026-12-13: "Removed from Controls. The save key stays and is ignored.").
+		if (static_cast<Pc::PcControlsCheck>(I) == Pc::PcControlsCheck::SwapSticks)
+		{
+			TestNull(TEXT("Swap sticks is not on the page"), P->GetCheck(Pc::PcControlsCheck::SwapSticks));
+			TestNull(TEXT("nor in the asset"), P->WidgetTree ? P->WidgetTree->FindWidget(TEXT("SwapSticksCheck")) : nullptr);
+			continue;
+		}
 		TestNotNull(TEXT("a switch"), P->GetCheck(static_cast<Pc::PcControlsCheck>(I)));
 	}
-	TestNotNull(TEXT("Reset all"), P->GetResetAll());
+	// No "Reset all controls" button (designer, 2026-12-16): the settings bar's Reset does it on this page.
+	TestNull(TEXT("no Reset all button in the asset"), P->WidgetTree ? P->WidgetTree->FindWidget(TEXT("ResetAllButton")) : nullptr);
 	TestNotNull(TEXT("the cursor slider"), P->GetSlider(Pc::PcControlsSlider::CursorSpeed));
 	TestNotNull(TEXT("the dead zone slider"), P->GetSlider(Pc::PcControlsSlider::StickDeadzone));
 	TestEqual(TEXT("a row's words"), P->GetRowLabel(1)->GetText().ToString(), FString(TEXT("Previous tab")));
-	TestEqual(TEXT("Reset all's words"), P->GetResetAll()->GetLabel().ToString(), FString(TEXT("Reset all controls")));
 	TestTrue(TEXT("Pause cannot be rebound"), P->GetCell(9, Pc::PcBindDevice::Keyboard)->IsLocked() && P->GetCell(9, Pc::PcBindDevice::Pad)->IsLocked()
 		&& P->GetReset(9)->IsLocked());
 	TestEqual(TEXT("Re-centre on the keyboard: nothing"), P->GetCell(8, Pc::PcBindDevice::Keyboard)->GetLabel().ToString(), FString(TEXT("—")));
@@ -605,9 +616,9 @@ bool FPawControlsDialogTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("4.9 s: listening"), P->IsListening());
 	P->Advance(0.2);
 	TestEqual(TEXT("5 s: nothing changed"), P->GetStatusText().ToString(), FString(TEXT("Nothing pressed, nothing changed.")));
-	// Reset all.
-	P->PressResetAll();
-	TestTrue(TEXT("Reset all: W is up again"), PawInput::KeyIs(EKeys::W, TEXT("menu_up")) && !PawInput::KeyIs(EKeys::I, TEXT("menu_up")));
+	// The bar's Reset on this page: what Reset all controls did.
+	W.Dialog->PressReset();
+	TestTrue(TEXT("the bar's Reset: W is up again"), PawInput::KeyIs(EKeys::W, TEXT("menu_up")) && !PawInput::KeyIs(EKeys::I, TEXT("menu_up")));
 	TestEqual(TEXT("its line"), P->GetStatusText().ToString(), FString(TEXT("Every control is back to its default.")));
 	// Not listening: Esc closes the dialog as before.
 	W.Key(EKeys::Escape, true);

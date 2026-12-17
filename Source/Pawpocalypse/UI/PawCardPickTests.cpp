@@ -21,6 +21,10 @@
 // Negative tests: tools/sabotage_realm.py (`pick_*`).
 
 #include "Blueprint/WidgetNavigation.h"
+#include "Blueprint/WidgetTree.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
+#include "Components/VerticalBoxSlot.h"
 #include "Core/PawGameSubsystem.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
@@ -449,6 +453,33 @@ bool FPawPickAutoPickTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("the box shows, with no tree node owned"), Shown(Box) && Pc::BranchLevel(W.P(), "auto_card") == 0);
 	TestEqual(TEXT("its words"), Box ? S(Box->GetLabel()) : FString(), FString(TEXT("Auto-pick cards")));
 	TestEqual(TEXT("where it is turned off"), S(Pick->GetAutoPickNote()), FString(TEXT("You can turn it off in Settings.")));
+	// Playtest 2026-12-13 (note 6): the box on the screen's centre line. Its row spans the column; Reroll's side (left) and
+	// the note's side (right) share the rest equally (the note alone on its right had pushed the box left). The asset (what
+	// ships) and the code layout (what a graft copies) both.
+	PawUi::SetCodeLayoutForced(true);
+	UPawCardPickScreen* CodePick = CreateWidget<UPawCardPickScreen>(W.GI, UPawCardPickScreen::StaticClass());
+	PawUi::SetCodeLayoutForced(false);
+	for (UPawCardPickScreen* Screen : { Pick, CodePick })
+	{
+		const FString Mode = Screen == Pick ? TEXT("asset") : TEXT("code");
+		const UPawButton* B = Screen ? Screen->GetAutoPickButton() : nullptr;
+		const UHorizontalBox* Row = B ? Cast<UHorizontalBox>(B->GetParent()) : nullptr;
+		const int32 At = Row ? Row->GetChildIndex(B) : INDEX_NONE;
+		const bool bThree = Row && At == 1 && Row->GetChildrenCount() == 3;
+		const UVerticalBoxSlot* RowSlot = Row ? Cast<UVerticalBoxSlot>(Row->Slot) : nullptr;
+		const UHorizontalBoxSlot* Mid = B ? Cast<UHorizontalBoxSlot>(B->Slot) : nullptr;
+		const UHorizontalBoxSlot* L = bThree ? Cast<UHorizontalBoxSlot>(Row->GetChildAt(0)->Slot) : nullptr;
+		const UHorizontalBoxSlot* R = bThree ? Cast<UHorizontalBoxSlot>(Row->GetChildAt(2)->Slot) : nullptr;
+		TestTrue(FString::Printf(TEXT("the box's row spans the column (%s)"), *Mode), RowSlot && RowSlot->GetHorizontalAlignment() == HAlign_Fill);
+		TestTrue(FString::Printf(TEXT("the box takes its own width, in the middle of three (%s)"), *Mode),
+			bThree && Mid && Mid->GetSize().SizeRule == ESlateSizeRule::Automatic);
+		TestTrue(FString::Printf(TEXT("the sides share the rest equally (%s)"), *Mode), L && R && L->GetSize().SizeRule == ESlateSizeRule::Fill
+			&& R->GetSize().SizeRule == ESlateSizeRule::Fill && FMath::IsNearlyEqual(L->GetSize().Value, R->GetSize().Value));
+		const UWidget* Note = Screen && Screen->WidgetTree ? Screen->WidgetTree->FindWidget(TEXT("AutoPickNote")) : nullptr;
+		const UWidget* Reroll = Screen ? Screen->GetRerollButton() : nullptr;
+		TestTrue(FString::Printf(TEXT("Reroll on the left side, the note on the right (%s)"), *Mode),
+			bThree && Reroll && Reroll->GetParent() == Row->GetChildAt(0) && Note && Note->GetParent() == Row->GetChildAt(2));
+	}
 	Pick->ClickAutoPick();
 	TestFalse(TEXT("the guard holds the first press"), W.Game->Slot().bAutoPickCard);
 	W.PastGuard(Pick);

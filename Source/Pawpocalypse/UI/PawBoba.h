@@ -78,8 +78,11 @@ public:
 	// the effects off, no photo, the tree up).
 	bool Force();
 	bool ForceKind(Pc::PcBobaKind Kind);
-	// This kind after Delay seconds, if the menu Tag is still open then (the victory's nyan, 1.5 s after it lands).
+	// This kind after Delay seconds, if the menu or host Tag is still open then (the victory's nyan, 1.5 s after it lands).
 	void ForceLater(Pc::PcBobaKind Kind, double Delay, const FString& Tag);
+	// A screen that hosts a promised cameo (ForceLater) but runs no clock: the victory (playtest 2026-12-13, note 19: she
+	// comes on her own over the title and the pause menu only).
+	void Host(const FString& Tag, bool bOn);
 
 	// A photo's pixel size: the texture's, or its source's in an editor run that has not built the texture's platform data
 	// (a headless test reports 0 x 0 otherwise).
@@ -91,6 +94,7 @@ public:
 	// What the tests read and drive.
 	const Pc::PcBoba& GetState() const { return State; }
 	bool IsShowing() const { return State.Cameo.bLive; }
+	bool IsHosting(const FString& Tag) const { return Hosts.Contains(Tag); }
 	UPawBobaLayer* GetLayer() const { return Layer; }
 	void SetSeed(uint64 Seed) { State.Seed = Seed; State.Draws = 0; }
 	void TickOnce(float DeltaSeconds) { Tick(DeltaSeconds); }
@@ -119,4 +123,5 @@ private:
 	double LaterDelay = -1.0;
 	Pc::PcBobaKind LaterKind = Pc::PcBobaKind::Nyan;
 	FString LaterTag;
+	TSet<FString> Hosts;
 };

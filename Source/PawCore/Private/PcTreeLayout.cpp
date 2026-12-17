@@ -678,7 +678,10 @@ namespace Pc
 	{
 		if (BranchLevel(P, Id) > 0)
 		{
-			return PcTreeNodeState::Owned;
+			// Playtest 2026-12-13 (note 30): a ladder with levels left reads READY while its next level can be bought (the
+			// ring, the halo, the price), as an unbought node does; otherwise owned (was: owned outright after the first level,
+			// so a skill with more levels never said it could be bought again).
+			return TreeCanBuyNow(D, P, Id) ? PcTreeNodeState::Ready : PcTreeNodeState::Owned;
 		}
 		if (IsBranchMaxLevel(D, P, Id))
 		{

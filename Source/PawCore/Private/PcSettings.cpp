@@ -12,6 +12,7 @@ namespace Pc
 	namespace
 	{
 		const PcIntSize Resolutions[SettingsResolutionCount] = { { 1280, 720 }, { 1600, 900 }, { 1920, 1080 }, { 2560, 1440 }, { 3840, 2160 } };
+		const char* const WindowModeNames[SettingsWindowModeCount] = { "windowed", "borderless", "fullscreen" };
 		const int64_t FpsOptions[SettingsFpsOptionCount] = { 0, 30, 60, 120, 144, 240 };
 		const char* const PromptStyles[SettingsPromptStyleCount] = { "auto", "keyboard", "xbox", "playstation", "steam_deck" };
 		const char* const DockSides[SettingsDockSideCount] = { "left", "right" };
@@ -627,7 +628,95 @@ namespace Pc
 		}
 	}
 
-	PcIntSize SettingsResolution(int64_t Index) { return Resolutions[SettingsClampResolution(Index)]; }
+	PcIntSize SettingsLegacyResolution(int64_t Index) { return Resolutions[SettingsClampResolution(Index)]; }
+
+	int64_t SettingsLegacyResolutionIndex(PcIntSize Size)
+	{
+		for (int64_t I = SettingsResolutionCount - 1; I > 0; --I)
+		{
+			if (Resolutions[I].X <= Size.X && Resolutions[I].Y <= Size.Y)
+			{
+				return I;
+			}
+		}
+		return 0;
+	}
+
+	const char* SettingsWindowModeName(PcWindowMode Mode)
+	{
+		return WindowModeNames[std::clamp<int64_t>(static_cast<int64_t>(Mode), 0, SettingsWindowModeCount - 1)];
+	}
+
+	bool SettingsWindowModeFromName(const std::string& Name, PcWindowMode& Out)
+	{
+		for (int64_t I = 0; I < SettingsWindowModeCount; ++I)
+		{
+			if (Name == WindowModeNames[I])
+			{
+				Out = static_cast<PcWindowMode>(I);
+				return true;
+			}
+		}
+		return false;
+	}
+
+	PcIntSize SettingsFitToDesktop(PcIntSize Size, PcIntSize Screen)
+	{
+		const bool bKnown = Screen.X > 0 && Screen.Y > 0;
+		return !bKnown || (Size.X <= Screen.X && Size.Y <= Screen.Y) ? Size : Screen;
+	}
+
+	std::vector<PcIntSize> SettingsResolutionList(const std::vector<PcIntSize>& Modes, PcIntSize Screen, PcIntSize Chosen)
+	{
+		const bool bKnown = Screen.X > 0 && Screen.Y > 0;
+		std::vector<PcIntSize> Out;
+		auto Add = [&Out](PcIntSize Size)
+		{
+			if (Size.X > 0 && Size.Y > 0 && std::find(Out.begin(), Out.end(), Size) == Out.end())
+			{
+				Out.push_back(Size);
+			}
+		};
+		for (const PcIntSize& M : Modes)
+		{
+			if (M.X >= SettingsListMinWidth && (!bKnown || (M.X <= Screen.X && M.Y <= Screen.Y)))
+			{
+				Add(M);
+			}
+		}
+		Add(SettingsFitToDesktop(Chosen, Screen));
+		Add(Screen);
+		std::sort(Out.begin(), Out.end(), [](const PcIntSize& A, const PcIntSize& B) { return A.X != B.X ? A.X > B.X : A.Y > B.Y; });
+		return Out;
+	}
+
+	bool SettingsResolutionLocked(const PcSettings& S) { return S.WindowMode == PcWindowMode::Borderless; }
+
+	PcIntSize SettingsResolutionShown(const PcSettings& S, PcIntSize Screen)
+	{
+		const bool bKnown = Screen.X > 0 && Screen.Y > 0;
+		return SettingsResolutionLocked(S) && bKnown ? Screen : SettingsFitToDesktop(S.Resolution, Screen);
+	}
+
+	int64_t SettingsResolutionSelected(const std::vector<PcIntSize>& List, const PcSettings& S, PcIntSize Screen)
+	{
+		const auto At = std::find(List.begin(), List.end(), SettingsResolutionShown(S, Screen));
+		return At == List.end() ? 0 : static_cast<int64_t>(At - List.begin());
+	}
+
+	bool SettingsSame(const PcSettings& A, const PcSettings& B)
+	{
+		// The written file is every setting, doubles exact (SettingsWrite): equal files, equal settings. last_slot is the
+		// saves' (a game saved while the dialog is up), never the dialog's.
+		PcSettings B2 = B;
+		B2.LastSlot = A.LastSlot;
+		return SettingsWrite(A) == SettingsWrite(B2);
+	}
+
+	bool SettingsVideoSame(const PcSettings& A, const PcSettings& B)
+	{
+		return A.WindowMode == B.WindowMode && A.Resolution == B.Resolution && A.bVsync == B.bVsync && A.MaxFps == B.MaxFps;
+	}
 	int64_t SettingsFpsOption(int64_t Index) { return FpsOptions[std::clamp<int64_t>(Index, 0, SettingsFpsOptionCount - 1)]; }
 	const char* SettingsPromptStyle(int64_t Index) { return PromptStyles[std::clamp<int64_t>(Index, 0, SettingsPromptStyleCount - 1)]; }
 	const char* SettingsDockSide(int64_t Index) { return DockSides[std::clamp<int64_t>(Index, 0, SettingsDockSideCount - 1)]; }
@@ -670,7 +759,15 @@ namespace Pc
 		ReadNumber(Cfg, "audio", "sfx_volume", S.SfxVolume);
 		ReadBool(Cfg, "audio", "muted", S.bMuted, false);
 		ReadString(Cfg, "audio", "output_device", S.OutputDevice);
-		ReadBool(Cfg, "video", "fullscreen", S.bFullscreen, false);
+		// The window (2026-12-16): window_mode by name; a file from before has only fullscreen (true: borderless at the
+		// screen's size, which is what that box did). An unknown name keeps what was held.
+		if (const Value* Full = Find(Cfg, "video", "fullscreen"); Full && Full->K == Kind::Bool)
+		{
+			S.WindowMode = Full->B ? PcWindowMode::Borderless : PcWindowMode::Windowed;
+		}
+		std::string Mode;
+		ReadString(Cfg, "video", "window_mode", Mode);
+		SettingsWindowModeFromName(Mode, S.WindowMode);
 		ReadBool(Cfg, "video", "vsync", S.bVsync, false);
 		ReadInt(Cfg, "video", "graphics_quality", S.GraphicsQuality);
 		S.GraphicsQuality = SettingsClampQuality(S.GraphicsQuality);
@@ -679,8 +776,24 @@ namespace Pc
 		ReadString(Cfg, "game", "language", S.Language);
 		ReadInt(Cfg, "game", "last_slot", S.LastSlot);
 		S.LastSlot = SettingsClampSlot(S.LastSlot);
-		ReadInt(Cfg, "video", "resolution_index", S.ResolutionIndex);
-		S.ResolutionIndex = SettingsClampResolution(S.ResolutionIndex);
+		// The size (2026-12-16): resolution_width and resolution_height, both or neither; a file from before has only
+		// resolution_index, an index into the first try's five sizes (clamped). Held to SettingsMinWindow ..
+		// SettingsMaxResolution (a hand-edited file).
+		if (const Value* Index = Find(Cfg, "video", "resolution_index");
+			Index && (Index->K == Kind::Int || (Index->K == Kind::Float && std::isfinite(Index->F))))
+		{
+			int64_t At = 0;
+			ReadInt(Cfg, "video", "resolution_index", At);
+			S.Resolution = SettingsLegacyResolution(At);
+		}
+		int64_t Width = 0, Height = 0;
+		ReadInt(Cfg, "video", "resolution_width", Width);
+		ReadInt(Cfg, "video", "resolution_height", Height);
+		if (Width > 0 && Height > 0)
+		{
+			const PcIntSize Min = SettingsMinWindow();
+			S.Resolution = { std::clamp<int64_t>(Width, Min.X, SettingsMaxResolution), std::clamp<int64_t>(Height, Min.Y, SettingsMaxResolution) };
+		}
 		ReadBool(Cfg, "gameplay", "confirm_reawaken", S.bConfirmReawaken, false);
 		ReadBool(Cfg, "gameplay", "tutorial_tips", S.bTutorialTips, true);
 		ReadString(Cfg, "controls", "prompt_style", S.PromptStyle);
@@ -732,12 +845,16 @@ namespace Pc
 		Out += "muted=" + B(S.bMuted) + "\n";
 		Out += "output_device=" + Quote(S.OutputDevice) + "\n";
 		Out += "\n[video]\n\n";
-		Out += "fullscreen=" + B(S.bFullscreen) + "\n";
+		Out += "fullscreen=" + B(S.WindowMode != PcWindowMode::Windowed) + "\n"; // kept for an older build
 		Out += "vsync=" + B(S.bVsync) + "\n";
 		Out += "graphics_quality=" + I(S.GraphicsQuality) + "\n";
 		Out += "max_fps=" + I(S.MaxFps) + "\n";
 		Out += "effects_enabled=" + B(S.bEffectsEnabled) + "\n";
-		Out += "resolution_index=" + I(S.ResolutionIndex) + "\n";
+		Out += "resolution_index=" + I(SettingsLegacyResolutionIndex(S.Resolution)) + "\n"; // kept for an older build
+		// 2026-12-16: the window mode and the size itself (they win over the two keys above when read).
+		Out += "window_mode=" + Quote(SettingsWindowModeName(S.WindowMode)) + "\n";
+		Out += "resolution_width=" + I(S.Resolution.X) + "\n";
+		Out += "resolution_height=" + I(S.Resolution.Y) + "\n";
 		Out += "\n[game]\n\n";
 		Out += "language=" + Quote(S.Language) + "\n";
 		Out += "last_slot=" + I(S.LastSlot) + "\n";
@@ -899,6 +1016,48 @@ namespace Pc
 		D.Section = static_cast<PcSettingsSection>(((At % Count) + Count) % Count);
 	}
 
+	bool SettingsResetSection(PcSettings& S, PcSettingsSection Section, PcIntSize Screen)
+	{
+		const PcSettings Before = S;
+		const PcSettings D;
+		switch (Section)
+		{
+		case PcSettingsSection::Audio:
+			S.MasterVolume = D.MasterVolume;
+			S.MusicVolume = D.MusicVolume;
+			S.SfxVolume = D.SfxVolume;
+			S.bMuted = D.bMuted;
+			S.OutputDevice = D.OutputDevice;
+			break;
+		case PcSettingsSection::Video:
+			// The first start's window (UPawSettingsSubsystem::FirstRunDefaults): Borderless at the screen's size.
+			S.WindowMode = PcWindowMode::Borderless;
+			S.Resolution = Screen.X > 0 && Screen.Y > 0 ? Screen : D.Resolution;
+			S.bVsync = D.bVsync;
+			S.MaxFps = D.MaxFps;
+			S.GraphicsQuality = D.GraphicsQuality;
+			S.bEffectsEnabled = D.bEffectsEnabled;
+			break;
+		case PcSettingsSection::Controls:
+			// The two lists, then what Reset all controls resets (UPawSettingsSubsystem::ResetControls).
+			S.PromptStyle = D.PromptStyle;
+			S.DockSide = D.DockSide;
+			S.Bindings.clear();
+			S.bShowPrompts = true;
+			S.bTutorialTips = true;
+			S.bSwapConfirmBack = false;
+			S.bSwapSticks = false;
+			S.bInvertX = false;
+			S.bInvertY = false;
+			S.CursorSpeed = 1.0;
+			S.StickDeadzone = 0.2;
+			break;
+		default:
+			break;
+		}
+		return !SettingsSame(S, Before);
+	}
+
 	int64_t SettingsFpsSelected(const PcSettings& S)
 	{
 		for (int64_t I = 0; I < SettingsFpsOptionCount; ++I)
@@ -921,6 +1080,11 @@ namespace Pc
 			}
 		}
 		return 0;
+	}
+
+	bool SettingsSteerOnLeftStick(const PcSettings& S)
+	{
+		return S.DockSide != DockSides[0];
 	}
 
 	int64_t SettingsDockSelected(const PcSettings& S)

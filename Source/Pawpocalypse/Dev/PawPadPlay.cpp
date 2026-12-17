@@ -33,6 +33,7 @@
 #include "PcStats.h"
 #include "Realm/PawRealmSubsystem.h"
 #include "Save/PawSaveSubsystem.h"
+#include "Save/PawSettingsSubsystem.h"
 #include "UI/PawBoba.h"
 #include "UI/PawButton.h"
 #include "UI/PawCardPickScreen.h"
@@ -44,6 +45,7 @@
 #include "UI/PawSettingsDialog.h"
 #include "UI/PawSkillTreeScreen.h"
 #include "UI/PawConfirmDialog.h"
+#include "UI/PawControlsPanel.h"
 #include "UnrealClient.h"
 #include "Widgets/CommonActivatableWidgetContainer.h"
 
@@ -72,6 +74,14 @@ namespace
 	}
 
 	UPawGameSubsystem* Game() { UPawRealmSubsystem* R = Realm(); return R ? R->GetGame() : nullptr; }
+
+	// The settings dialog, while it is the modal on top.
+	UPawSettingsDialog* SettingsDialog()
+	{
+		APawPlayerController* P = PC();
+		UPawRootLayout* Root = P ? P->GetRootLayout() : nullptr;
+		return Root && Root->ModalStack ? Cast<UPawSettingsDialog>(Root->ModalStack->GetActiveWidget()) : nullptr;
+	}
 
 	// Every skill level bought (the tree's purchases).
 	int64 TreeLevels()
@@ -121,6 +131,64 @@ namespace
 	{
 		FSlateApplication::Get().ProcessAnalogInputEvent(FAnalogInputEvent(Axis, FModifierKeysState(),
 			FInputDeviceId::CreateFromInternalId(Pad), false, 0, 0, Value, TOptional<int32>(0)));
+	}
+
+	// --- the sticks (playtest 2026-12-13, notes 17 / 20 / 23) ----------------------------------------------------------------
+	// A stick pushed one way AS XINPUT REPORTS IT (XInputInterface.cpp): the digital stand-in key of that half
+	// (Gamepad_LeftStick_Up ...) and the axis value, up = +1 on both sticks; let go: the key up and the axis at 0.
+	static FKey StickAxis(bool bLeft, EUINavigation Dir)
+	{
+		const bool bAcross = Dir == EUINavigation::Left || Dir == EUINavigation::Right;
+		return bLeft ? (bAcross ? EKeys::Gamepad_LeftX : EKeys::Gamepad_LeftY) : (bAcross ? EKeys::Gamepad_RightX : EKeys::Gamepad_RightY);
+	}
+
+	static float StickValue(EUINavigation Dir)
+	{
+		return (Dir == EUINavigation::Right || Dir == EUINavigation::Up) ? 1.0f : -1.0f;
+	}
+
+	static FKey StickStandIn(bool bLeft, EUINavigation Dir)
+	{
+		switch (Dir)
+		{
+		case EUINavigation::Up: return bLeft ? EKeys::Gamepad_LeftStick_Up : EKeys::Gamepad_RightStick_Up;
+		case EUINavigation::Down: return bLeft ? EKeys::Gamepad_LeftStick_Down : EKeys::Gamepad_RightStick_Down;
+		case EUINavigation::Left: return bLeft ? EKeys::Gamepad_LeftStick_Left : EKeys::Gamepad_RightStick_Left;
+		default: return bLeft ? EKeys::Gamepad_LeftStick_Right : EKeys::Gamepad_RightStick_Right;
+		}
+	}
+
+	static FKey DPadKey(EUINavigation Dir)
+	{
+		switch (Dir)
+		{
+		case EUINavigation::Up: return EKeys::Gamepad_DPad_Up;
+		case EUINavigation::Down: return EKeys::Gamepad_DPad_Down;
+		case EUINavigation::Left: return EKeys::Gamepad_DPad_Left;
+		default: return EKeys::Gamepad_DPad_Right;
+		}
+	}
+
+	static const TCHAR* DirName(EUINavigation Dir)
+	{
+		switch (Dir)
+		{
+		case EUINavigation::Up: return TEXT("up");
+		case EUINavigation::Down: return TEXT("down");
+		case EUINavigation::Left: return TEXT("left");
+		default: return TEXT("right");
+		}
+	}
+
+	static void SendStick(bool bLeft, EUINavigation Dir, bool bPushed)
+	{
+		SendKey(StickStandIn(bLeft, Dir), bPushed);
+		SendAxis(StickAxis(bLeft, Dir), bPushed ? StickValue(Dir) : 0.0f);
+	}
+
+	static FString Describe(const TSharedPtr<SWidget>& W)
+	{
+		return W.IsValid() ? FString::Printf(TEXT("%s@%p"), *W->GetTypeAsString(), W.Get()) : FString(TEXT("nothing"));
 	}
 
 	// One step: Run is called every frame until it returns true (or its frame budget runs out: a FAIL, and the run stops).
@@ -238,6 +306,170 @@ namespace
 			}, Each * 4 * (SettleFrames + 2) + 4 });
 		}
 
+		// A stick pushed and let go (held PressFrames, as a hand's flick).
+		void PushStick(bool bLeft, EUINavigation Dir, int32 Wait = SettleFrames)
+		{
+			const FString Name = FString::Printf(TEXT("the %s stick %s"), bLeft ? TEXT("left") : TEXT("right"), DirName(Dir));
+			Do(Name, [bLeft, Dir]() { SendStick(bLeft, Dir, true); }, PressFrames);
+			Do(Name + TEXT(": let go"), [bLeft, Dir]() { SendStick(bLeft, Dir, false); }, Wait);
+		}
+
+		// A stick flicked one way until Target has the focus, up to Limit flicks (each held PressFrames: the dock polls what is
+		// held, so a flick must last a frame).
+		void StickWalkTo(const FString& Label, TFunction<UWidget*()> Target, bool bLeft, EUINavigation Dir, int32 Limit = 30)
+		{
+			const int32 Period = PressFrames + SettleFrames + 2;
+			Do(TEXT("walk ") + Label, [this]() { Presses = 0; }, 0);
+			Steps.Add({ TEXT("walk ") + Label, [this, Label, Target, bLeft, Dir, Limit, Period]()
+			{
+				const int32 Phase = Frames % Period;
+				if (Phase == PressFrames)
+				{
+					SendStick(bLeft, Dir, false);
+					return false;
+				}
+				if (Phase != 0)
+				{
+					return false;
+				}
+				if (Focused(Target()))
+				{
+					Check(Label, true);
+					return true;
+				}
+				if (Presses >= Limit || !SomethingFocused())
+				{
+					Check(Label, false, SomethingFocused() ? FString::Printf(TEXT("%d flicks"), Presses) : FString(TEXT("the focus was lost")));
+					return true;
+				}
+				++Presses;
+				SendStick(bLeft, Dir, true);
+				return false;
+			}, (Limit + 2) * Period });
+		}
+
+		// EVERY MENU WORKS WITH BOTH STICKS (designer, 2026-12-13): from the same selection, the D-pad, the left stick and the
+		// right stick each pressed one way land on the SAME widget, for every direction given; at least one direction moves
+		// (so "nothing moved anywhere" cannot pass), and the focus is never lost.
+		void BothSticks(const FString& Screen, TFunction<bool()> StillUp, TArray<EUINavigation> Dirs = { EUINavigation::Down, EUINavigation::Up,
+			EUINavigation::Right, EUINavigation::Left })
+		{
+			struct FState
+			{
+				TWeakPtr<SWidget> From;
+				TWeakPtr<SWidget> Got[3];
+				int32 Moved = 0;
+				TArray<FString> Wrong;
+			};
+			const TSharedRef<FState> St = MakeShared<FState>();
+			for (const EUINavigation Dir : Dirs)
+			{
+				Do(Screen + TEXT(": where the selection is"), [St]() { St->From = FSlateApplication::Get().GetUserFocusedWidget(0); }, 0);
+				for (int32 Dev = 0; Dev < 3; ++Dev)
+				{
+					const FString Name = FString::Printf(TEXT("%s: %s %s"), *Screen, Dev == 0 ? TEXT("the D-pad") : Dev == 1 ? TEXT("the left stick") : TEXT("the right stick"), DirName(Dir));
+					Do(Name, [Dev, Dir]() { if (Dev == 0) { SendKey(DPadKey(Dir), true); } else { SendStick(Dev == 1, Dir, true); } }, PressFrames);
+					Do(Name + TEXT(": let go"), [Dev, Dir]() { if (Dev == 0) { SendKey(DPadKey(Dir), false); } else { SendStick(Dev == 1, Dir, false); } }, SettleFrames + 2);
+					Do(Name + TEXT(": where it went"), [St, Dev]()
+					{
+						St->Got[Dev] = FSlateApplication::Get().GetUserFocusedWidget(0);
+						if (const TSharedPtr<SWidget> From = St->From.Pin())
+						{
+							FSlateApplication::Get().SetUserFocus(0, From, EFocusCause::SetDirectly); // back where it was, for the next one
+						}
+					}, SettleFrames);
+				}
+				Do(Screen + TEXT(": the same place"), [St, Dir]()
+				{
+					const TSharedPtr<SWidget> From = St->From.Pin(), D = St->Got[0].Pin(), L = St->Got[1].Pin(), R = St->Got[2].Pin();
+					if (!D.IsValid() || D != L || D != R)
+					{
+						St->Wrong.Add(FString::Printf(TEXT("%s: the D-pad %s, the left stick %s, the right stick %s"), DirName(Dir), *Describe(D), *Describe(L), *Describe(R)));
+					}
+					St->Moved += (D.IsValid() && D != From) ? 1 : 0;
+				}, 0);
+			}
+			Do(Screen + TEXT(": both sticks"), [this, St, Screen, StillUp, Dirs]()
+			{
+				Check(Screen + TEXT(": each stick moves the selection as the D-pad does"), St->Wrong.Num() == 0 && St->Moved >= 1 && StillUp(),
+					St->Wrong.Num() > 0 ? FString::Join(St->Wrong, TEXT("; ")) : FString::Printf(TEXT("%d of %d directions moved the selection%s"), St->Moved, Dirs.Num(),
+						StillUp() ? TEXT("") : TEXT("; the screen went away")));
+			}, 0);
+		}
+
+		// THE STICKS IN PLAY (the dock live, the field running). The steer stick (the one AWAY from the menu's side) moves the
+		// cat the way it is pushed and leaves the dock's selection alone; the menu's stick moves the dock's selection and leaves
+		// the cat alone. The field's +Y is down the screen.
+		void SticksInPlay(bool bMenuOnRight)
+		{
+			const bool bSteerLeft = bMenuOnRight;
+			const FString Side = bMenuOnRight ? TEXT("the menu on the right") : TEXT("the menu on the left");
+			const FString SteerName = bSteerLeft ? TEXT("the left stick") : TEXT("the right stick");
+			const FString MenuName = bSteerLeft ? TEXT("the right stick") : TEXT("the left stick");
+			struct FSeen { double X = 0.0, Y = 0.0; TWeakPtr<SWidget> Focus; };
+			const TSharedRef<FSeen> Seen = MakeShared<FSeen>();
+			auto Note = [Seen]()
+			{
+				const Pc::PcField& F = Realm()->GetSim().Field;
+				Seen->X = F.CatX;
+				Seen->Y = F.CatY;
+				Seen->Focus = FSlateApplication::Get().GetUserFocusedWidget(0);
+			};
+			Expect(Side + TEXT(": the settings say so"), [bMenuOnRight]()
+			{
+				const UPawSettingsSubsystem* S = GI() ? GI()->GetSubsystem<UPawSettingsSubsystem>() : nullptr;
+				return S && S->IsDockOnLeft() == !bMenuOnRight;
+			});
+			WalkTo(Side + TEXT(": a dock row selected"), []() -> UWidget* { return Hud() ? Hud()->GetRowButton(0) : nullptr; }, EKeys::Gamepad_DPad_Up, 40);
+			struct FWay { EUINavigation Dir; int32 Dx; int32 Dy; };
+			const FWay Ways[] = { { EUINavigation::Up, 0, -1 }, { EUINavigation::Down, 0, 1 }, { EUINavigation::Right, 1, 0 }, { EUINavigation::Left, -1, 0 } };
+			for (const FWay& Way : Ways)
+			{
+				const FString Label = FString::Printf(TEXT("%s: %s %s moves the cat %s, and not the dock's selection"), *Side, *SteerName, DirName(Way.Dir), DirName(Way.Dir));
+				Do(TEXT("the cat to the middle"), []()
+				{
+					const Pc::PcField& F = Realm()->GetSim().Field;
+					Realm()->SetCat(F.Bounds.X + F.Bounds.W * 0.5, F.Bounds.Y + F.Bounds.H * 0.5);
+				}, 4);
+				Do(TEXT("note"), Note, 0);
+				Do(Label, [bSteerLeft, Way]() { SendStick(bSteerLeft, Way.Dir, true); }, 20);
+				Do(Label, [this, Seen, Way, Label]()
+				{
+					const Pc::PcField& F = Realm()->GetSim().Field;
+					const double Dx = F.CatX - Seen->X, Dy = F.CatY - Seen->Y;
+					const bool bCat = Way.Dx != 0 ? (Dx * Way.Dx > 20.0 && FMath::Abs(Dy) < 1.0) : (Dy * Way.Dy > 20.0 && FMath::Abs(Dx) < 1.0);
+					const TSharedPtr<SWidget> Now = FSlateApplication::Get().GetUserFocusedWidget(0);
+					const bool bDock = Now.IsValid() && Now == Seen->Focus.Pin();
+					Check(Label, bCat && bDock, FString::Printf(TEXT("the cat moved %+.1f, %+.1f; the selection %s"), Dx, Dy, bDock ? TEXT("stayed") : TEXT("MOVED")));
+				}, 0);
+				Do(TEXT("let go"), [bSteerLeft, Way]() { SendStick(bSteerLeft, Way.Dir, false); }, SettleFrames);
+			}
+			// The menu's stick: down a row and back, the cat where it was.
+			Do(TEXT("note"), Note, 0);
+			StickWalkTo(Side + TEXT(": ") + MenuName + TEXT(" down moves the dock's selection down a row"), []() -> UWidget* { return Hud() ? Hud()->GetRowButton(1) : nullptr; },
+				!bSteerLeft, EUINavigation::Down, 1);
+			StickWalkTo(Side + TEXT(": ") + MenuName + TEXT(" up moves it back"), []() -> UWidget* { return Hud() ? Hud()->GetRowButton(0) : nullptr; }, !bSteerLeft,
+				EUINavigation::Up, 1);
+			for (const EUINavigation Dir : { EUINavigation::Left, EUINavigation::Right })
+			{
+				PushStick(!bSteerLeft, Dir);
+			}
+			Expect(Side + TEXT(": ") + MenuName + TEXT(" never moves the cat"), [Seen]()
+			{
+				const Pc::PcField& F = Realm()->GetSim().Field;
+				return FMath::Abs(F.CatX - Seen->X) < 1.0 && FMath::Abs(F.CatY - Seen->Y) < 1.0;
+			}, [Seen]()
+			{
+				const Pc::PcField& F = Realm()->GetSim().Field;
+				return FString::Printf(TEXT("the cat moved %+.1f, %+.1f"), F.CatX - Seen->X, F.CatY - Seen->Y);
+			});
+			WalkTo(Side + TEXT(": back on the first row"), []() -> UWidget* { return Hud() ? Hud()->GetRowButton(0) : nullptr; }, EKeys::Gamepad_DPad_Up, 40);
+			// The quick bar under the shop (note 18) with the menu's stick: down to it (the dock's own navigator), and back up.
+			StickWalkTo(Side + TEXT(": ") + MenuName + TEXT(" reaches the quick bar"), []() -> UWidget* { return Hud() ? Hud()->GetQuickButton(0) : nullptr; }, !bSteerLeft,
+				EUINavigation::Down, 40);
+			StickWalkTo(Side + TEXT(": and back up to the first row"), []() -> UWidget* { return Hud() ? Hud()->GetRowButton(0) : nullptr; }, !bSteerLeft, EUINavigation::Up, 40);
+		}
+
 		void Expect(const FString& Label, TFunction<bool()> Cond, TFunction<FString()> Detail = nullptr)
 		{
 			Do(Label, [this, Label, Cond, Detail]() { const bool bOk = Cond(); Check(Label, bOk, !bOk && Detail ? Detail() : FString()); }, 0);
@@ -319,6 +551,7 @@ namespace
 		});
 		Expect(TEXT("the title opens on New Game (no save yet)"), []() { return Title() && Focused(Title()->GetMenuButton(1)); });
 		FocusTour(TEXT("the title"), []() { return Title() && Title()->IsActivated(); });
+		BothSticks(TEXT("the title"), []() { return Title() && Title()->IsActivated() && Title()->GetTopLayer() == UPawMainMenu::ELayer::Menu; });
 		// Steam's Full Controller Support review (2026-12-08) failed 0.1.8 on these four: "The user is unable to interact
 		// with the 'Boba, CEO & General Manager', 'Report a bug', 'Discord', and 'Language' buttons in the Main Menu using
 		// only the controller". Each reached with the D-pad and pressed with A; the links are caught, never opened.
@@ -426,7 +659,31 @@ namespace
 		Do(TEXT("LT up"), []() { SendAxis(EKeys::Gamepad_LeftTriggerAxis, 0.0f); SendKey(EKeys::Gamepad_LeftTrigger, false); });
 		Expect(TEXT("holding LT keeps buying"), [this]() { return UpgradeLevel("paw_damage") >= Level + 3; },
 			[this]() { return FString::Printf(TEXT("%lld -> %lld"), Level, UpgradeLevel("paw_damage")); });
+		// Playtest 2026-12-13 (note 18): the quick bar (Settings, Skills, Save, Quit) is in the pad's reach, under the rows.
+		WalkTo(TEXT("the D-pad reaches the quick bar"), []() -> UWidget* { return Hud() ? Hud()->GetQuickButton(0) : nullptr; }, EKeys::Gamepad_DPad_Down, 40);
+		WalkTo(TEXT("along it to Quit"), []() -> UWidget* { return Hud() ? Hud()->GetQuickButton(3) : nullptr; }, EKeys::Gamepad_DPad_Right, 3);
+		WalkTo(TEXT("and back up to Paw Damage"), []() -> UWidget* { return Hud() ? Hud()->GetRowButton(0) : nullptr; }, EKeys::Gamepad_DPad_Up, 40);
 		FocusTour(TEXT("the dock"), []() { return Hud() && !Hud()->IsMenuUp(); }, 3);
+		// THE STICKS FOLLOW THE MENU'S SIDE (designer, 2026-12-13): the menu on the right (the default), the left stick moves
+		// the cat and the right one drives the menu; Menu side: left swaps them. (Found here first: the right stick steered the
+		// cat upside down, the viewport handing the game its Y negated.)
+		SticksInPlay(true);
+		Do(TEXT("SEEDED: Settings > Controls > Menu side: left"), []()
+		{
+			if (UPawSettingsSubsystem* S = GI() ? GI()->GetSubsystem<UPawSettingsSubsystem>() : nullptr)
+			{
+				S->SetDockSide(TEXT("left"));
+			}
+		}, 20);
+		SticksInPlay(false);
+		Do(TEXT("SEEDED: Menu side back on the right"), []()
+		{
+			if (UPawSettingsSubsystem* S = GI() ? GI()->GetSubsystem<UPawSettingsSubsystem>() : nullptr)
+			{
+				S->SetDockSide(TEXT("right"));
+			}
+		}, 20);
+		WalkTo(TEXT("the dock again: Paw Damage"), []() -> UWidget* { return Hud() ? Hud()->GetRowButton(0) : nullptr; }, EKeys::Gamepad_DPad_Up, 40);
 		Do(TEXT("multiplier"), [this]() { Count = Hud() ? Hud()->GetBuyMultiplier() : -1; }, 0);
 		Press(EKeys::Gamepad_FaceButton_Left);
 		Expect(TEXT("X changes the buy amount"), [this]() { return Hud() && Hud()->GetBuyMultiplier() != Count; });
@@ -449,6 +706,7 @@ namespace
 		Expect(TEXT("A inside the guard does not take a card"), []() { return Hud() && Hud()->IsCardPickUp(); });
 		Do(TEXT("wait out the guard"), []() {}, 40);
 		FocusTour(TEXT("the card pick"), []() { return Hud() && Hud()->IsCardPickUp(); }, 2);
+		BothSticks(TEXT("the card pick"), []() { return Hud() && Hud()->IsCardPickUp(); });
 		Do(TEXT("guard"), []() {}, 40);
 		Press(EKeys::Gamepad_FaceButton_Bottom);
 		Until(TEXT("A takes the card"), [this]()
@@ -463,6 +721,8 @@ namespace
 			if (UPawGameSubsystem* G = Game())
 			{
 				G->Progress().LifetimeCatnipThisCycle = 1.0e7;
+				// D46 (2026-12-14): biomes open one at a time on the Catnip earned since the one before; seeded open here.
+				G->Progress().OpenBiomeIndex = FMath::Max<int64>(G->Progress().OpenBiomeIndex, 2);
 				Biome = G->Progress().CurrentBiomeId;
 			}
 			if (UPawHudScreen* H = Hud())
@@ -575,6 +835,50 @@ namespace
 		Expect(TEXT("held on, one level a press"), [this]() { return TreeLevels() == Count + 1; });
 		Do(TEXT("let go of A"), []() { SendKey(EKeys::Gamepad_FaceButton_Bottom, false); });
 		FocusTour(TEXT("the tree"), []() { const UPawSkillTreeScreen* T = Hud() ? Hud()->GetSkillTree() : nullptr; return T && T->IsActivated(); }, 2);
+		BothSticks(TEXT("the tree"), []() { const UPawSkillTreeScreen* T = Hud() ? Hud()->GetSkillTree() : nullptr; return T && T->IsActivated(); });
+		// No stick pans the tree any more: the RIGHT stick moves the selection and the view follows it (it panned the view
+		// before 2026-12-13, the selection staying where it was).
+		Do(TEXT("the tree: where the selection and the view are"), [this]()
+		{
+			const UPawSkillTreeScreen* T = Hud() ? Hud()->GetSkillTree() : nullptr;
+			Biome = T ? std::string(TCHAR_TO_UTF8(*T->LastSelected())) : std::string();
+			HeldSeconds = T ? T->GetPan().X : 0.0;
+			HoldStarted = T ? T->GetPan().Y : 0.0;
+			Presses = 0;
+		}, 0);
+		Steps.Add({ TEXT("the tree: the right stick, each way until the selection moves"), [this]()
+		{
+			const EUINavigation Ways[] = { EUINavigation::Up, EUINavigation::Right, EUINavigation::Down, EUINavigation::Left };
+			const int32 Period = PressFrames + SettleFrames + 2;
+			const UPawSkillTreeScreen* T = Hud() ? Hud()->GetSkillTree() : nullptr;
+			const int32 Phase = Frames % Period;
+			if (Phase == PressFrames && Presses > 0)
+			{
+				SendStick(false, Ways[Presses - 1], false);
+				return false;
+			}
+			if (Phase != 0)
+			{
+				return false;
+			}
+			if (!T || std::string(TCHAR_TO_UTF8(*T->LastSelected())) != Biome || Presses >= 4)
+			{
+				return true;
+			}
+			SendStick(false, Ways[Presses++], true);
+			return false;
+		}, 6 * (PressFrames + SettleFrames + 2) });
+		Do(TEXT("the view glides"), []() {}, 60);
+		Expect(TEXT("the tree: the right stick moves the selection (it panned the view before; the view moves only to keep the selection in sight)"), [this]()
+		{
+			const UPawSkillTreeScreen* T = Hud() ? Hud()->GetSkillTree() : nullptr;
+			return T && std::string(TCHAR_TO_UTF8(*T->LastSelected())) != Biome && Focused(T->GetNode(T->LastSelected()));
+		}, [this]()
+		{
+			const UPawSkillTreeScreen* T = Hud() ? Hud()->GetSkillTree() : nullptr;
+			return T ? FString::Printf(TEXT("the selection %hs -> %s, the view moved %+.1f, %+.1f"), Biome.c_str(), *T->LastSelected(), T->GetPan().X - HeldSeconds,
+				T->GetPan().Y - HoldStarted) : FString(TEXT("no tree"));
+		});
 		// Review CR9: the selection and the docked tooltip follow the pad's focus by the node's focus event (no scan): after
 		// the tour, both are the focused node's.
 		Expect(TEXT("the tree's selection and tooltip follow the focus"), []()
@@ -601,6 +905,11 @@ namespace
 			const UPawConfirmDialog* D = T ? T->GetLeaveDialog() : nullptr;
 			return D && Focused(D->GetNoButton());
 		});
+		BothSticks(TEXT("a dialog (the leave question)"), []()
+		{
+			const UPawSkillTreeScreen* T = Hud() ? Hud()->GetSkillTree() : nullptr;
+			return T && T->GetLeaveDialog() != nullptr;
+		}, { EUINavigation::Left, EUINavigation::Right });
 		Press(EKeys::Gamepad_DPad_Left);
 		Expect(TEXT("the D-pad reaches Leave"), []()
 		{
@@ -625,6 +934,8 @@ namespace
 			return P && Focused(P->GetButton(TEXT("ContinueButton")));
 		});
 		FocusTour(TEXT("the pause menu"), []() { const UPawPauseMenu* P = Hud() ? Hud()->GetPauseMenu() : nullptr; return P && P->IsActivated(); }, 2);
+		BothSticks(TEXT("the pause menu"), []() { const UPawPauseMenu* P = Hud() ? Hud()->GetPauseMenu() : nullptr; return P && P->IsActivated(); },
+			{ EUINavigation::Down, EUINavigation::Up });
 		WalkTo(TEXT("the D-pad reaches Settings"), []() -> UWidget*
 		{
 			const UPawPauseMenu* P = Hud() ? Hud()->GetPauseMenu() : nullptr;
@@ -632,6 +943,30 @@ namespace
 		}, EKeys::Gamepad_DPad_Down);
 		Press(EKeys::Gamepad_FaceButton_Bottom, 12);
 		Expect(TEXT("A opens Settings"), []() { const UPawPauseMenu* P = Hud() ? Hud()->GetPauseMenu() : nullptr; return P && P->IsSettingsUp(); });
+		// A slider moves with either stick (the Audio page's Volume).
+		WalkTo(TEXT("settings: the D-pad reaches the Volume slider"), []() -> UWidget*
+		{
+			const UPawSettingsDialog* D = SettingsDialog();
+			return D ? D->GetPart(TEXT("VolumeSlider")) : nullptr;
+		}, EKeys::Gamepad_DPad_Down, 12);
+		for (int32 Stick = 0; Stick < 2; ++Stick)
+		{
+			const bool bLeft = Stick == 0;
+			const FString Which = bLeft ? TEXT("the left stick") : TEXT("the right stick");
+			Do(TEXT("the volume"), [this]() { const UPawSettingsDialog* D = SettingsDialog(); HeldSeconds = D ? D->GetSliderValue(Pc::PcSettingsSlider::Master) : -1.0; }, 0);
+			PushStick(bLeft, EUINavigation::Left);
+			Expect(TEXT("settings: ") + Which + TEXT(" left lowers the Volume slider"), [this]()
+			{
+				const UPawSettingsDialog* D = SettingsDialog();
+				return D && D->GetSliderValue(Pc::PcSettingsSlider::Master) < HeldSeconds - 1.0e-6 && Focused(D->GetPart(TEXT("VolumeSlider")));
+			}, [this]() { const UPawSettingsDialog* D = SettingsDialog(); return FString::Printf(TEXT("%.3f -> %.3f"), HeldSeconds, D ? D->GetSliderValue(Pc::PcSettingsSlider::Master) : -1.0); });
+			PushStick(bLeft, EUINavigation::Right);
+			Expect(TEXT("settings: ") + Which + TEXT(" right raises it back"), [this]()
+			{
+				const UPawSettingsDialog* D = SettingsDialog();
+				return D && FMath::Abs(D->GetSliderValue(Pc::PcSettingsSlider::Master) - HeldSeconds) < 1.0e-6;
+			}, [this]() { const UPawSettingsDialog* D = SettingsDialog(); return FString::Printf(TEXT("%.3f -> %.3f"), HeldSeconds, D ? D->GetSliderValue(Pc::PcSettingsSlider::Master) : -1.0); });
+		}
 		Press(EKeys::Gamepad_RightShoulder);
 		Press(EKeys::Gamepad_RightShoulder);
 		Expect(TEXT("RB turns to the Controls page"), []()
@@ -646,6 +981,17 @@ namespace
 			const UPawPauseMenu* P = Hud() ? Hud()->GetPauseMenu() : nullptr;
 			return P && P->IsSettingsUp();
 		}, 3);
+		BothSticks(TEXT("the settings dialog"), []()
+		{
+			const UPawPauseMenu* P = Hud() ? Hud()->GetPauseMenu() : nullptr;
+			return P && P->IsSettingsUp();
+		}, { EUINavigation::Down, EUINavigation::Up });
+		Expect(TEXT("the Controls page has no Swap sticks box"), []()
+		{
+			const UPawSettingsDialog* D = SettingsDialog();
+			const UPawControlsPanel* C = D ? D->GetControlsPanel() : nullptr;
+			return C && C->GetCheck(Pc::PcControlsCheck::SwapSticks) == nullptr && C->GetCheck(Pc::PcControlsCheck::InvertY) != nullptr;
+		});
 		Press(EKeys::Gamepad_FaceButton_Right, 12);
 		Expect(TEXT("B closes Settings and returns to the pause menu"), []()
 		{
@@ -657,6 +1003,13 @@ namespace
 			const UPawPauseMenu* P = Hud() ? Hud()->GetPauseMenu() : nullptr;
 			return P && Focused(P->GetButton(TEXT("SettingsButton")));
 		});
+
+		// Playtest 2026-12-13 (note 31): Quit game is in the column (Down from Back to Main Menu went to Continue before).
+		WalkTo(TEXT("the D-pad reaches Quit game"), []() -> UWidget*
+		{
+			const UPawPauseMenu* P = Hud() ? Hud()->GetPauseMenu() : nullptr;
+			return P ? P->GetButton(TEXT("QuitGameButton")) : nullptr;
+		}, EKeys::Gamepad_DPad_Down, 8);
 
 		// --- save and quit ----------------------------------------------------------------------------------------------------
 		WalkTo(TEXT("the D-pad reaches Quit to menu"), []() -> UWidget*

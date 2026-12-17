@@ -294,10 +294,10 @@ TEST_CASE("D17 EU: owning the Unicorn multiplies paw and aura damage by x1.5, ne
 	const Pc::PcUpgrade* Count = D.FindUpgrade("kitten_count");
 	REQUIRE(Power);
 	REQUIRE(Count);
-	CHECK(Power->EffectPerLevel == doctest::Approx(1.6));
-	CHECK(Power->CostGrowth == doctest::Approx(3.6372));
+	CHECK(Power->EffectPerLevel == doctest::Approx(1.2)); // D46: weaker and cheaper steps (was x1.6 at x3.6372)
+	CHECK(Power->CostGrowth == doctest::Approx(2.0));
 	CHECK(Count->EffectPerLevel == doctest::Approx(1.0)); // D33 E3 (playtest note 12, "2 kittens appeared"): +1 a buy
-	CHECK(Count->CostGrowth == doctest::Approx(1.35));
+	CHECK(Count->CostGrowth == doctest::Approx(2.0));     // D46 (playtest 2026-12-13, note 26: kitten lines too cheap; was 1.35)
 	const Pc::PcSkillBranch* Overkill = D.FindBranch("unlock_overkill");
 	REQUIRE(Overkill);
 	CHECK(Overkill->LevelEffects.at(0) == doctest::Approx(0.1));
@@ -310,7 +310,7 @@ TEST_CASE("D33 E3: kittens +1 a buy from 1,000 Catnip, 180 px/s, and Kitten Spee
 	const Pc::PcGameData& D = Game();
 	const Pc::PcUpgrade* Count = D.FindUpgrade("kitten_count");
 	REQUIRE(Count);
-	CHECK(Count->BaseCost == 700.0); // D33 + D34: the first kitten at ~15 min without waves (ECONOMY-REVIEW-2026-11-27 §8)
+	CHECK(Count->BaseCost == 1000.0); // D46 (playtest 2026-12-13, note 26); D33 + D34 had 700
 	CHECK(Count->EffectPerLevel == 1.0);
 	CHECK(D.Code.KittenSpeedPxPerSec == 180.0);
 	CHECK(D.Code.KittenSpeedCapped == 1);
@@ -319,19 +319,32 @@ TEST_CASE("D33 E3: kittens +1 a buy from 1,000 Catnip, 180 px/s, and Kitten Spee
 	CHECK(Pc::KittenCount(D, P) == 1);
 	P.UpgradeLevels["kitten_count"] = 3;
 	CHECK(Pc::KittenCount(D, P) == 3);
-	const Pc::PcUpgrade* Speed = D.FindUpgrade("kitten_speed");
+	// D46 took Kitten Speed's cap away (no caps but Kitten Count's and Aura Radius's): the rule is proven on a copy of
+	// the data that has the cap D33 knew (x3.0, x1.5869 a level).
+	REQUIRE(D.FindUpgrade("kitten_speed")->Cap < 0.0);
+	Pc::PcGameData Capped = D;
+	for (Pc::PcUpgrade& U : Capped.Upgrades)
+	{
+		if (U.Id == "kitten_speed")
+		{
+			U.Cap = 3.0;
+			U.EffectPerLevel = 1.5869;
+		}
+	}
+	Capped.RebuildIndex();
+	const Pc::PcUpgrade* Speed = Capped.FindUpgrade("kitten_speed");
 	REQUIRE(Speed);
 	for (int64_t Level = 0; Level <= 30; ++Level)
 	{
 		CAPTURE(Level);
 		P.UpgradeLevels["kitten_speed"] = Level;
-		const Pc::PcCombatStats S = Pc::RebuildStats(D, P);
+		const Pc::PcCombatStats S = Pc::RebuildStats(Capped, P);
 		CHECK(S.KittenSpeedMultiplier <= Pc::EffectiveCap(*Speed, P) + 1e-12);
 	}
 	P.UpgradeLevels["kitten_speed"] = 3;
-	CHECK(Pc::RebuildStats(D, P).KittenSpeedMultiplier == doctest::Approx(3.0));
+	CHECK(Pc::RebuildStats(Capped, P).KittenSpeedMultiplier == doctest::Approx(3.0));
 	// The first try's rule (the replays): the uncapped total.
-	Pc::PcGameData Old = D;
+	Pc::PcGameData Old = Capped;
 	Old.Code.KittenSpeedCapped = 0;
 	CHECK(Pc::RebuildStats(Old, P).KittenSpeedMultiplier == doctest::Approx(std::pow(Speed->EffectPerLevel, 3.0)));
 }

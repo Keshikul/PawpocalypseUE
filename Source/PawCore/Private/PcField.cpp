@@ -53,6 +53,27 @@ namespace Pc
 			Normalize(DX, DY);
 		}
 
+		// std::hypot(DX, DY) <= Reach for every input, without the root wherever the squares are clear of the line (2026-12-15:
+		// the range checks were a third of a full field's step). In the hair's width around the line the exact form answers,
+		// so no blow, slow or pull lands on a different enemy than before.
+		inline bool InReach(double DX, double DY, double Reach)
+		{
+			if (Reach >= 0.0)
+			{
+				const double DSq = DX * DX + DY * DY;
+				const double RSq = Reach * Reach;
+				if (DSq < RSq * 0.999999)
+				{
+					return true;
+				}
+				if (DSq > RSq * 1.000001)
+				{
+					return false;
+				}
+			}
+			return std::hypot(DX, DY) <= Reach;
+		}
+
 		const PcTier& TierOf(const PcField& F, const PcGameData& D)
 		{
 			return D.Tiers[static_cast<size_t>(F.TierIndex)];
@@ -165,9 +186,9 @@ namespace Pc
 				AddCurrency(D, P, Blow.Reward * Cut * std::min(Blow.Overkill / F.MaxHp[I], D.Code.CutMaxRatio));
 			}
 			// _resolve_overflow(): a kill that overshoots by OVERFLOW times the mouse's own health drops a Catnip bomb
-			// where it died.
+			// where it died. Never a bomb's own kill (the designer, 2026-12-16: one bomb per bomb, no chain).
 			const double Overflow = OverflowRatio(D, P);
-			if (Overflow > 0.0 && F.MaxHp[I] > 0.0 && Blow.Overkill >= F.MaxHp[I] * Overflow)
+			if (Overflow > 0.0 && !F.bInBomb && F.MaxHp[I] > 0.0 && Blow.Overkill >= F.MaxHp[I] * Overflow)
 			{
 				DetonateCatnipBomb(F, D, P, In, F.X[I], F.Y[I]);
 			}
@@ -175,6 +196,10 @@ namespace Pc
 			if (F.BeamKill[I] != 0)
 			{
 				Flags |= FieldFlag::Beam;
+			}
+			if (F.bInBomb)
+			{
+				Flags |= FieldFlag::Bomb;
 			}
 			if (E.bSparkle)
 			{
@@ -273,6 +298,13 @@ namespace Pc
 			T.bShielded = F.Shielded[I] != 0;
 			T.bSnared = F.SlowMult[I] < 1.0;
 			T.bKilledByBeam = F.BeamKill[I] != 0;
+			// D46: Execute for every damage source (the paw's own strike above it, the aura, the kittens, Pounce, a
+			// splash): a blow that leaves an unshielded enemy at or under the line kills it. Never through a shield.
+			if (D.Code.D46Rules != 0 && F.Stats.ExecuteThreshold > 0.0 && Amount > 0.0 && !T.bShielded && F.MaxHp[I] > 0.0
+				&& T.Hp - Amount <= F.MaxHp[I] * F.Stats.ExecuteThreshold)
+			{
+				Amount = std::max(Amount, T.Hp);
+			}
 			const PcBlowResult R = ApplyBlow(D, P, T, Amount, ShieldPierce, F.ThresholdNow);
 			F.Hp[I] = T.Hp;
 			if (R.bKilled)
@@ -424,6 +456,13 @@ namespace Pc
 			}
 			const PcBoss* B = BossOf(F, D);
 			F.BossHp = std::max(0.0, F.BossHp - Amount);
+			// D46: Execute on a boss, at execute_boss_share of the threshold: a blow that lands (never one a shield
+			// stopped) and leaves the boss at or under that line ends the fight.
+			if (D.Code.D46Rules != 0 && Amount > 0.0
+				&& F.BossHp <= B->TotalHp * F.Stats.ExecuteThreshold * std::clamp(D.Code.ExecuteBossShare, 0.0, 1.0))
+			{
+				F.BossHp = 0.0;
+			}
 			CheckBossPhase(F, *B);
 			if (F.BossHp <= 0.0)
 			{
@@ -1061,7 +1100,7 @@ namespace Pc
 			for (const int32_t S : Snapshot)
 			{
 				const size_t I = static_cast<size_t>(S);
-				if (F.Active[I] && std::hypot(F.X[I] - AtX, F.Y[I] - AtY) <= Radius)
+				if (F.Active[I] && InReach(F.X[I] - AtX, F.Y[I] - AtY, Radius))
 				{
 					Hit(F, D, P, In, S, Damage, F.Stats.ShieldPierceFraction);
 				}
@@ -1296,7 +1335,7 @@ namespace Pc
 				for (const int32_t S : F.Live)
 				{
 					const size_t I = static_cast<size_t>(S);
-					if (F.Active[I] && std::hypot(F.X[I] - F.KX[K], F.Y[I] - F.KY[K]) <= D.Code.FinaleReachPx)
+					if (F.Active[I] && InReach(F.X[I] - F.KX[K], F.Y[I] - F.KY[K], D.Code.FinaleReachPx))
 					{
 						// Enemy.apply_illusion_pull(): the strongest pull of the step, fresh for this step.
 						F.IllusionPull[I] = std::max(F.IllusionPull[I], Pull);
@@ -1342,7 +1381,7 @@ namespace Pc
 					{
 						continue;
 					}
-					if (std::hypot(F.X[I] - F.X[J], F.Y[I] - F.Y[J]) <= D.Code.GridlockReachPx)
+					if (InReach(F.X[I] - F.X[J], F.Y[I] - F.Y[J], D.Code.GridlockReachPx))
 					{
 						SlowMouse(F, D, A, Pull, true);
 						break;
@@ -1400,7 +1439,7 @@ namespace Pc
 				for (const int32_t S : F.Live)
 				{
 					const size_t I = static_cast<size_t>(S);
-					if (F.Active[I] && std::hypot(F.X[I] - F.CatX, F.Y[I] - F.CatY) <= Radius)
+					if (F.Active[I] && InReach(F.X[I] - F.CatX, F.Y[I] - F.CatY, Radius))
 					{
 						++Inside;
 					}
@@ -1412,7 +1451,7 @@ namespace Pc
 			{
 				const int32_t S = F.Live[K];
 				const size_t I = static_cast<size_t>(S);
-				if (!F.Active[I] || std::hypot(F.X[I] - F.CatX, F.Y[I] - F.CatY) > Radius)
+				if (!F.Active[I] || !InReach(F.X[I] - F.CatX, F.Y[I] - F.CatY, Radius))
 				{
 					continue;
 				}
@@ -1463,9 +1502,10 @@ namespace Pc
 				return;
 			}
 			const double Power = PlayerDps(D.Combat, F.Stats);
-			std::vector<PcDamageZone> Survivors;
-			for (PcDamageZone& Z : F.Zones)
+			size_t Kept = 0;
+			for (size_t N = 0; N < F.Zones.size(); ++N)
 			{
+				PcDamageZone& Z = F.Zones[N];
 				const double Dps = Power * Z.PowerFraction;
 				const size_t Count = F.Live.size();
 				for (size_t K = 0; K < Count; ++K)
@@ -1476,7 +1516,7 @@ namespace Pc
 					{
 						continue;
 					}
-					if (std::hypot(F.X[I] - Z.X, F.Y[I] - Z.Y) <= Z.Radius)
+					if (InReach(F.X[I] - Z.X, F.Y[I] - Z.Y, Z.Radius))
 					{
 						Hit(F, D, P, In, S, Dps * Dt, F.Stats.ShieldPierceFraction);
 					}
@@ -1488,10 +1528,10 @@ namespace Pc
 				Z.Remaining -= Dt;
 				if (Z.Remaining > 0.0)
 				{
-					Survivors.push_back(Z);
+					F.Zones[Kept++] = Z; // in order, oldest first
 				}
 			}
-			F.Zones.swap(Survivors);
+			F.Zones.resize(Kept);
 		}
 
 		// _resolve_aura_trail(): AURA_TRAIL drops a zone on a cadence, and only when the cat has MOVED (a parked cursor would
@@ -1609,7 +1649,7 @@ namespace Pc
 				{
 					continue;
 				}
-				if (std::hypot(F.X[I] - F.CatX, F.Y[I] - F.CatY) <= Radius)
+				if (InReach(F.X[I] - F.CatX, F.Y[I] - F.CatY, Radius))
 				{
 					F.AfterburnLeft[I] = D.Code.AfterburnSec;
 					continue;
@@ -1647,7 +1687,7 @@ namespace Pc
 			{
 				const int32_t S = F.Live[K];
 				const size_t I = static_cast<size_t>(S);
-				if (F.Active[I] && std::hypot(F.X[I] - F.CatX, F.Y[I] - F.CatY) <= Radius)
+				if (F.Active[I] && InReach(F.X[I] - F.CatX, F.Y[I] - F.CatY, Radius))
 				{
 					Hit(F, D, P, In, S, Damage, F.Stats.ShieldPierceFraction);
 				}
@@ -1705,7 +1745,7 @@ namespace Pc
 			{
 				const int32_t S = F.Live[K];
 				const size_t I = static_cast<size_t>(S);
-				if (F.Active[I] && std::hypot(F.X[I] - F.PoopX, F.Y[I] - F.PoopY) <= Radius)
+				if (F.Active[I] && InReach(F.X[I] - F.PoopX, F.Y[I] - F.PoopY, Radius))
 				{
 					Hit(F, D, P, In, S, Dps * Dt, 0.0);
 				}
@@ -1758,7 +1798,7 @@ namespace Pc
 			{
 				const int32_t S = F.Live[K];
 				const size_t I = static_cast<size_t>(S);
-				if (!F.Active[I] || std::hypot(F.X[I] - OX, F.Y[I] - OY) > Radius)
+				if (!F.Active[I] || !InReach(F.X[I] - OX, F.Y[I] - OY, Radius))
 				{
 					continue;
 				}
@@ -1797,7 +1837,7 @@ namespace Pc
 				for (const int32_t S : F.Live)
 				{
 					const size_t I = static_cast<size_t>(S);
-					if (F.Active[I] && std::hypot(F.X[I] - OX, F.Y[I] - OY) > Radius)
+					if (F.Active[I] && !InReach(F.X[I] - OX, F.Y[I] - OY, Radius))
 					{
 						Outside.push_back(S);
 					}
@@ -1899,19 +1939,24 @@ namespace Pc
 
 		// _detonate_catnip_bomb(): seconds of AURA DPS (a flat bomb would be worthless by biome 3), on every live mouse in
 		// the radius, with the cat's Shield Pierce. Split out so Overflow can drop one without touching the card's count.
+		// While it goes off its own kills set off no other bomb, by the card's count or by Overflow (the designer,
+		// 2026-12-16, worklist B1: a bomb that killed the card's count set off the next in the same step, without end).
 		void DetonateCatnipBomb(PcField& F, const PcGameData& D, PcProgress& P, const PcFieldInput& In, double AtX, double AtY)
 		{
 			const double Damage = AuraPricedDps(D, F.Stats) * D.Code.CatnipBombDamageSeconds;
+			const bool bWasInBomb = F.bInBomb;
+			F.bInBomb = true;
 			const size_t Count = F.Live.size();
 			for (size_t K = 0; K < Count; ++K)
 			{
 				const int32_t S = F.Live[K];
 				const size_t I = static_cast<size_t>(S);
-				if (F.Active[I] && std::hypot(F.X[I] - AtX, F.Y[I] - AtY) <= D.Code.CatnipBombRadius)
+				if (F.Active[I] && InReach(F.X[I] - AtX, F.Y[I] - AtY, D.Code.CatnipBombRadius))
 				{
 					Hit(F, D, P, In, S, Damage, F.Stats.ShieldPierceFraction);
 				}
 			}
+			F.bInBomb = bWasInBomb;
 			Push(F, PcFieldEventKind::CatnipBomb, -1, AtX, AtY, D.Code.CatnipBombRadius);
 		}
 
@@ -1921,6 +1966,11 @@ namespace Pc
 		{
 			const double Every = CardEffectBestLow(D, P, CardEffect::CATNIP_BOMB_EVERY);
 			if (Every <= 0.0)
+			{
+				return;
+			}
+			// A bomb's own kills do not count toward the next bomb (the designer, 2026-12-16).
+			if (F.bInBomb)
 			{
 				return;
 			}
@@ -2017,7 +2067,7 @@ namespace Pc
 				for (const int32_t S : F.Live)
 				{
 					const size_t I = static_cast<size_t>(S);
-					if (F.Active[I] && std::hypot(F.X[I] - F.CatX, F.Y[I] - F.CatY) <= Radius)
+					if (F.Active[I] && InReach(F.X[I] - F.CatX, F.Y[I] - F.CatY, Radius))
 					{
 						Targets.push_back(S);
 					}
@@ -2112,11 +2162,14 @@ namespace Pc
 		}
 
 		// _spawn_position(): THE PIED PIPER summons mice on a ring around the cat (clamped to the field, far edges
-		// included, as Godot's Vector2.clamp does); otherwise an edge.
+		// included, as Godot's Vector2.clamp does); otherwise an edge. One spawn in pied_piper_one_in is the Pied Piper's,
+		// the rest walk in from the edges (playtest 2026-12-13, note 29: "1 in 3"; 1 = every one, the first try's).
 		void SpawnPosition(const PcField& F, const PcGameData& D, const PcProgress& P, uint64_t Entity, double& OX, double& OY)
 		{
 			const double Piper = PiedPiperRadius(D, P);
-			if (Piper > 0.0)
+			const bool bPipers = D.Code.PiedPiperOneIn <= 1
+				|| Unit(F, Entity, Salt::PiedPiperOne) * static_cast<double>(D.Code.PiedPiperOneIn) < 1.0;
+			if (Piper > 0.0 && bPipers)
 			{
 				const PcRect& B = F.Bounds;
 				const double Angle = Unit(F, Entity, Salt::PiedPiper) * 6.283185307179586;
@@ -2248,7 +2301,8 @@ namespace Pc
 
 		// --- one mouse moving (Enemy._process) ---------------------------------------------------------------------
 
-		void MoveEnemy(PcField& F, const PcGameData& D, PcProgress& P, int32_t Slot, double Dt)
+		// Drift: EnemyDrift(D, P), the same for every enemy of a step (nothing a move does changes the tree).
+		void MoveEnemy(PcField& F, const PcGameData& D, PcProgress& P, int32_t Slot, double Dt, double Drift)
 		{
 			const size_t I = static_cast<size_t>(Slot);
 			const PcEnemy& E = DataOf(F, D, Slot);
@@ -2305,7 +2359,7 @@ namespace Pc
 				// Misdirection blends the wander toward the cat instead of replacing it (a mouse that homed exactly would
 				// queue in a line, and a line is not a crowd). Grand Finale's illusions fold into the same steer: two
 				// steerers would fight each other on alternate frames.
-				const double Pull = EnemyDrift(D, P) + F.IllusionPull[I];
+				const double Pull = Drift + F.IllusionPull[I];
 				if (Pull > 0.0)
 				{
 					const double TX = F.CatX - F.X[I];
@@ -2643,6 +2697,8 @@ namespace Pc
 
 	void StepField(PcField& F, const PcGameData& D, PcProgress& P, const PcFieldInput& In, double Dt)
 	{
+		// D46: Catnip that reached the bank outside a kill (interest, a cheat) opens biomes too.
+		AdvanceOpenBiomes(D, P);
 		if (F.TierIndex < 0 || Dt <= 0.0)
 		{
 			return;
@@ -2712,12 +2768,13 @@ namespace Pc
 		const size_t Movers = F.Live.size();
 		TickSpawner(F, D, P, Dt);
 		TickPoopTimer(F, D, P, Dt);
+		const double Drift = EnemyDrift(D, P);
 		for (size_t K = 0; K < Movers; ++K)
 		{
 			const int32_t S = F.Live[K];
 			if (F.Active[static_cast<size_t>(S)])
 			{
-				MoveEnemy(F, D, P, S, Dt);
+				MoveEnemy(F, D, P, S, Dt, Drift);
 			}
 		}
 		SweepDead(F);

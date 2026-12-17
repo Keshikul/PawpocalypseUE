@@ -16,6 +16,9 @@ namespace Pc
 	{
 		MULTIPLICATIVE = 0,
 		ADDITIVE = 1,
+		// D46: a chance or a share that cannot pass 100 %. Each level adds effect_per_level of WHAT IS LEFT:
+		// 1 - (1 - effect_per_level) ^ level. Never 1, so the line needs no cap.
+		DIMINISHING = 2,
 	};
 
 	inline const char* ToName(UpgradeEffectType V)
@@ -24,6 +27,7 @@ namespace Pc
 		{
 		case UpgradeEffectType::MULTIPLICATIVE: return "MULTIPLICATIVE";
 		case UpgradeEffectType::ADDITIVE: return "ADDITIVE";
+		case UpgradeEffectType::DIMINISHING: return "DIMINISHING";
 		}
 		return "";
 	}
@@ -33,6 +37,7 @@ namespace Pc
 	{
 		if (Name == "MULTIPLICATIVE") { Out = UpgradeEffectType::MULTIPLICATIVE; return true; }
 		if (Name == "ADDITIVE") { Out = UpgradeEffectType::ADDITIVE; return true; }
+		if (Name == "DIMINISHING") { Out = UpgradeEffectType::DIMINISHING; return true; }
 		return false;
 	}
 

@@ -32,7 +32,13 @@ $VcVars = Join-Path $VsPath 'VC\Auxiliary\Build\vcvars64.bat'
 
 $Sources = @(Get-ChildItem (Join-Path $Core 'Private') -Filter *.cpp -Recurse | Where-Object { $_.Name -ne 'PawCoreModule.cpp' })
 $Sources += @(Get-ChildItem (Join-Path $Core 'Tests') -Filter *.cpp)
-$SourceArgs = ($Sources | ForEach-Object { '"' + $_.FullName + '"' }) -join ' '
+# The sources go to cl in a response file: cmd /c refuses a command line over 8191 characters (hit 2026-12-16, at 81
+# source files with their full paths).
+function Write-Rsp([string]$Path, $Files) {
+	($Files | ForEach-Object { '"' + $_.FullName + '"' }) -join "`r`n" | Set-Content -Path $Path -Encoding ascii
+	return '@"' + $Path + '"'
+}
+$SourceArgs = Write-Rsp (Join-Path $Out 'tests_sources.rsp') $Sources
 
 # C++17 to keep PawCore portable (docs/03 §1); /W4 /WX so a warning the engine build would reject fails here first.
 $Exe = Join-Path $Out 'pawcore_tests.exe'
@@ -57,9 +63,9 @@ if (-not $TestsOnly) {
 # pawcore_sim.exe, PawCore's half of the mirror gate (tools/check_mirror.py): the rule sources plus the CLI, no tests.
 $SimSources = @(Get-ChildItem (Join-Path $Core 'Private') -Filter *.cpp -Recurse | Where-Object { $_.Name -ne 'PawCoreModule.cpp' })
 $SimSources += Get-Item (Join-Path $Core 'Tests\PcSimCli.cpp')
-$SimArgs = ($SimSources | ForEach-Object { '"' + $_.FullName + '"' }) -join ' '
 $SimOut = Join-Path $Out 'sim'
 New-Item -ItemType Directory -Force $SimOut | Out-Null
+$SimArgs = Write-Rsp (Join-Path $SimOut 'sim_sources.rsp') $SimSources
 $SimExe = Join-Path $Out 'pawcore_sim.exe'
 $SimCl = "cl /nologo /MP /std:c++17 /EHsc /W4 /WX /permissive- /utf-8 /O2 /DPAWCORE_SIM_CLI=1 /D_CRT_SECURE_NO_WARNINGS " +
 	"/I`"$Core\Public`" /I`"$Core\Private`" /Fo`"$SimOut\\`" /Fe`"$SimExe`" $SimArgs"

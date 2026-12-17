@@ -163,11 +163,21 @@ namespace
 		const double R = FMath::Fmod(X, M);
 		return R < 0.0 ? R + M : R;
 	}
+	// 1 before From, 0 after To, straight between (PawFxLook's fades are (from, to) pairs in seconds).
+	double FadeBetween(double Sec, const double (&Pair)[2])
+	{
+		return Sec <= Pair[0] ? 1.0 : Sec >= Pair[1] ? 0.0 : 1.0 - (Sec - Pair[0]) / (Pair[1] - Pair[0]);
+	}
+	double EaseOutOver(double Sec, double Over)
+	{
+		return Over > 0.0 ? EaseOutCubic(FMath::Clamp(Sec / Over, 0.0, 1.0)) : 1.0;
+	}
+	constexpr int32 BombRingSegments = 72;
 }
 
 bool FPawVfx::Room(const FContext& C) const
 {
-	return C.Budget > 0.0 && Effects.Num() < MaxLive;
+	return C.Budget > 0.0 && Effects.Num() < MaxLive && !(bOrdinary && OrdinaryThisFrame >= MaxOrdinaryPerFrame);
 }
 
 FPawVfx::FFx& FPawVfx::Add(EKind Kind)
@@ -176,6 +186,7 @@ FPawVfx::FFx& FPawVfx::Add(EKind Kind)
 	E.Kind = Kind;
 	E.Serial = NextSerial++;
 	++SpawnedCount;
+	OrdinaryThisFrame += bOrdinary ? 1 : 0;
 	return E;
 }
 
@@ -330,6 +341,35 @@ bool FPawVfx::Shards(const FContext& C, const FVector2D& At, const FLinearColor&
 	return true;
 }
 
+bool FPawVfx::CatnipBomb(const FContext& C, const FVector2D& At, double Reach)
+{
+	using namespace PawFxLook;
+	if (!Room(C) || Reach <= 0.0)
+	{
+		return false;
+	}
+	FFx& E = Add(EKind::CatnipBomb);
+	E.At = At;
+	E.Radius = Reach;
+	E.Life = BombSec;
+	// Each leaf: its direction, where it lands (inside the ring: a leaf's half and its ink short of the reach; the ink's mitred
+	// tip stands out past the blade by more than half its width), its turn at the kill, its spin (every other one the other
+	// way). Fewer at a lower effects setting, at least one.
+	const int32 Count = FMath::Max(1, FMath::RoundToInt(BombLeaves * C.Budget));
+	const double Inner = FMath::Max(0.0, Reach - BombLeafPx * 0.5 - BombLeafInk);
+	for (int32 I = 0; I < Count; ++I)
+	{
+		const double Angle = Tau * I / Count + Random.FRandRange(-0.2f, 0.2f);
+		FShard S;
+		S.Dir = FVector2D(FMath::Cos(Angle), FMath::Sin(Angle));
+		S.Speed = Inner * Random.FRandRange(static_cast<float>(BombLeafReach[0]), static_cast<float>(BombLeafReach[1]));
+		S.Spin = (I % 2 ? 1.0 : -1.0) * BombLeafSpin;
+		S.Phase = Angle;
+		E.Pieces.Add(S);
+	}
+	return true;
+}
+
 void FPawVfx::SeedEmbers(double Budget)
 {
 	// _seed_embers: Godot's own generator from its fixed seed, so the embers stand where Godot's do.
@@ -358,9 +398,14 @@ void FPawVfx::OnFrameEvents(const FContext& C)
 	bool bPrismChainDrawn = false;
 	FVector2D PrismChainStart;
 	bool bPrismDrawing = false;
+	OrdinaryThisFrame = 0;
+	ON_SCOPE_EXIT { bOrdinary = false; };
 	for (const Pc::PcFieldEvent& E : C.Sim->FrameEvents)
 	{
 		const FVector2D At(E.X, E.Y), To(E.ToX, E.ToY);
+		bOrdinary = E.Kind == K::Strike || E.Kind == K::Cleave || E.Kind == K::Splash || E.Kind == K::Spawned || E.Kind == K::PrismBurst
+			|| E.Kind == K::KittenBlast || (E.Kind == K::Killed && !(E.Flags & Flag::Golden));
+		// Not ordinary: a Catnip bomb (worklist A2, 2026-12-16: a full frame refused it), a boss's, a pounce's, a golden kill's.
 		switch (E.Kind)
 		{
 		case K::Spawned:
@@ -471,8 +516,9 @@ void FPawVfx::OnFrameEvents(const FContext& C)
 			break;
 		}
 		case K::CatnipBomb:
-			Burst(C, At, FColorG(0.55f, 1.0f, 0.45f, 0.95f), E.Value, 0.45, 5.0);
-			Shards(C, At, FColorG(0.45f, 0.95f, 0.38f, 0.95f), 16, E.Value * 1.6, 0.6, 480.0, 11.0, false);
+			// B2 (the designer, 2026-12-17): the leaf burst. Was a translucent green burst and 16 green shards, which nearly
+			// vanished on the green floors of the Backyard and the Park.
+			CatnipBomb(C, At, E.Value);
 			break;
 		case K::KittenBlast:
 			Burst(C, At, GibletsRed, E.Value, 0.3, 4.0);
@@ -709,7 +755,8 @@ void FPawVfx::DrawEffect(const FFx& E, const FContext& C, FPawFxCanvas& Out) con
 		// A ring on the cat is drawn round the cat where it is now: Godot's added its spawn point to the cat's position, so it
 		// drew at twice the cat's position (F39, a Godot fault the port does not copy: D16).
 		const FVector2D Centre = E.bA ? C.Cat : E.At;
-		Out.Arc(Centre, R, 0.0, Tau, BurstSegments, Scaled(E.Color, 1.0 - Ease), E.Width);
+		// As many segments as its size shows (a 20-unit ring at 18 is round to a third of a unit; 48 from 80 units up).
+		Out.Arc(Centre, R, 0.0, Tau, FMath::Clamp(FMath::CeilToInt32(R * 0.5) + 8, 16, BurstSegments), Scaled(E.Color, 1.0 - Ease), E.Width);
 		return;
 	}
 	case EKind::Shock:
@@ -859,6 +906,55 @@ void FPawVfx::DrawEffect(const FFx& E, const FContext& C, FPawFxCanvas& Out) con
 		Out.Polygon(Quad, Scaled(E.Color, Alpha));
 		return;
 	}
+	case EKind::CatnipBomb:
+	{
+		// The leaf burst over the creatures (its wash on the ground: DrawBombWash). Seconds from the kill.
+		using namespace PawFxLook;
+		const double Sec = E.Age, R = E.Radius;
+		const double FlashAlpha = 1.0 - FMath::Clamp(Sec / BombFlashSec, 0.0, 1.0);
+		if (FlashAlpha > 0.0)
+		{
+			const double Rf = R * (BombFlashFrom + BombFlashGrow * EaseOutOver(Sec, BombFlashSec));
+			Out.Circle(E.At, Rf, Scaled(BombFlash, FlashAlpha));
+			Out.Arc(E.At, Rf - BombFlashInk * 0.5, 0.0, Tau, BombRingSegments, WithAlpha(InkColor, FlashAlpha), BombFlashInk);
+		}
+		const double BandAlpha = FadeBetween(Sec, BombRingFade);
+		if (BandAlpha > 0.0)
+		{
+			// The ring's outer ink edge on Outer, which runs out to the reach and stops there.
+			const double Outer = R * (BombRingFrom + (1.0 - BombRingFrom) * EaseOutOver(Sec, BombRingGrowSec));
+			const double Mid = Outer - BombRingInk - BombRingWidth * 0.5;
+			if (Mid > 0.0)
+			{
+				Out.Arc(E.At, Mid, 0.0, Tau, BombRingSegments, WithAlpha(InkColor, BandAlpha), BombRingWidth + 2.0 * BombRingInk);
+				Out.Arc(E.At, Mid, 0.0, Tau, BombRingSegments, Scaled(BombRing, BandAlpha), BombRingWidth);
+			}
+		}
+		const double LeafAlpha = FadeBetween(Sec, BombLeafFade);
+		if (LeafAlpha <= 0.0 || Sec <= 0.0)
+		{
+			return;
+		}
+		const double Throw = EaseOutOver(Sec, BombLeafThrowSec);
+		TArray<FVector2D, TInlineAllocator<64>> Blade;
+		for (const FShard& Leaf : E.Pieces)
+		{
+			const FVector2D Centre = E.At + Leaf.Dir * Leaf.Speed * Throw;
+			const double Turn = Leaf.Phase + Leaf.Spin * Sec;
+			Blade.Reset();
+			for (const auto& P : BombLeafPoints)
+			{
+				Blade.Add(Centre + Rotate(FVector2D(P[0], P[1]) * BombLeafPx, Turn));
+			}
+			Out.Fan(Centre, Blade, Scaled(BombLeaf, LeafAlpha));
+			const FVector2D Close = Blade[0]; // a copy: TArray refuses to add one of its own elements
+			Blade.Add(Close);
+			Out.Polyline(Blade, WithAlpha(InkColor, LeafAlpha), BombLeafInk);
+			Out.Line(Centre + Rotate(FVector2D(-0.42, 0.0) * BombLeafPx, Turn), Centre + Rotate(FVector2D(0.38, 0.0) * BombLeafPx, Turn),
+				Scaled(BombLeafVein, LeafAlpha), BombLeafVeinPx);
+		}
+		return;
+	}
 	case EKind::Shards:
 	{
 		const double Elapsed = T * E.Life, Fade = 1.0 - T;
@@ -879,6 +975,19 @@ void FPawVfx::DrawEffect(const FFx& E, const FContext& C, FPawFxCanvas& Out) con
 		}
 		return;
 	}
+	}
+}
+
+void FPawVfx::DrawBombWash(const FFx& E, FPawFxCanvas& Under) const
+{
+	// The Catnip Bomb's light wash on the ground over what it hits (B2): up over BombWashInSec, out to the reach, then gone.
+	using namespace PawFxLook;
+	const double Sec = E.Age;
+	const double Alpha = FadeBetween(Sec, BombWashFade) * FMath::Clamp(Sec / BombWashInSec, 0.0, 1.0);
+	const double R = E.Radius * EaseOutOver(Sec, BombWashGrowSec);
+	if (Alpha > 0.0 && R > 0.0)
+	{
+		Under.Circle(E.At, R, Scaled(BombWash, Alpha));
 	}
 }
 
@@ -1133,6 +1242,14 @@ void FPawVfx::Draw(const FContext& C, FPawFxCanvas& Ground, FPawFxCanvas& Under,
 			Under.Arc(At, Z.Radius * T, 0.0, Tau, ZoneSegments, Scaled(Base, 0.85 * Life * T), ZoneRingWidth);
 		}
 	}
+	// The Catnip Bomb's wash (B2), on the ground under what it hits.
+	for (const FFx& E : Effects)
+	{
+		if (E.Kind == EKind::CatnipBomb)
+		{
+			DrawBombWash(E, Under);
+		}
+	}
 
 	// OVER, in Godot's z order. The Lone Hunter's halo (z 1, drawn before its kitten).
 	using namespace PawLook;
@@ -1236,7 +1353,8 @@ void FPawVfx::Draw(const FContext& C, FPawFxCanvas& Ground, FPawFxCanvas& Under,
 			Over.Arc(At, TelegraphRadius - TelegraphWidth * 2.0, 0.0, Tau, TelegraphSegments, WithAlpha(Colour, Alpha * 0.55), 2.0);
 		}
 	}
-	// On top: the swipes and beams (z 45, in the order they came), the bursts (50), the shards (51), the cat's own rings (52).
+	// On top: the swipes and beams (z 45, in the order they came), the bursts (50), the Catnip Bomb's leaf bursts (B2), the
+	// shards (51), the cat's own rings (52).
 	Over.SetZ(UPawSpriteRenderer::TopFxZ);
 	for (const FFx& E : Effects)
 	{
@@ -1248,6 +1366,13 @@ void FPawVfx::Draw(const FContext& C, FPawFxCanvas& Ground, FPawFxCanvas& Under,
 	for (const FFx& E : Effects)
 	{
 		if (E.Kind == EKind::Burst && !E.bA)
+		{
+			DrawEffect(E, C, Over);
+		}
+	}
+	for (const FFx& E : Effects)
+	{
+		if (E.Kind == EKind::CatnipBomb)
 		{
 			DrawEffect(E, C, Over);
 		}

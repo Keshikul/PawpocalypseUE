@@ -1,4 +1,5 @@
 #include "Realm/PawRealmView.h"
+#include "Dev/PawPerf.h"
 
 #include "Camera/CameraComponent.h"
 #include "Core/PawGameSubsystem.h"
@@ -192,7 +193,7 @@ void APawRealmView::SampleInput()
 	SteerAxes.Reset();
 	for (const FKey& Key : PawInput::SteerKeys())
 	{
-		SteerAxes.Add(Key, PC->GetInputAnalogKeyState(Key));
+		SteerAxes.Add(Key, PawInput::AxisAsSent(Key, PC->GetInputAnalogKeyState(Key))); // the viewport flips the right stick's Y
 	}
 	const UPawSettingsSubsystem* Settings = GetGameInstance() ? GetGameInstance()->GetSubsystem<UPawSettingsSubsystem>() : nullptr;
 	const FVector2f Steer = PawInput::SteerVector(SteerAxes);
@@ -304,16 +305,26 @@ void APawRealmView::RunFrame(double RealDelta)
 		return;
 	}
 	R->AdvanceFrame(RealDelta);
-	for (const Pc::PcFieldEvent& E : R->GetSim().FrameEvents)
 	{
-		SpawnEffects(E);
+		PAW_PERF("view.spawn_effects");
+		for (const Pc::PcFieldEvent& E : R->GetSim().FrameEvents)
+		{
+			SpawnEffects(E);
+		}
 	}
 	if (FPawVfx::FContext C; MakeVfxContext(C, R->IsPaused() ? 0.0 : RealDelta))
 	{
-		Vfx.OnFrameEvents(C);
+		{
+			PAW_PERF("vfx.events");
+			Vfx.OnFrameEvents(C);
+		}
+		PAW_PERF("vfx.tick");
 		Vfx.Tick(C);
 	}
-	TickLook(RealDelta, R->IsPaused());
+	{
+		PAW_PERF("view.look");
+		TickLook(RealDelta, R->IsPaused());
+	}
 	Draw();
 }
 
@@ -517,14 +528,23 @@ void APawRealmView::Draw()
 		return;
 	}
 
-	DrawBackdrop();
-
-	DrawCreatures();
+	{
+		PAW_PERF("draw.backdrop");
+		DrawBackdrop();
+	}
+	{
+		PAW_PERF("draw.creatures");
+		DrawCreatures();
+	}
 
 	// The effects (FPawVfx): three translucent bands in Godot's order among the sprites.
 	if (FPawVfx::FContext C; MakeVfxContext(C, 0.0))
 	{
-		Vfx.Draw(C, FxGround, FxUnder, FxOver);
+		{
+			PAW_PERF("draw.vfx");
+			Vfx.Draw(C, FxGround, FxUnder, FxOver);
+		}
+		PAW_PERF("draw.corpse_eyes");
 		DrawCorpseEyes(FxOver); // the dead enemies' X eyes, each just over its corpse (2026-12-01)
 	}
 	else
@@ -544,11 +564,17 @@ void APawRealmView::Draw()
 		FxGround.SetZ(UPawSpriteRenderer::GroundFxZ);
 		Ambient.Draw(AmbientRealmNow, LookClock, Settings ? Settings->EffectBudget() : 1.0, AmbientAt, FxBackdrop, FxGround, Out);
 	}
-	Out.SetFx(EPawFxBand::Backdrop, FxBackdrop, BackdropFillMaterial);
-	Out.SetFx(EPawFxBand::Ground, FxGround, BackdropFillMaterial);
-	Out.SetFx(EPawFxBand::Under, FxUnder, BackdropFillMaterial);
-	Out.SetFx(EPawFxBand::Over, FxOver, BackdropFillMaterial);
-	Out.EndFrame();
+	{
+		PAW_PERF("draw.set_fx");
+		Out.SetFx(EPawFxBand::Backdrop, FxBackdrop, BackdropFillMaterial);
+		Out.SetFx(EPawFxBand::Ground, FxGround, BackdropFillMaterial);
+		Out.SetFx(EPawFxBand::Under, FxUnder, BackdropFillMaterial);
+		Out.SetFx(EPawFxBand::Over, FxOver, BackdropFillMaterial);
+	}
+	{
+		PAW_PERF("draw.end_frame");
+		Out.EndFrame();
+	}
 	DrawMs = (FPlatformTime::Seconds() - T0) * 1000.0;
 }
 

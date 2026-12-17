@@ -170,7 +170,7 @@ bool FPawRemapDefaultsTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
-	PawInput::ApplyBindings(Pc::PcSettings());
+	PawInput::ApplyBindings(PawInput::DataArrangement());
 	const TArray<FString> Live = MappingsOf(PawInput::LiveContext());
 	const TArray<FString> Want = MappingsOf(Asset);
 	TestEqual(TEXT("as many mappings"), Live.Num(), Want.Num());
@@ -196,7 +196,7 @@ bool FPawRemapTest::RunTest(const FString& Parameters)
 	UPawInputDeviceSubsystem* Device = GI->GetSubsystem<UPawInputDeviceSubsystem>();
 	ON_SCOPE_EXIT
 	{
-		PawInput::ApplyBindings(Pc::PcSettings());
+		PawInput::ApplyBindings(PawInput::DataArrangement());
 		GI->Shutdown();
 	};
 	if (!TestNotNull(TEXT("settings"), Settings) || !TestNotNull(TEXT("device"), Device))
@@ -276,18 +276,34 @@ bool FPawRemapTest::RunTest(const FString& Parameters)
 		return Union;
 	};
 	TestTrue(TEXT("the cached steer keys are the steer actions' keys"), PawInput::SteerKeys() == SteerUnion());
-	TestTrue(TEXT("the right stick steers (the cached keys)"), PawInput::SteerKeys().Contains(EKeys::Gamepad_RightX));
-	// Swap sticks: the left stick steers, the right one navigates.
-	Settings->SetSwapSticks(true);
-	TestTrue(TEXT("the left stick steers"), PawInput::IsSteerAxis(EKeys::Gamepad_LeftX) && !PawInput::IsSteerAxis(EKeys::Gamepad_RightX));
-	TestTrue(TEXT("the cached steer keys follow the swap"), PawInput::SteerKeys() == SteerUnion()
+	// THE STICKS FOLLOW THE MENU'S SIDE (designer, 2026-12-13): the menu on the right (the default), the LEFT stick moves the
+	// cat and the right one drives the menu.
+	TestTrue(TEXT("the menu is on the right"), !Settings->IsDockOnLeft());
+	TestTrue(TEXT("the menu on the right: the left stick steers"), PawInput::IsSteerAxis(EKeys::Gamepad_LeftX) && PawInput::IsSteerAxis(EKeys::Gamepad_LeftY)
+		&& !PawInput::IsSteerAxis(EKeys::Gamepad_RightX) && !PawInput::IsSteerAxis(EKeys::Gamepad_RightY));
+	TestTrue(TEXT("the cached steer keys are the left stick's"), PawInput::SteerKeys() == SteerUnion()
 		&& PawInput::SteerKeys().Contains(EKeys::Gamepad_LeftX) && !PawInput::SteerKeys().Contains(EKeys::Gamepad_RightX));
-	TestTrue(TEXT("the right stick is menu_up"), PawInput::KeyIs(EKeys::Gamepad_RightStick_Up, TEXT("menu_up")));
-	{
-		const FPawNavigationConfig Nav;
-		TestEqual(TEXT("the menus navigate on the right stick"), Nav.AnalogX(), EKeys::Gamepad_RightX);
-	}
-	TestTrue(TEXT("the device subsystem steers with the left"), Device->GetState().bSwapSticks);
+	TestTrue(TEXT("the right stick is menu_up"), PawInput::KeyIs(EKeys::Gamepad_RightStick_Up, TEXT("menu_up")) && !PawInput::KeyIs(EKeys::Gamepad_LeftStick_Up, TEXT("menu_up")));
+	TestTrue(TEXT("up on the left stick is steer_up"), PawInput::IsPressed(TEXT("steer_up"), EKeys::Gamepad_LeftY, 0.9f) && !PawInput::IsPressed(TEXT("steer_up"), EKeys::Gamepad_LeftY, -0.9f));
+	TestTrue(TEXT("the device subsystem steers with the left"), Device->GetState().bSteerLeftStick);
+	// Menu side: left. They swap.
+	const int32 AppliedBeforeSide = Device->GetBindingsApplied();
+	Settings->SetDockSide(TEXT("left"));
+	TestEqual(TEXT("a new menu side applies the bindings"), Device->GetBindingsApplied(), AppliedBeforeSide + 1);
+	TestTrue(TEXT("the menu on the left: the right stick steers"), PawInput::IsSteerAxis(EKeys::Gamepad_RightX) && PawInput::IsSteerAxis(EKeys::Gamepad_RightY)
+		&& !PawInput::IsSteerAxis(EKeys::Gamepad_LeftX) && !PawInput::IsSteerAxis(EKeys::Gamepad_LeftY));
+	TestTrue(TEXT("the cached steer keys follow the side"), PawInput::SteerKeys() == SteerUnion()
+		&& PawInput::SteerKeys().Contains(EKeys::Gamepad_RightX) && !PawInput::SteerKeys().Contains(EKeys::Gamepad_LeftX));
+	TestTrue(TEXT("the left stick is menu_up"), PawInput::KeyIs(EKeys::Gamepad_LeftStick_Up, TEXT("menu_up")) && !PawInput::KeyIs(EKeys::Gamepad_RightStick_Up, TEXT("menu_up")));
+	TestTrue(TEXT("up on the right stick is steer_up"), PawInput::IsPressed(TEXT("steer_up"), EKeys::Gamepad_RightY, 0.9f) && !PawInput::IsPressed(TEXT("steer_up"), EKeys::Gamepad_RightY, -0.9f));
+	TestFalse(TEXT("the device subsystem steers with the right"), Device->GetState().bSteerLeftStick);
+	// What the player controller holds for the right stick's Y is the viewport's NEGATED value (the cat steered upside down):
+	// the realm reads it through AxisAsSent.
+	TestEqual(TEXT("the right stick's Y comes back as the pad sent it"), PawInput::AxisAsSent(EKeys::Gamepad_RightY, -0.8f), 0.8f);
+	TestEqual(TEXT("no other axis is touched (left Y)"), PawInput::AxisAsSent(EKeys::Gamepad_LeftY, 0.8f), 0.8f);
+	TestEqual(TEXT("no other axis is touched (right X)"), PawInput::AxisAsSent(EKeys::Gamepad_RightX, 0.8f), 0.8f);
+	Settings->SetDockSide(TEXT("right"));
+	TestTrue(TEXT("back on the right: the left stick steers again"), PawInput::IsSteerAxis(EKeys::Gamepad_LeftX) && !PawInput::IsSteerAxis(EKeys::Gamepad_RightX));
 	// The stick dead zone: the steer halves, and the presses read from it.
 	Settings->SetStickDeadzone(0.4);
 	TestEqual(TEXT("steer dead zone 0.4"), PawInput::DeadZoneOf(TEXT("steer_left")), 0.4f);
@@ -330,7 +346,7 @@ bool FPawRemapTest::RunTest(const FString& Parameters)
 			Settings->Reload();
 			Pc::PcSettings Want;
 			TestTrue(TEXT("PawCore reads it"), Pc::SettingsLoad(Bytes, Want));
-			const Pc::PcInputState Live = Pc::BindingApply(Want.Bindings, Want.bSwapSticks, Want.bSwapConfirmBack, PawInput::DefaultState());
+			const Pc::PcInputState Live = Pc::BindingApply(Want.Bindings, Pc::SettingsSteerOnLeftStick(Want), Want.bSwapConfirmBack, PawInput::DefaultState());
 			bool bSame = Live.size() == PawInput::LiveState().size();
 			for (size_t I = 0; bSame && I < Live.size(); ++I)
 			{
@@ -348,11 +364,43 @@ bool FPawRemapTest::RunTest(const FString& Parameters)
 		&& !S.bSwapSticks && !S.bInvertX && !S.bInvertY);
 	TestTrue(TEXT("reset: cursor speed 1, dead zone 0.2"), S.CursorSpeed == 1.0 && S.StickDeadzone == 0.2);
 	TestTrue(TEXT("reset: W is up again"), PawInput::KeyIs(EKeys::W, TEXT("menu_up")) && PawInput::ActionsOfKey(EKeys::I).Num() == 0);
-	TestTrue(TEXT("reset: the live context is the asset's"), MappingsOf(PawInput::LiveContext()) == MappingsOf(PawInput::LoadContext()));
+	// The asset holds the data's stick arrangement (the steer stick on the right): the live context is the asset's with the
+	// menu on the left, and the asset's with the sticks traded on the right.
+	Settings->SetDockSide(TEXT("left"));
+	TestTrue(TEXT("reset, the menu on the left: the live context is the asset's"), MappingsOf(PawInput::LiveContext()) == MappingsOf(PawInput::LoadContext()));
+	Settings->SetDockSide(TEXT("right"));
+	{
+		TArray<FString> Traded;
+		for (FString M : MappingsOf(PawInput::LoadContext()))
+		{
+			M.ReplaceInline(TEXT("Gamepad_Left"), TEXT("Gamepad_@"));
+			M.ReplaceInline(TEXT("Gamepad_Right"), TEXT("Gamepad_Left"));
+			M.ReplaceInline(TEXT("Gamepad_@"), TEXT("Gamepad_Right"));
+			Traded.Add(M);
+		}
+		TArray<FString> Live = MappingsOf(PawInput::LiveContext());
+		int32 Sticks = 0;
+		for (const FString& M : Live)
+		{
+			Sticks += (M.Contains(TEXT("Gamepad_LeftX")) || M.Contains(TEXT("Gamepad_LeftY")) || M.Contains(TEXT("Gamepad_RightX")) || M.Contains(TEXT("Gamepad_RightY"))) ? 1 : 0;
+		}
+		TestTrue(TEXT("the stick halves are there (steer 4, menu 2, ui 4)"), Sticks >= 10);
+		// Only the stick AXES trade: a mapping on another left / right key (a shoulder, a trigger, a thumb press) stays.
+		int32 Different = 0;
+		const TArray<FString> Asset = MappingsOf(PawInput::LoadContext());
+		for (const FString& M : Live)
+		{
+			const bool bStick = M.Contains(TEXT("Gamepad_LeftX")) || M.Contains(TEXT("Gamepad_LeftY")) || M.Contains(TEXT("Gamepad_RightX")) || M.Contains(TEXT("Gamepad_RightY"));
+			TestTrue(FString::Printf(TEXT("the menu on the right: %s"), *M), bStick ? Traded.Contains(M) && !Asset.Contains(M) : Asset.Contains(M));
+			Different += Asset.Contains(M) ? 0 : 1;
+		}
+		TestEqual(TEXT("every stick half traded, nothing else"), Different, Sticks);
+		TestEqual(TEXT("as many mappings as the asset"), Live.Num(), Asset.Num());
+	}
 	TestFalse(TEXT("reset: the file has no [bindings]"), Stored().Contains(TEXT("[bindings]")));
 	// set_control returns early on an equal value: no write.
 	const int32 Writes = Settings->GetWrites();
-	Settings->SetSwapSticks(false);
+	Settings->SetInvertX(false);
 	Settings->SetCursorSpeed(1.0);
 	TestEqual(TEXT("an equal value writes nothing"), Settings->GetWrites(), Writes);
 	Settings->SetCursorSpeed(5.0);
@@ -375,18 +423,18 @@ bool FPawAzertyTest::RunTest(const FString& Parameters)
 	ON_SCOPE_EXIT
 	{
 		PawInput::SetLayoutForTest(nullptr);
-		PawInput::ApplyBindings(Pc::PcSettings());
+		PawInput::ApplyBindings(PawInput::DataArrangement());
 	};
 	const PawInput::FPawKeyboardLayout Us = PawInput::UsLayout();
 	PawInput::SetLayoutForTest(&Us);
-	PawInput::ApplyBindings(Pc::PcSettings());
+	PawInput::ApplyBindings(PawInput::DataArrangement());
 	TestTrue(TEXT("US: W is up, A is previous tab, Q the buy amount"), PawInput::KeyIs(EKeys::W, TEXT("menu_up"))
 		&& PawInput::KeyIs(EKeys::A, TEXT("tab_prev")) && PawInput::KeyIs(EKeys::Q, TEXT("buy_amount")));
 	TestTrue(TEXT("US: the live context is the asset's"), MappingsOf(PawInput::LiveContext()) == MappingsOf(PawInput::LoadContext()));
 
 	const PawInput::FPawKeyboardLayout Fr = PawInput::AzertyLayout();
 	PawInput::SetLayoutForTest(&Fr);
-	PawInput::ApplyBindings(Pc::PcSettings());
+	PawInput::ApplyBindings(PawInput::DataArrangement());
 	TestTrue(TEXT("AZERTY: Z (W's place) is up, on the menus too"), PawInput::KeyIs(EKeys::Z, TEXT("menu_up")) && PawInput::KeyIs(EKeys::Z, TEXT("ui_up")));
 	TestTrue(TEXT("AZERTY: Q (A's place) is previous tab"), PawInput::KeyIs(EKeys::Q, TEXT("tab_prev")));
 	TestTrue(TEXT("AZERTY: S and D stay"), PawInput::KeyIs(EKeys::S, TEXT("menu_down")) && PawInput::KeyIs(EKeys::D, TEXT("tab_next")));

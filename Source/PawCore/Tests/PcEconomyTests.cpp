@@ -203,7 +203,7 @@ namespace
 				Unlocked += Pc::IsBiomeUnlocked(D, P, T) ? '1' : '0';
 			}
 			CHECK_MESSAGE(Unlocked == V.at("unlocked"), "unlocked: PawCore " << Unlocked << " vs Godot " << V.at("unlocked"));
-			Exact("until_probe", Pc::CatnipUntilUnlocked(P, *Probe));
+			Exact("until_probe", Pc::CatnipUntilUnlocked(D, P, *Probe));
 			Exact("requirement", Pc::ReawakenRequirement(D, P));
 			Exact("pending", Pc::PendingStardust(D, P));
 			CHECK((Pc::CanReawaken(D, P) ? "1" : "0") == V.at("can_reawaken"));
@@ -269,7 +269,7 @@ TEST_CASE("Long: PcEconomy matches all 3,000 Godot economy rows" * doctest::test
 TEST_CASE("After a Reawaken: the starting biome, Territory's included (designer 2026-11-01: Territory wins)")
 {
 	// tools/check_godot_reawaken_travel.py proves the same four cases on the real Godot HUD.
-	const Pc::PcGameData& D = Game();
+	const Pc::PcGameData D = PcTest::WithRecordedLegacy(Game()); // D46: Legacy keeps Catnip only; the channel's rule on a row that has it
 	auto Index = [&](const std::string& Id) { return static_cast<int64_t>(Pc::RealmIndex(D, Id)); };
 	Pc::PcProgress P;
 	P.BossesDefeated = { "tier_3", "tier_6" }; // stage 3: biome 4 is on the ladder (the probe's state)
@@ -347,22 +347,25 @@ TEST_CASE("D17 E3 / D34: the Reawaken multiplies Catnip from kills by the damage
 	// fast as the one before). x1.37 a Reawaken at the gate's +250 % Stardust; 0 would switch it off.
 	// D34 (2026-11-27): waves (which paid x1.28 a wave) removed; the exponent 0.5 -> 0.7 brings back r7's pace (pawsim:
 	// the game 177 min, waits over 3 min 20 %, against r7's 211 and 19 %; at 0.5 without waves, 380 min and 56 %).
-	const Pc::PcGameData& D = Game();
+	const Pc::PcGameData D = PcTest::BeforeD46(Game()); // whole Catnip per kill (D46 banks fractions: PcD46Tests.cpp)
 	const double E = D.Reawaken.ReawakenCatnipExponent;
 	CHECK(E == doctest::Approx(0.7));
 	Pc::PcProgress P;
 	CHECK(Pc::ReawakenCatnipMultiplier(D, P) == 1.0);
 	const double Plain = Pc::KillCatnip(D, P, 1000.0);
-	// Stardust ever such that the damage multiplier is exactly x2 (scale 2.5, exponent 0.5: (1 + 7.5 / 2.5) ^ 0.5).
+	// Stardust ever of 3 x the scale: the damage multiplier is 4 ^ the exponent (x2 at D17's 0.5; D46: 0.33, x1.58).
 	P.StardustGrantedEver = 3.0 * D.Reawaken.ReawakenMultScale;
-	REQUIRE(Pc::ReawakenMultiplier(D.Reawaken, P.StardustGrantedEver) == doctest::Approx(2.0));
-	CHECK(Pc::ReawakenCatnipMultiplier(D, P) == doctest::Approx(std::pow(2.0, E)));
-	CHECK(Pc::KillCatnip(D, P, 1000.0) == Pc::WholeCatnip(Plain * std::pow(2.0, E)));
-	// Every Reawaken at the gate (+250 % Stardust ever) steps it by 3.5 ^ (0.5 x 0.7) = x1.55.
+	const double M = Pc::ReawakenMultiplier(D.Reawaken, P.StardustGrantedEver);
+	REQUIRE(M == doctest::Approx(std::pow(4.0, D.Reawaken.ReawakenMultExponent)));
+	REQUIRE(M > 1.5);
+	CHECK(Pc::ReawakenCatnipMultiplier(D, P) == doctest::Approx(std::pow(M, E)));
+	// 2026-12-15: a kill also pays the enemies' own growth with the Reawaken (PcD46Tests.cpp).
+	CHECK(Pc::KillCatnip(D, P, 1000.0) == Pc::WholeCatnip(Plain * std::pow(M, E) * Pc::ReawakenEnemyRewardMultiplier(D, P)));
+	// Every Reawaken at the gate (+250 % Stardust ever) steps it by 3.5 ^ (the exponent x 0.7).
 	P.StardustGrantedEver = 1e6;
 	const double Before = Pc::ReawakenCatnipMultiplier(D, P);
 	P.StardustGrantedEver *= 1.0 + D.Reawaken.ReawakenMinGainFraction;
-	CHECK(Pc::ReawakenCatnipMultiplier(D, P) / Before == doctest::Approx(std::pow(3.5, 0.5 * E)).epsilon(1e-4));
+	CHECK(Pc::ReawakenCatnipMultiplier(D, P) / Before == doctest::Approx(std::pow(3.5, D.Reawaken.ReawakenMultExponent * E)).epsilon(1e-4));
 	// The Reawaken tab's "after": the same curve at the Stardust ever after Reawakening now.
 	Pc::PcProgress Q;
 	Q.LifetimeCatnipEver = 1e10;

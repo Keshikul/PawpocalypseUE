@@ -488,7 +488,10 @@ namespace
 			}
 			if (From->IsWidthOverride()) { To->SetWidthOverride(From->GetWidthOverride()); } else { To->ClearWidthOverride(); }
 			if (From->IsHeightOverride()) { To->SetHeightOverride(From->GetHeightOverride()); } else { To->ClearHeightOverride(); }
-			return TEXT("restyled (size)");
+			// Its minimums too (playtest 2026-12-13, note 16: the settings sliders' rows grew from 24 to 40 px).
+			if (From->IsMinDesiredWidthOverride()) { To->SetMinDesiredWidth(From->GetMinDesiredWidth()); } else { To->ClearMinDesiredWidth(); }
+			if (From->IsMinDesiredHeightOverride()) { To->SetMinDesiredHeight(From->GetMinDesiredHeight()); } else { To->ClearMinDesiredHeight(); }
+			return TEXT("restyled (size, minimums)");
 		}
 		if (UTextBlock* From = Cast<UTextBlock>(Part))
 		{

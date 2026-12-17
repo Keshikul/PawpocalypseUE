@@ -35,6 +35,14 @@ namespace Pc
 		// Aura is bought (CR-10); a biome at or below the deepest reached this run is open (CR-18). 0 is the first try's
 		// rules. The Godot replays set 0.
 		int64_t D43Rules = 0;
+		// D46 (designer, 2026-12-14, the playtest of 2026-12-13's economy pass; docs/ECONOMY-REVIEW-2026-12-13.md): four
+		// rules (1). A biome once opened stays open through every Reawaken, and biomes open ONE AT A TIME: a biome's Catnip
+		// goal counts the Catnip earned since the one before it opened (behind a boss: since the boss fell). A kill's
+		// Catnip is banked in fractions (no rounding to a whole Catnip per kill). Execute works for every damage source,
+		// and on a boss at execute_boss_share of the threshold. 0 is the rules before it. The recorded replays set 0.
+		int64_t D46Rules = 0;
+		// D46: the share of the Execute threshold that works on a boss (0 = never on a boss).
+		double ExecuteBossShare = 0.5;
 		// D33 E2 (playtest 2026-11-26, notes 33 and 42): a boss is summoned free, any time, in its biome; strength is the
 		// gate (the fight's time limit), a beaten boss stays beaten and cannot be summoned again (1). 0 is the first try's
 		// Bait. The Godot replays set 0.
@@ -43,6 +51,9 @@ namespace Pc
 		// from its centre past each reach (the paw's, the aura's, a zone's); 0 is the first try's centre point. The Godot
 		// replays set 0.
 		double BossHitRadiusPx = 0.0;
+		// Playtest 2026-12-13 (note 29; designer: "1 in 3"): with the Pied Piper, one spawn in this many comes on the ring
+		// around the cat, the rest from the edges. 1 is the first try's every one; the Godot replays set 1.
+		int64_t PiedPiperOneIn = 1;
 		// Skills taken out of the game (D-e: auto_card; with E2, D-c's audit, deep_pockets, auto_bait). Their rows stay in
 		// SkillBranchData (a save that owns one is refunded what it paid, from them); a retired skill and everything under it
 		// is hidden, never for sale and not laid out. The Godot replays clear it.

@@ -21,6 +21,15 @@ namespace Pc
 	PAWCORE_API double UntouchedCatnip(double Amount);
 	// get_biome_reward_multiplier(): the biome the player STANDS in (going back to farm pays what that place pays).
 	PAWCORE_API double BiomeRewardMultiplier(const PcGameData& D, const PcProgress& P);
+	// TierData hp_multiplier of the biome the player stands in: every enemy spawned there, a visitor from the next biome too.
+	PAWCORE_API double BiomeHpMultiplier(const PcGameData& D, const PcProgress& P);
+	// Enemies grow with each Reawaken (designer, 2026-12-15): (1 + Stardust ever granted / enemy_growth_scale) to
+	// enemy_hp_exponent on the HP and to enemy_reward_exponent on the pay of every enemy of every biome (never a boss).
+	// The For forms take the Stardust: the Reawaken page's before and after.
+	PAWCORE_API double ReawakenEnemyHpMultiplierFor(const PcReawakenConstants& R, double StardustGrantedEver);
+	PAWCORE_API double ReawakenEnemyRewardMultiplierFor(const PcReawakenConstants& R, double StardustGrantedEver);
+	PAWCORE_API double ReawakenEnemyHpMultiplier(const PcGameData& D, const PcProgress& P);
+	PAWCORE_API double ReawakenEnemyRewardMultiplier(const PcGameData& D, const PcProgress& P);
 	// get_fortune_yield_multiplier(): Fortune's yield, x1 unless the branch is owned.
 	PAWCORE_API double FortuneYieldMultiplier(const PcGameData& D, const PcProgress& P);
 	// get_golden_chance_bonus() / golden_chance_for(): added to the biome's own chance, capped at max_golden_chance; a biome
@@ -64,8 +73,12 @@ namespace Pc
 	PAWCORE_API bool IsBiomeReached(const PcGameData& D, const PcProgress& P, const PcTier& Tier);
 	// is_biome_unlocked(): stage, this cycle's bosses, and this cycle's lifetime Catnip; or already reached this run (D43).
 	PAWCORE_API bool IsBiomeUnlocked(const PcGameData& D, const PcProgress& P, const PcTier& Tier);
-	// catnip_until_unlocked().
-	PAWCORE_API double CatnipUntilUnlocked(const PcProgress& P, const PcTier& Tier);
+	// catnip_until_unlocked(). D46: of the goal being counted (the next biome's); 0 for an open biome.
+	PAWCORE_API double CatnipUntilUnlocked(const PcGameData& D, const PcProgress& P, const PcTier& Tier);
+	// D46: opens every biome whose goal is met, one after another (each goal counts the Catnip earned since the biome
+	// before it opened, or since the boss in front of it fell), and starts the next one's count. Called wherever Catnip
+	// is earned, a boss falls, a save loads and a Reawaken happens. True when a biome opened. Nothing under d46_rules 0.
+	PAWCORE_API bool AdvanceOpenBiomes(const PcGameData& D, PcProgress& P);
 
 	// --- Reawaken ----------------------------------------------------------------------------------------------------
 

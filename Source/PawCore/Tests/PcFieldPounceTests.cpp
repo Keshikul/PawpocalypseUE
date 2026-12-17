@@ -37,7 +37,7 @@ namespace
 	constexpr double Step = 1.0 / 60.0;
 
 	// A quiet field (no spawner), the cat in the middle, Pounce owned unless told otherwise. The paw keeps its speed: Pounce
-	// is priced off the player's DPS, paw included, so the tests put their mice beyond the paw's reach (62 px) and inside
+	// is priced off the player's DPS, paw included, so the tests put their mice beyond the paw's reach (93 px since 2026-12-13) and inside
 	// the Pounce's radius (160 px).
 	struct Pouncer
 	{

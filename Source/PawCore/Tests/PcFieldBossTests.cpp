@@ -598,7 +598,7 @@ TEST_CASE("Boss: with two adds out, the kittens chase the one nearest the cat, a
 
 TEST_CASE("Boss: a first clear pays and records at once, and travels on after the death sequence only with Auto-Travel on")
 {
-	const Pc::PcGameData& D = Game();
+	const Pc::PcGameData D = PcTest::BeforeD46(Game()); // the next biome opens with the boss (D46: on Catnip earned after it)
 	auto Clear = [&D](bool bSetting, bool bRematch)
 	{
 		Fight A(D);
@@ -668,7 +668,7 @@ TEST_CASE("Boss: the last boss's kill raises the ending when boss_defeated is em
 
 TEST_CASE("Boss: Auto-Bait summons as soon as it can (owned AND switched on); Auto-Travel asks to move on when no boss is up")
 {
-	const Pc::PcGameData Bait = PcTest::WithBait(Game()); // rematches and Auto-Bait are the first try's (D33 E2 off)
+	const Pc::PcGameData Bait = PcTest::BeforeD46(PcTest::WithBait(Game())); // rematches and Auto-Bait are the first try's (D33 E2 off)
 	const Pc::PcGameData& D = Bait;
 	{
 		Fight A(D);

@@ -1,12 +1,15 @@
 #pragma once
 
 // Boba, the designer's cat, in the menus (P4.3; playtest 2026-11-26, notes 2 and 3; CLAUDE.md: "Boba appears in menus only,
-// never over the skill tree"). Her photos turn up now and then over the title, the pause menu, Settings and the victory
-// screen: she flies across, spins across, crosses with a rainbow trail, peeks in from an edge, or drops in with a bounce.
+// never over the skill tree"). Her photos turn up now and then over the title and the pause menu (playtest 2026-12-13,
+// notes 19 and 32: only those two, rarely, never over Settings or a dialog; the victory has only its own forced cameo): she
+// flies across, spins across, crosses with a rainbow trail, peeks in from an edge, or drops in with a bounce.
 // The first try's boba_cameo.gd is the design (WORKLIST-SLICE6 §6c); this is the game's own rule.
 //
-// The clock: the first menu to open schedules a cameo 6-14 s away, then every 25-60 s; the last menu to close stops the clock
-// (a cameo in flight finishes). A suppressor (the skill tree) cuts a cameo in flight and holds the clock. When the clock
+// The clock: the first menu to open schedules a cameo 6-14 s away, then every 180-300 s of menu time. The last menu to close
+// HOLDS the clock (a cameo in flight finishes) and the next menu goes on counting from there: pausing again and again never
+// brings her sooner (playtest 2026-12-13, note 32: "at most once every 3-5 min"). A suppressor (the skill tree, Settings, a
+// dialog) cuts a cameo in flight and holds her off. When the clock
 // fires while a cameo is in flight, the effects are off, there is no photo or something suppresses, it only reschedules.
 // A forced cameo (the title card's click, the victory) obeys the same switches (the first try's force() ignored the
 // effects switch: a finding, fixed here).
@@ -70,8 +73,8 @@ namespace Pc
 	// The clock's and the cameos' numbers (presentation).
 	constexpr double BobaFirstMin = 6.0;
 	constexpr double BobaFirstMax = 14.0;
-	constexpr double BobaEveryMin = 25.0;
-	constexpr double BobaEveryMax = 60.0;
+	constexpr double BobaEveryMin = 180.0; // playtest 2026-12-13, note 32: 3-5 min (was 25-60 s)
+	constexpr double BobaEveryMax = 300.0;
 	constexpr double BobaSizeMin = 0.24;      // her height over the screen's
 	constexpr double BobaSizeMax = 0.34;
 	constexpr double BobaPeekShow = 0.55;     // how much of her a peek shows
@@ -83,7 +86,7 @@ namespace Pc
 
 	PAWCORE_API void BobaEnterMenu(PcBoba& B, const std::string& Tag);
 	PAWCORE_API void BobaLeaveMenu(PcBoba& B, const std::string& Tag);
-	// The skill tree holds her off (bOn) and cuts a cameo in flight; released, the clock runs again.
+	// The skill tree, Settings or a dialog holds her off (bOn) and cuts a cameo in flight; released, she may come again.
 	PAWCORE_API void BobaSuppress(PcBoba& B, const std::string& Tag, bool bOn);
 	// Steps the clock and the cameo by Dt. True when a cameo started in this step (the owner plays boba_cameo).
 	// Aspects: each photo's width over its height (their count is how many photos there are); ScreenH sizes her.

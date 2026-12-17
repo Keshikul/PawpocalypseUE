@@ -92,6 +92,12 @@ namespace Pc
 		PcTreePhrase Primary;
 		if (Describe(*B, LadderAt(B->LevelEffects, Level, Max), Primary))
 		{
+			if (B->EffectType == BranchEffectType::SPAWN_AROUND_PLAYER)
+			{
+				// Designer 2026-12-13: no px in player text, and the line says the share ("1 in {v} enemies spawn around
+				// you"): {v} is the share's constant (CodeConstants pied_piper_one_in), not the ring's radius.
+				Primary.Number = Number(PcTreeNumber::Int, static_cast<double>(D.Code.PiedPiperOneIn));
+			}
 			Out.push_back(Primary);
 		}
 		for (const PcTreeChannelWording& C : TreeChannelWordings)

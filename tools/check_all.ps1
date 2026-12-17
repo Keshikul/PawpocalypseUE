@@ -51,6 +51,15 @@ Invoke-Gate 'L0 static' 'py tools\check_pawcore_static.py'
 Invoke-Gate 'L1 PawCore tests' 'powershell -ExecutionPolicy Bypass -File tools\build_pawcore_tests.ps1'
 Invoke-Gate 'mirror (PawCore vs pawsim)' 'py tools\check_mirror.py'
 Invoke-Gate 'pawsim income cards (E0)' 'py tools\check_pawsim_cards.py'
+# The new pawsim (D48, stage 2, 2026-12-16): built from PawCore like the tests; seed 1's first 10 game minutes must equal
+# the recorded timeline (tools/pawsim_smoke_seed1.txt: a meant rule or data change records it again, `smoke --record`).
+Invoke-Gate 'pawsim build' 'powershell -ExecutionPolicy Bypass -File tools\build_pawsim.ps1'
+Invoke-Gate 'pawsim smoke (seed 1, 10 min)' 'py tools\pawsim_batch.py smoke'
+Invoke-Gate 'pawsim batch self-test' 'py tools\pawsim_batch.py --self-test'
+# D49 (2026-12-16): the candidate curve's writer (byte-identical when nothing changes, never the Park) and the revert.
+Invoke-Gate 'econ curve self-test' 'py tools\econ_curve.py --self-test'
+Invoke-Gate 'econ revert self-test' 'py tools\econ_revert.py --self-test'
+Invoke-Gate 'econ fit self-test' 'py tools\econ_fit.py --self-test'
 Invoke-Gate 'validator fuzz 3k' 'py tools\fuzz_validator.py --trials 3000'
 # Sticker Box (D18, 2026-11-18): tools/art/sticker_cast.py is what the approved Bestiary (tools/art/concept_bestiary.html) draws,
 # recorded by the concept's own code; a hand edit, or a changed concept that was not recorded again, fails here.

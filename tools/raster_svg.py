@@ -11,9 +11,11 @@ The size (docs/07 §2.2, spike S3): 2x the largest size the art is drawn at on a
 drawn at most 28 px (InputGlyphs / PromptIcon icon_px 28: the Pounce prompt, the tutorial's GLYPH_PX), so 56 px squares; a
 non-square drawing is fitted by its longest edge and centred.
 
-The paw cursors (group `cursor`, input_device.gd PAW_TEXTURES) are drawn at Godot's PAW_PX, 40 px, and SHIP AS PNG FILES: the
-engine loads a hardware cursor from a loose file under Content (UGameViewportClient::SetHardwareCursor), so they are written to
-Content/Pawpocalypse/UI/Cursors (committed; staged by DefaultGame.ini), not SourceArt/png.
+The paw cursors (group `cursor`, input_device.gd PAW_TEXTURES) SHIP AS PNG FILES: the engine loads a hardware cursor from a
+loose file under Content (UGameViewportClient::SetHardwareCursor), so they are written to Content/Pawpocalypse/UI/Cursors
+(committed; staged by DefaultGame.ini), not SourceArt/png. A hardware cursor is drawn in screen pixels, so each paw is drawn
+at every size of CURSOR_SIZES, one folder per size (<px>/ui_cursor_paw_open.png): the game picks the one its UI scale asks
+for (UPawInputDeviceSubsystem::PawCursorSizes, the same list: 32 at 1080p since 2026-12-13, 40 before).
 
 The chrome (group `chrome`, phase 6 slice 5a): the theme's nine-patch art (pawpocalypse_theme.tres StyleBoxTextures), at
 the SVG's OWN size (Godot imports them at svg/scale=1.0 and draws the margins 1:1): a 256 x 64 button stays 256 x 64.
@@ -40,9 +42,10 @@ ICONS = ("ui/ui_tab_*.svg", "ui/ui_icon_*.svg", "ui/ui_quick_*.svg", "ui/ui_menu
          "ui/achievement_*.svg", "cards/*.svg", "skills/*.svg", "jobs/job_*.svg")
 # group -> (the folder under SourceArt/svg, the raster size in px (None: the SVG's own size), the SVGs' pattern or their
 # stems, where the PNGs go (None: SourceArt/png))
+CURSOR_SIZES = (16, 20, 24, 28, 32, 40, 48, 56, 64, 80, 96, 128)   # = UPawInputDeviceSubsystem::PawCursorSizes
 GROUPS = {
     "input": ("ui/input", 56, "*.svg", None),
-    "cursor": ("ui", 40, "ui_cursor_*.svg", "Content/Pawpocalypse/UI/Cursors"),
+    "cursor": ("ui", CURSOR_SIZES, "ui_cursor_*.svg", "Content/Pawpocalypse/UI/Cursors"),
     "chrome": ("ui", None, CHROME, None),
     "icons": ("", None, ICONS, None),
 }
@@ -108,7 +111,12 @@ def run(group: str, png_out: Path) -> int:
         if s.stem in stems:
             raise SystemExit("raster_svg: two SVGs named %s" % s.stem)
         stems.add(s.stem)
-        raster(s, size).save(png_out / (s.stem + ".png"), optimize=False)
+        if isinstance(size, tuple):   # one folder per size (the cursors)
+            for px in size:
+                (png_out / str(px)).mkdir(exist_ok=True)
+                raster(s, px).save(png_out / str(px) / (s.stem + ".png"), optimize=False)
+        else:
+            raster(s, size).save(png_out / (s.stem + ".png"), optimize=False)
     return len(svgs)
 
 
@@ -143,7 +151,8 @@ def main() -> int:
         else:
             n = run(group, png_out)
             size = GROUPS[group][1]
-            print("%s: %d SVGs -> %s (%s)" % (group, n, png_out.relative_to(ROOT), "%d px" % size if size else "1:1"))
+            sizes = ", ".join(map(str, size)) + " px" if isinstance(size, tuple) else "%d px" % size if size else "1:1"
+            print("%s: %d SVGs -> %s (%s)" % (group, n, png_out.relative_to(ROOT), sizes))
     return 1 if bad else 0
 
 

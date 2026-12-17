@@ -1,7 +1,7 @@
 id,display_name,description,effect,level_values,cost,cost_values,flavour,weight,icon_path,level_step,level_limit,cost_step,cost_limit,_godot_file
 bloodlust,Bloodlust,Every kill takes {v}s off your Pounce cooldown.,POUNCE_KILL_REFUND,0.05;0.1;0.18;0.3,NONE,,POUNCE,1.0,res://assets/art/cards/card_bloodlust.svg,0.12,1.0,,,data/cards/card_bloodlust.tres
 bounty,Bounty,Signature enemies pay {v}x Catnip.,SIGNATURE_BOUNTY,2.0;3.0;5.0,NONE,,FORTUNE,1.0,res://assets/art/cards/card_bounty.svg,2.0,,,,data/cards/card_bounty.tres
-catnip_bomb,Catnip Bomb,Every {v}th kill drops a catnip bomb.,CATNIP_BOMB_EVERY,50.0;35.0;25.0;15.0,NONE,,SWARM,1.0,res://assets/art/cards/card_catnip_bomb.svg,-5.0,5.0,,,data/cards/card_catnip_bomb.tres
+catnip_bomb,Catnip Bomb,Every {v}th kill drops a catnip bomb.,CATNIP_BOMB_EVERY,100;70;50;30,NONE,,SWARM,1.0,res://assets/art/cards/card_catnip_bomb.svg,-10,10,,,data/cards/card_catnip_bomb.tres
 chain_pounce,Chain Pounce,Pounce leaps on to {v} more enemies before it lands.,POUNCE_CHAIN,1.0;2.0;3.0;5.0,NONE,,POUNCE,1.0,res://assets/art/cards/card_chain_pounce.svg,2.0,15.0,,,data/cards/card_chain_pounce.tres
 close_quarters,Close Quarters,"Your aura detonates for {v} seconds of damage, but shrinks to {c}x its radius.",AURA_PULSE,5.0;8.0,AURA_RADIUS,0.7;0.55,AURA,0.6,res://assets/art/cards/card_close_quarters.svg,3.0,,-0.15,0.25,data/cards/card_close_quarters.tres
 compound_interest,Compound Interest,Every level pays out {v}x your banked Catnip as interest.,CATNIP_INTEREST,0.1;0.2;0.35,NONE,,FORTUNE,1.0,res://assets/art/cards/card_compound_interest.svg,0.15,0.5,,,data/cards/card_compound_interest.tres

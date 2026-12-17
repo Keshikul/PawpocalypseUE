@@ -25,6 +25,7 @@
 #include "Engine/World.h"
 #include "Misc/AutomationTest.h"
 #include "UI/PawWidgets.h"
+#include "PcCheats.h"
 #include "PcData.h"
 #include "PcEconomy.h"
 #include "PcHud.h"
@@ -603,6 +604,49 @@ bool FPawReawakenResumesTest::RunTest(const FString& Parameters)
 	W.Hud->Pump(1.0 / 60.0);
 	TestFalse(TEXT("and nothing reopens"), W.Hud->GetSkillTree() && W.Hud->GetSkillTree()->IsActivated());
 	W.Close();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPawReawakenEndsBeforeStartTest, "Pawpocalypse.UI.Ceremony.EndsBeforeStart", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+// The review of 2026-12-16: a Reawaken whose run lands before the realm runs (a save resumed at the spend step, left before
+// StartRealm) clears its flag and moves nothing, as the path before PcRealm did (Travel refuses a realm not running). Once
+// the realm runs, the same call lands the run in its starting biome.
+bool FPawReawakenEndsBeforeStartTest::RunTest(const FString& Parameters)
+{
+	UGameInstance* GI = NewObject<UGameInstance>(GEngine);
+	GI->InitializeStandalone();
+	UWorld* World = GI->GetWorld();
+	UPawRealmSubsystem* Realm = World ? World->GetSubsystem<UPawRealmSubsystem>() : nullptr;
+	UPawGameSubsystem* Game = GI->GetSubsystem<UPawGameSubsystem>();
+	if (TestNotNull(TEXT("the realm"), Realm) && TestNotNull(TEXT("the game"), Game) && TestTrue(TEXT("data"), Game->IsDataReady()))
+	{
+		Game->NewGame();
+		Realm->SetViewSize(1920.0, 1080.0);
+		TestFalse(TEXT("the realm is not running yet"), Realm->IsRunning());
+		Game->Progress().bReawakenInProgress = true;
+		Realm->EndReawaken();
+		TestFalse(TEXT("not running: the flag clears"), Game->Progress().bReawakenInProgress);
+		TestFalse(TEXT("not running: no field is built"), Realm->GetSim().HasField());
+		TestEqual(TEXT("not running: nothing travels"), Realm->GetSim().Travels, static_cast<int64_t>(0));
+		if (TestTrue(TEXT("the realm starts"), Realm->StartRealm(77)))
+		{
+			Pc::CheatUnlockAllTiers(Game->Data(), Game->Progress()); // the Alley open, to stand somewhere else
+			TestTrue(TEXT("the realm moves"), Realm->Travel(1));
+			const int64_t Before = Realm->GetSim().Travels;
+			Game->Progress().bReawakenInProgress = true;
+			Realm->EndReawaken();
+			TestFalse(TEXT("running: the flag clears"), Game->Progress().bReawakenInProgress);
+			TestEqual(TEXT("running: the run lands in its starting biome"), Realm->GetSim().Field.TierIndex, static_cast<int64_t>(0));
+			TestTrue(TEXT("running: by a travel"), Realm->GetSim().Travels > Before);
+		}
+	}
+	GI->Shutdown();
+	if (World)
+	{
+		GEngine->DestroyWorldContext(World);
+		World->DestroyWorld(false);
+	}
 	return true;
 }
 

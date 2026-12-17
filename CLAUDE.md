@@ -62,17 +62,46 @@ never project names or design decisions.
 - **`double` for every economy/damage value; no `float` in PawCore** (one exception, 2026-11-05: `PcBackdrop`, which
   reproduces Godot's float32 `Vector2` / RNG bit for bit; L0 `FLOAT_IS_THE_SPEC`). Lower-case string ids, never FName identity.
 - Enums stored by NAME; never rename a value.
-- Every capped shop line is read through `CappedEffect` (the cap is on the effect: Legacy writes levels past it), and a rule
+- **No caps (D46, 2026-12-14)** but three: Kitten Count (30), Aura Radius (x4) and Spawn Rate (x30 since round 6, x100 before; the soak of
+  2026-12-14: uncapped, the whole field died and came back every step) have a fixed cap, shown as MAX, that never
+  grows with biomes or Reawakens. A line that is a chance or a share (Crit Chance, Execute, Overkill, Pounce Recovery,
+  Shield Pierce) is `DIMINISHING`: each level adds its step of what is left (`1 - (1 - step) ^ level`), never 100 %.
+- **A biome scales its enemies (2026-12-14, designer: "harder but paying more", "a gradual increase and not a random
+  jump")**: TierData `hp_multiplier` is on every enemy spawned in the biome (`Pc::BiomeHpMultiplier`, a visitor from
+  the next biome too); the pay rises through `reward_multiplier`, by far less than the HP (the full multiple ran away
+  through Stardust). Common-enemy HP and `catnip_to_unlock` rise by a steady factor a biome: change them as a curve,
+  never one biome alone. EnemyData keeps the reward-per-HP curve.
+  **Enemy HP never changes with Reawakens (the designer, 2026-12-15, withdrawing the growth built that morning)**:
+  "Enemy hp should not scale with reawaken. Further stages should have enemies hardness based on assumed player
+  strength and never change." A biome's HP is its data, set from the strength the player is assumed to have on
+  arriving; a boss's HP from the Reawaken at which the player is meant to pass it. Neither reads the player.
+  The growth's code stays switched off (`enemy_growth_scale` 0, ReawakenConstantsData); never switch it on.
+  Measure the assumed strength by soak (`py build/editor_soak.py 480 5`, then `py build/soak_table.py <log>`).
+  The game's own validator runs at start: rebuild the
+  editor target after a validator change or the realm has no data.
+  Every shop line is read through `CappedEffect` (the cap is on the effect: an old save may hold levels past it), and a rule
   of docs/02 §14 gets a test that states the rule itself, not only a fixture that matches the first try
   (`Source/PawCore/Tests/PcReviewTests.cpp`; the review of 2026-12-02).
 - Two currencies (Catnip, Stardust), never a third. The tree never resets. The Reawaken multiplier keys off Stardust EVER granted.
-- Rewards = 0.0433 x HP; uncapped multiplicative lines `cost_growth > effect_per_level`; the spawn rate never reads the cat's damage.
+- Rewards = 0.1 x HP in the Backyard, the per-HP rate then falling by 3.40/3.90 per biome (the validator's curve; D46: was
+  0.0433), banked in fractions; uncapped multiplicative lines `cost_growth > effect_per_level`; the income lines' return
+  exponents (Currency Find, Spawn Rate) sum to 0.80 at most; the spawn rate never reads the cat's damage.
+- **D46 rules** (`d46_rules`, `Data/CodeConstants.csv`): biomes open one at a time, each goal counting the Catnip earned
+  since the biome before it opened or its boss fell (`AdvanceOpenBiomes`, `OpenBiomeIndex`); **a Reawaken locks them
+  again** (revised 2026-12-14, the designer: "the problem was spawn rate not locked biomes") but Legacy's starting
+  biome and those before it; Legacy keeps Catnip and names the starting biome (no free shop levels); Execute works for
+  every damage source and on a boss at `execute_boss_share`. The rules before it stay behind the switch for the recorded
+  replays (`PcTest::BeforeD46`).
 - Fixed-step simulation (60 Hz) in PawCore; presentation interpolates; nothing loads per frame or per kill; travel never loads a level.
 - **Every UI screen and piece is an editable Widget Blueprint** (designer, 2026-11-04): a C++ class (rules, wiring, tests) whose
   code layout `tools/bake_widgets.py` bakes ONCE into `WBP_<Name>` (button styles: `BP_<Name>`) under
   `/Game/Pawpocalypse/UI/Widgets`; from then on THE ASSET OWNS THE LAYOUT: never re-bake over it (a layout fix is made in the
   asset), create widgets through `PawUi::Resolve`, follow the contract in `Source/Pawpocalypse/UI/PawWidgets.h`, add the class
   to `PawUi::BakedClasses`. `Pawpocalypse.UI.Widgets.*` asserts every listed class is a Blueprint and matches its code layout.
+- **Effects have a budget a frame** (2026-12-14): the effects of ordinary events (a strike, a kill, a spawn, a splash) stop at
+  `FPawVfx::MaxOrdinaryPerFrame`; a boss's, a pounce's and a golden kill's are never refused. A new per-event effect goes
+  through `Room()`. `paw.Bench <s> late` (`packaged_bench.py --mode late`) measures the end of a game, with the game
+  thread's parts by name (`Dev/PawPerf.h`, `PAW_PERF("name")`).
 - Entities are array rows, not Actors. UI is Common UI; never Set Input Mode by hand; every screen has a focus target; every action
   has a keyboard/mouse and a pad binding (or is on the documented one-device list).
 - Every player-facing string is FText from a string table; format argument names are `FString`; control prompts are action tokens.
@@ -101,6 +130,7 @@ py tools/import_data.py [--check | --self-test]                          # Data/
 powershell -ExecutionPolicy Bypass -File tools\build_pawcore_tests.ps1   # PawCore L1 tests, plain MSVC, seconds (-Long: long suite)
 powershell -ExecutionPolicy Bypass -File tools\check_all.ps1             # every gate (-Full: + negative tests and long runs)
 py tools/econ_review.py [--proposal recommended | pass+inc0.5 ...] [--waits FILE]   # the economy review's numbers: pawsim + waves + buy logs, proposals in memory -> build/econ (cards/cardsunc/focus<k>: the income cards, E0)
+#   tools/econ_b2.py: the model's side of D46 (pawsim installs it when Data has d46_rules 1) and the levers of the playtest of 2026-12-13 for --proposal (rea.<field>=, ehp<R>@<k>, reward*<f>, bosshp.<n>=, cost*<f>; nocaps / biomes / frac / exec are in the data now); docs/ECONOMY-REVIEW-2026-12-13.md
 py tools/check_pawsim_cards.py [--self-test]                            # pawsim's income-card model against hand arithmetic (check_all)
 py tools/sabotage_pawcore.py [--only NAME]                               # one-line PawCore sabotages; each must be CAUGHT
 py tools/safe_mutate.py [--list | --self-test]                           # puts back any planted fault a dead run left in the tree (check_all's first gate)
@@ -114,7 +144,7 @@ py tools/import_art.py --run [input|chrome|icons|atlas|floors|boba]             
 py tools/import_audio.py --run                                          # SourceAudio -> SW_* sounds + DA_AudioBank, headless (editor closed)
 py tools/create_input_assets.py --run                                    # IA_* / IMC_Pawpocalypse from Data/InputMap.csv (generated, never edited)
 py tools/sabotage_realm.py [--only NAME]                                 # game-module sabotages of the realm tests (UBT each, ~1 min)
-py tools/packaged_bench.py [--seconds 20] [--runs 3] [--exec "paw.Rig 0"] # L5: paw.Bench in the packaged build (build/package): frame gate, up to 3 runs, the game thread on the best (--runs 1 --exec: an A/B)
+py tools/packaged_bench.py [--seconds 20] [--runs 3] [--exec "paw.Rig 0"] [--mode late] # L5: paw.Bench in the packaged build (build/package): frame gate, up to 3 runs, the game thread on the best (--runs 1 --exec: an A/B)
 py tools/package.py [--config Shipping] [--no-gates] [--bump]           # the designer's word only: clean archive, UAT, symbols, audit, README + Send logs.bat, the L5 gates (--audit [DIR]: an existing package; --self-test)
 py tools/package.py --config Shipping --steam [--bump]                  # the designer's word only: the PawpocalypseSteam target (Steam on) -> build/package_steam, start file Pawpocalypse.exe (doc 10 §5.3)
 py tools/steam_upload.py --user <account> [--branch NAME] [--preview]   # the designer's word only: SteamCMD uploads build/package_steam to App 5720010 (never sets the default branch live)
@@ -135,6 +165,7 @@ py tools/port_po.py [--check]                                           # the tr
 py tools/loc_lint.py [--self-test]                                     # the translations' wording rules: numbers kept, line breaks, nothing left in English, no mice for enemies, one percent style
 py tools/loc_status.py [--list | --todo | --apply WORK_FILE | --self-test]   # per culture: translated / missing / stale / broken; --todo: the work file build/loc/todo/<culture>.csv; --apply: its Translation column in, stamped with the English the translator saw (all or nothing)
 #   the game loads the translations at start (PawText::RegisterTranslations) and offers only complete languages; -PawDraftLanguages: unfinished ones too
+#   the play journal (Dev/PawJournal.h, not in Shipping): every session the designer plays writes Saved/PawJournal/journal_<date>_<time>.tsv (purchases with level and price, skills, cards, bosses, biomes, screens, time away, a status line every 30 s; docs/09 §6.1); -NoPawJournal off; -PawJournalDir=<f>; sandboxed/automated runs write none
 py tools/padplay_tour.py                                                 # L4: the pad-only playthrough + focus tours (-game window; sandboxed saves)
 py tools/screen_tour.py [--set screens|biomes|fonts] [--res WxH] [--uiscale 1.5] [--culture de|pseudo]   # every screen / biome / language's font sheet shot in the editor build -> build/tour (opens a window; -NoSave)
 UnrealEditor-Cmd.exe ... -run=pythonscript -script=C:/abs/tools/create_field_materials.py   # the field and sprite materials (then create_maps.py)

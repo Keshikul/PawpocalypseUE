@@ -5,10 +5,14 @@
 // the slots' (PawStorageForThisRun: -NoSave, -PawSaveDir=, off in automated runs; tests hand in their own).
 //
 // The ONE writer: every change goes through a setter here, which stores the value (with Godot's clamp), writes the whole
-// file and applies what the engine owns. What it applies, and when:
-//   the window (windowed at the fitted, centred resolution, or fullscreen), V-Sync, the frame cap: at startup (one frame
-//   after it, once the window exists) and on change; never in the editor, never in a run with no settings storage (the
-//   bench, the tour: the command line rules), and the window never when the command line names one (-ResX, -windowed ...);
+// file and applies what the engine owns. While the settings dialog is up (BeginEdit .. EndEdit; playtest 2026-12-16, the
+// designer: Brine Time's Apply bar) a change shows at once but is not written, and the window waits: Apply keeps them
+// (KeepEdit: the file written, the window applied), Discard puts back what was kept. What it applies, and when:
+//   the window (Windowed at the fitted, centred size; Borderless at the screen's size; Fullscreen: the screen switched to the
+//   chosen size), V-Sync, the frame cap: at startup (one frame after it, once the window exists) and on change (in the
+//   dialog: on Apply); never in the editor, never in a run with no settings storage (the bench, the tour: the command line
+//   rules), and the window never when the command line names one (-ResX, -windowed ...). The window stays minimisable in
+//   Borderless and Fullscreen (KeepWindowMinimisable: Show desktop, Win+D, leaves it otherwise);
 //   the menu side: the HUD listens (OnChanged);
 //   the effects budget: read where effects spawn (EffectBudget);
 //   ask before Reawakening: read by the HUD;
@@ -38,7 +42,7 @@ class IPawSaveStorage;
 // What the engine was last told (or would have been, where applying is off): the tests read it.
 struct FPawVideoApplied
 {
-	bool bFullscreen = false;
+	Pc::PcWindowMode Mode = Pc::PcWindowMode::Windowed;
 	int32 Width = 0;
 	int32 Height = 0;
 	bool bVsync = true;
@@ -84,9 +88,9 @@ public:
 	void SetSfxVolume(double V);
 	void SetMuted(bool b);
 	void SetOutputDevice(const FString& Name);
-	void SetFullscreen(bool b);
+	void SetWindowMode(Pc::PcWindowMode Mode);
 	void SetVsync(bool b);
-	void SetResolutionIndex(int64 Index);
+	void SetResolution(Pc::PcIntSize Size); // held to the window's limits, as a file's
 	void SetGraphicsQuality(int64 Quality);
 	void SetMaxFps(int64 Fps);
 	void SetEffectsEnabled(bool b);
@@ -103,7 +107,6 @@ public:
 	void SetShowPrompts(bool b);
 	void SetTutorialTips(bool b);
 	void SetSwapConfirmBack(bool b);
-	void SetSwapSticks(bool b);
 	void SetInvertX(bool b);
 	void SetInvertY(bool b);
 	void SetCursorSpeed(double V);   // 0.5 .. 2
@@ -113,6 +116,34 @@ public:
 	// "Reset all controls" (_on_reset_all): no bindings; the two help switches on; every swap and inversion off; the cursor
 	// speed 1 and the stick dead zone 0.2.
 	void ResetControls();
+	// Every value at once (the dialog's Reset): stored, the language shown, the listeners told; written, and the window
+	// applied when it changed, unless the dialog is editing (then on Apply).
+	void Replace(const Pc::PcSettings& NewSettings);
+
+	// The settings dialog's edit (Brine Time's D-1115: "changes show at once but are kept only with Apply"). BeginEdit when
+	// it opens; KeepEdit on Apply (the file written, the window applied when its settings changed; the kept settings are
+	// the new ones); DiscardEdit puts back what was kept (never last_slot, which saving a game moves); EndEdit when it
+	// closes: anything not kept goes back. Outside an edit every setter writes and applies at once.
+	void BeginEdit();
+	void KeepEdit();
+	void DiscardEdit();
+	void EndEdit();
+	bool IsEditing() const { return bEditing; }
+	// Something the player changed in the dialog is not kept yet (Pc::SettingsSame).
+	bool HasUnkeptChanges() const;
+	const Pc::PcSettings& GetKept() const { return Kept; }
+
+	// The window's screen, as the Resolution list needs it: the display modes its adapter offers
+	// (UKismetSystemLibrary::GetSupportedFullscreenResolutions) and the size of the monitor the window is on. A headless run
+	// has neither; the tests set their own here.
+	TFunction<TArray<FIntPoint>()> MonitorModes;
+	TFunction<FIntPoint()> ScreenSize;
+	std::vector<Pc::PcIntSize> GetMonitorModes() const;
+	Pc::PcIntSize GetScreenSize() const;
+	// The engine takes the minimise box off the game's window in Borderless and Fullscreen, and Windows' Show desktop (Win+D)
+	// then leaves the window on screen (Brine Time's playtest 2026-10-19). Put back twice a second; true when it had to be.
+	// Windows only; never the editor's window.
+	static bool KeepWindowMinimisable();
 
 	// Anything changed (the HUD re-reads the menu side, the dialog its controls).
 	DECLARE_MULTICAST_DELEGATE(FOnSettingsChanged);
@@ -149,7 +180,8 @@ public:
 	static bool MayCapInBackground(bool bEditor, bool bViewport) { return !bEditor && bViewport; }
 
 private:
-	void Save();
+	void Save();      // the file, unless the dialog is editing
+	void WriteFile(); // the file, now
 	void Changed(bool bVideo);
 	void ApplyVideo();
 	void ApplyLanguage();
@@ -164,6 +196,9 @@ private:
 	bool bWindowFromCommandLine = false;
 	bool bHadFile = false;
 	FTSTicker::FDelegateHandle StartupApply;
+	FTSTicker::FDelegateHandle MinimiseTicker;
 	FDelegateHandle ActivationHandle;
 	bool bAppActive = true;
+	bool bEditing = false;
+	Pc::PcSettings Kept; // what the file holds while the dialog edits
 };

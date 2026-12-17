@@ -120,6 +120,13 @@ public:
 	void PressClaimAll();
 	// The selectable widgets of the open page, top to bottom: what navigation walks (locked ones included).
 	TArray<UWidget*> PageColumn() const;
+	// Playtest 2026-12-13 (note 18): the quick bar's shown buttons, left to right (Settings, Skills, Save, Quit).
+	TArray<UWidget*> QuickColumn() const;
+	// The dock's own navigator (in play it takes up and down itself: TickRepeat), from From, a row of the open page or a
+	// quick button: +1 down, -1 up; the quick bar is one stop under the last row and the column wraps; null off the dock.
+	UWidget* DockStepTarget(const UWidget* From, int32 Direction) const;
+	// Left / right on the quick bar: the neighbour along it; null at its ends and off it (a row's left / right stay the tabs').
+	UWidget* QuickStepTarget(const UWidget* From, int32 Direction) const;
 	// The Menu stack the card pick opens on (the player controller's root layout). While the progress holds a hand, the
 	// pick is up (CardManager.hand_offered -> CatchesPickUI): Pump opens it, so a hand dealt by a kill, or one that was up
 	// when the realm started, is shown either way. Hold-to-buy stops while it is up (Godot's paused tree stops the dock).
@@ -530,7 +537,8 @@ private:
 	bool bDockPressWas = false;
 	// Whether the dock takes its own keys now (dock_navigator.gd is_active: the HUD up, nothing holding the field).
 	bool DockActive() const;
-	// The selected row (the focused widget of the open page), or null; its index in PageColumn().
+	// The selected row (the focused widget of the open page), or null; its index in PageColumn(). A focused quick button is
+	// selected too (index PageColumn().Num(): the stop under the last row).
 	UWidget* DockSelection(int32* OutIndex = nullptr) const;
 	void StepDockRow(int32 Direction);
 	void RestoreDockSelection();

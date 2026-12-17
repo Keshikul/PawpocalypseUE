@@ -134,6 +134,7 @@ namespace Pc
 			return Tip;
 		}
 		Tip.Number = U->EffectType == UpgradeEffectType::MULTIPLICATIVE ? PcTipNumber::Multiplier
+			: U->EffectType == UpgradeEffectType::DIMINISHING ? PcTipNumber::Percent
 			: (U->EffectPerLevel >= 1.0 ? PcTipNumber::Count : PcTipNumber::Percent);
 		Tip.Level = Row.Level;
 		Tip.Now = CappedEffect(*U, Row.Level, P);
@@ -228,7 +229,7 @@ namespace Pc
 		}
 		Plate.Kind = PcZonePlateKind::Progress;
 		Plate.Need = NextLocked->CatnipToUnlock;
-		Plate.Have = std::max(Plate.Need - CatnipUntilUnlocked(P, *NextLocked), 0.0);
+		Plate.Have = std::max(Plate.Need - CatnipUntilUnlocked(D, P, *NextLocked), 0.0);
 		Plate.Fraction = Plate.Need <= 0.0 ? 0.0 : std::clamp(Plate.Have / Plate.Need, 0.0, 1.0);
 		return Plate;
 	}
@@ -343,7 +344,7 @@ namespace Pc
 		const bool bPassage = bReached || IsPassageOpen(D, P, Tier.RequiredEvolutionStage);
 		Row.bNew = IsRealmNew(D, P, Index);
 		// The gate names what is missing: the Catnip (here), or the boss (the stage line above the list).
-		const double Owed = bReached ? 0.0 : CatnipUntilUnlocked(P, Tier);
+		const double Owed = bReached ? 0.0 : CatnipUntilUnlocked(D, P, Tier);
 		if (Owed > 0.0 && bPassage)
 		{
 			Row.Kind = PcRealmRowKind::NeedsCatnip;
@@ -484,6 +485,11 @@ namespace Pc
 		Page.MultiplierAfter = ProjectedReawakenMultiplier(D, P);
 		Page.CatnipMultiplierNow = ReawakenCatnipMultiplier(D, P);
 		Page.CatnipMultiplierAfter = ProjectedReawakenCatnipMultiplier(D, P);
+		const double StardustAfter = P.StardustGrantedEver + Page.Pending;
+		Page.EnemyHpNow = ReawakenEnemyHpMultiplier(D, P);
+		Page.EnemyHpAfter = ReawakenEnemyHpMultiplierFor(D.Reawaken, StardustAfter);
+		Page.EnemyRewardNow = ReawakenEnemyRewardMultiplier(D, P);
+		Page.EnemyRewardAfter = ReawakenEnemyRewardMultiplierFor(D.Reawaken, StardustAfter);
 		Page.bReady = CanReawaken(D, P);
 		if (bConfirmArmed)
 		{

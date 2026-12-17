@@ -471,4 +471,49 @@ namespace PawFxLook
 		{ 688, 40, 42, 33, 49 },
 		{ 728, 8, 168, 139, 255 },
 	};
+
+	// The Catnip Bomb (B2; the designer chose draft A 2026-12-17: "Leaf burst is best but make the outer outline a more
+	// natural color"): a flash, a dark olive ring whose outer ink edge stops on the reach, leaves thrown to inside it, a
+	// wash on the ground. Times in seconds from the kill; a fade's pair is (from, to).
+	inline const FLinearColor BombFlash = FLinearColor(1.000000f, 0.992157f, 0.964706f, 1.000000f);
+	inline const FLinearColor BombRing = FLinearColor(0.431373f, 0.482353f, 0.207843f, 1.000000f);
+	inline const FLinearColor BombLeaf = FLinearColor(0.419608f, 0.831373f, 0.549020f, 1.000000f);
+	inline const FLinearColor BombLeafVein = FLinearColor(0.305882f, 0.603922f, 0.180392f, 1.000000f);
+	inline const FLinearColor BombWash = FLinearColor(0.419608f, 0.831373f, 0.549020f, 0.220000f);
+	inline constexpr double BombSec = 0.500;
+	inline constexpr double BombFlashFrom = 0.320;
+	inline constexpr double BombFlashGrow = 0.250;
+	inline constexpr double BombFlashSec = 0.100;
+	inline constexpr double BombFlashInk = 3.000;
+	inline constexpr double BombRingFrom = 0.300;
+	inline constexpr double BombRingGrowSec = 0.180;
+	inline constexpr double BombRingWidth = 10.000;
+	inline constexpr double BombRingInk = 3.000;
+	inline constexpr double BombLeafPx = 38.000;
+	inline constexpr double BombLeafInk = 2.400;
+	inline constexpr double BombLeafVeinPx = 2.000;
+	inline constexpr double BombLeafThrowSec = 0.320;
+	inline constexpr double BombLeafSpin = 9.000;
+	inline constexpr double BombWashInSec = 0.060;
+	inline constexpr double BombWashGrowSec = 0.180;
+	inline constexpr double BombRingFade[2] = { 0.280, 0.500 };
+	inline constexpr double BombLeafReach[2] = { 0.650, 1.000 };
+	inline constexpr double BombLeafFade[2] = { 0.320, 0.500 };
+	inline constexpr double BombWashFade[2] = { 0.300, 0.500 };
+	inline constexpr int32 BombLeaves = 12;
+	// The leaf: a convex blade one unit long along +x, centred on (0, 0) (the stalk at -0.5, the tip at +0.5).
+	inline constexpr double BombLeafPoints[][2] = {
+		{ -0.5000, 0.0000 }, { -0.4583, 0.0812 }, { -0.4167, 0.1383 }, { -0.3750, 0.1862 },
+		{ -0.3333, 0.2272 }, { -0.2917, 0.2618 }, { -0.2500, 0.2904 }, { -0.2083, 0.3134 },
+		{ -0.1667, 0.3307 }, { -0.1250, 0.3425 }, { -0.0833, 0.3489 }, { -0.0417, 0.3502 },
+		{ 0.0000, 0.3465 }, { 0.0417, 0.3380 }, { 0.0833, 0.3251 }, { 0.1250, 0.3080 },
+		{ 0.1667, 0.2870 }, { 0.2083, 0.2625 }, { 0.2500, 0.2347 }, { 0.2917, 0.2041 },
+		{ 0.3333, 0.1709 }, { 0.3750, 0.1351 }, { 0.4167, 0.0967 }, { 0.4583, 0.0547 },
+		{ 0.5000, 0.0000 }, { 0.4583, -0.0547 }, { 0.4167, -0.0967 }, { 0.3750, -0.1351 },
+		{ 0.3333, -0.1709 }, { 0.2917, -0.2041 }, { 0.2500, -0.2347 }, { 0.2083, -0.2625 },
+		{ 0.1667, -0.2870 }, { 0.1250, -0.3080 }, { 0.0833, -0.3251 }, { 0.0417, -0.3380 },
+		{ 0.0000, -0.3465 }, { -0.0417, -0.3502 }, { -0.0833, -0.3489 }, { -0.1250, -0.3425 },
+		{ -0.1667, -0.3307 }, { -0.2083, -0.3134 }, { -0.2500, -0.2904 }, { -0.2917, -0.2618 },
+		{ -0.3333, -0.2272 }, { -0.3750, -0.1862 }, { -0.4167, -0.1383 }, { -0.4583, -0.0812 },
+	};
 }

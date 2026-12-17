@@ -5,6 +5,7 @@
 // x1 and at the auto-pounce multiplier).
 
 #include "ThirdParty/doctest/doctest.h"
+#include "PcRecordedData.h"
 #include "PcCards.h"
 #include "PcCombat.h"
 #include "PcCsv.h"
@@ -34,7 +35,7 @@ namespace
 		if (!bLoaded)
 		{
 			std::vector<std::string> Errors;
-			REQUIRE(Pc::LoadGameData(DataDir(), Data, Errors));
+			REQUIRE(Pc::LoadGameData(PcTest::RecordedDataDir(), Data, Errors)); // D46: the numbers the rows were recorded on (PcRecordedData.h)
 			bLoaded = true;
 		}
 		return Data;

@@ -458,8 +458,8 @@ def species_of(stem: str) -> str:
 # These pairs share a realm and are closer than UNIQUE_MIN as the designer approved them; any other pair fails, and an
 # entry the art no longer has fails as stale (the table only shrinks).
 UNIQUE_APPROVED = {
-    ("enemy_alley_vole.svg", "enemy_backyard_mouse.svg"),        # the Backyard spawns the Alley's vole (TierData)
-    ("enemy_park_rat.svg", "enemy_rooftop_pigeon.svg"),          # the Park spawns the Rooftops' pigeon
+    # 2026-12-13 (playtest note 8): the Alley's and the Park's commons swapped drawings (the Alley's wears enemy_park_rat, the Park's the vole);
+    # the vole left the Backyard and the rat drawing the Park, so their two pairs went.
     ("boss_add.svg", "enemy_bat.svg"),
     ("boss_add.svg", "enemy_mouse_flying.svg"),
     ("enemy_kitchen_cockroach.svg", "enemy_kitchen_gristle.svg"),

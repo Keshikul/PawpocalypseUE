@@ -327,7 +327,22 @@ TEST_CASE("Tree fit zoom, node states, the affordable jumps and the links")
 	}
 	P.BranchLevels[Trunk] = 1;
 	P.Stardust = 0.0;
-	CHECK(Pc::TreeNodeState(D, P, Trunk) == Pc::PcTreeNodeState::Owned); // bought stays bought-looking, broke or not
+	CHECK(Pc::TreeNodeState(D, P, Trunk) == Pc::PcTreeNodeState::Owned); // bought, and nothing more to buy now
+	// Playtest 2026-12-13 (note 30): a ladder with levels left reads READY again while its next level can be paid; maxed,
+	// owned however rich.
+	{
+		const Pc::PcSkillBranch* Ladder = D.FindBranch(Trunk);
+		REQUIRE(Ladder != nullptr);
+		REQUIRE(Pc::BranchMaxLevel(*Ladder) > 1);
+		Pc::PcProgress Q = P;
+		Q.Stardust = Pc::NextBranchCost(D, Q, Trunk);
+		CHECK(Pc::TreeNodeState(D, Q, Trunk) == Pc::PcTreeNodeState::Ready);
+		Q.Stardust = Pc::NextBranchCost(D, Q, Trunk) * 0.5;
+		CHECK(Pc::TreeNodeState(D, Q, Trunk) == Pc::PcTreeNodeState::Owned);
+		Q.BranchLevels[Trunk] = Pc::BranchMaxLevel(*Ladder);
+		Q.Stardust = 1e300;
+		CHECK(Pc::TreeNodeState(D, Q, Trunk) == Pc::PcTreeNodeState::Owned);
+	}
 
 	// Links: a trunk's link is owned with the trunk; a child's needs both ends.
 	const std::vector<Pc::PcTreeLink> Links = Pc::TreeLinks(D, P);

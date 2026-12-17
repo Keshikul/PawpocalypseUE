@@ -144,7 +144,7 @@ ST_Tree,TREE_unlock_unicorn_blurb,The cat rides the Unicorn. Unlocks the Unicorn
 ST_Tree,TREE_unlock_poop_blurb,"Unlocks Rainbow Poop: every 8s, a puddle that damages enemies for 3s.",Unlocks Rainbow Poop. It is exactly as unpleasant as it sounds and it kills things.,
 ST_Tree,TREE_unicorn_blurb,Increases Rainbow Poop damage. x1.3 to x4 over 10 levels.,Multiplies Rainbow Poop's damage. Needs Rainbow Poop.,
 ST_Tree,TREE_fortune_blurb,"Increases Catnip per kill and Golden enemies. Catnip x1.038 to x1.268, Golden chance +0.5% to +5%.","Every mouse is worth more Catnip, and Golden Mice turn up more often. It does not make you kill faster — it makes the killing pay.",
-ST_Tree,TREE_legacy_blurb,"Each run starts ahead. Keep 5% to 50% of your Catnip. Upgrades start at Lv 2 to 26, in biome 2 to 6.","The next run starts further along: you keep a share of your Catnip, your shop lines start already levelled, and you open in a deeper biome. Only ever as deep as you have already earned.","Biome 2 to 6, never deeper than you have reached."
+ST_Tree,TREE_legacy_blurb,"Keep 5% to 50% of your Catnip. Start in biome 2 to 6.","The next run starts further along: you keep a share of your Catnip, your shop lines start already levelled, and you open in a deeper biome. Only ever as deep as you have already earned.","Biome 2 to 6, never deeper than you have reached."
 ST_Tree,TREE_unlock_snare_blurb,Ground enemies move 40% slower everywhere. Fliers are not slowed.,Everything on the ground moves like it is wading. Not just inside your reach — the whole floor is yours. Fliers do not care.,
 ST_Tree,TREE_deadweight_blurb,Increases the Snare slow. 44% to 80% over 10 levels.,The wading gets worse. At the last rung a mouse on the ground barely moves at all.,
 ST_Tree,TREE_funnel_blurb,An enemy about to escape turns back. 1 to 3 times per enemy over 10 levels.,A mouse about to wander off the edge is turned back instead. Roughly a third of everything that spawns currently leaves without paying you.,
@@ -183,7 +183,7 @@ ST_Tree,TREE_hammerfall_blurb,Paw attacks also hit up to 3 enemies behind the ta
 ST_Tree,TREE_crowd_work_blurb,+4% aura damage for each enemy inside the aura.,"You play to the room. The fuller the aura, the harder everything in it is hit.",
 ST_Tree,TREE_cat_burglars_cut_blurb,Overkill gives extra Catnip: up to +100% of the kill's Catnip.,Nothing is wasted. Damage that spilled past a kill comes back as Catnip.,"Pays 50% of the kill's Catnip per 100% overkill, capped at 200% overkill."
 ST_Tree,TREE_inscrutable_blurb,"Crits come on a fixed count, not at random. Same average.","Crits stop being luck. The same chance is spent on a fixed cadence instead - no better on average, and never a cold streak again.",
-ST_Tree,TREE_pied_piper_blurb,"Enemies spawn in a ring 280px around you, not at the edges.",They come to you now. Mice arrive in a ring around the cat instead of walking in from the edges.,
+ST_Tree,TREE_pied_piper_blurb,1 in 3 enemies spawn in a ring around you.,They come to you now. Mice arrive in a ring around the cat instead of walking in from the edges.,"Designer 2026-12-13: no px in player text; 1 in 3 spawns on the ring (note 29, D44)."
 ST_Tree,TREE_nine_lives_insurance_blurb,A Pounce that kills nothing has no cooldown.,Read the small print. A Pounce that rooted you and killed nothing costs no cooldown at all.,
 ST_Tree,TREE_grand_finale_blurb,"Kittens return, without damage. They pull enemies near them into your aura.","The kittens come back, and they are not really there. They do no damage - they simply herd everything into your aura.",
 ST_Tree,TREE_union_rules_blurb,"Wear a second job at 50% strength, upsides and downsides.","Nobody said one job. Wear a second, at half its effect, good and bad alike.",
@@ -231,7 +231,7 @@ ST_Tree,FX_SNARE_CONTAGION,fliers near snared enemies move at {v}% speed,fliers 
 ST_Tree,FX_PAW_CLEAVE,paw attacks hit {v} more enemies behind the target,the swing carries through {v} more behind it,
 ST_Tree,FX_OVERKILL_TO_CATNIP,"overkill gives up to +100% Catnip, {v}% per 100% overkill",wasted damage pays back {v}% of the kill,
 ST_Tree,FX_DETERMINISTIC_CRIT,"crits on a fixed count, not at random",crits become a cadence instead of a roll,
-ST_Tree,FX_SPAWN_AROUND_PLAYER,"enemies spawn {v}px around you, not at the edges","mice arrive {v}px around you, not at the edges",
+ST_Tree,FX_SPAWN_AROUND_PLAYER,1 in {v} enemies spawn around you,"mice arrive {v}px around you, not at the edges","Designer 2026-12-13: no px in player text; 1 in 3 spawns on the ring (note 29, D44). {v} is pied_piper_one_in (PcTreeText), no longer the ring's radius."
 ST_Tree,FX_POUNCE_INSURANCE,a Pounce that kills nothing has no cooldown,a Pounce that killed nothing costs no cooldown,
 ST_Tree,FX_KITTEN_ILLUSION_PULL,kittens pull enemies into your aura,illusory kittens herd mice toward you,
 ST_Tree,FX_CARD_PROTOTYPE,1 card in every hand is {v} level higher,one card a hand arrives {v} level(s) higher,

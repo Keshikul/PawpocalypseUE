@@ -80,6 +80,11 @@ namespace Pc
 		// Where the run stands (designer 2026-11-04, F26-F29; Godot first). Defaults = what a restart used to give.
 		int64_t DeepestBiomeIndex = 0;                         // deepest_biome_index (the per-floor caps; clamped on load)
 		double PendingSecondHelping = 0.0;                     // pending_second_helping (>= 0 on load)
+		// D46: the biomes opened (kept through a Reawaken) and the goal being counted. -1: a save from before D46, which
+		// opens what it had reached (deepest_biome_index).
+		int64_t OpenBiomeIndex = -1;                           // open_biome_index
+		int64_t BiomeGoalFor = -1;                             // biome_goal_for
+		double BiomeGoalMark = 0.0;                            // biome_goal_mark
 		int64_t KillsThisCycle = 0;                            // kills_this_cycle (Body Count; >= 0 on load)
 		int64_t KillsSinceTithe = 0;                           // kills_since_tithe (Levy; >= 0 on load)
 		bool bReawakenInProgress = false;                      // reawaken_in_progress (resume at the spend step)

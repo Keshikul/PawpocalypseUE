@@ -7,6 +7,7 @@
 #include "PcAchievements.h"
 #include "PcCards.h"
 #include "PcData.h"
+#include "PcRecordedData.h"
 #include "PcEconomy.h"
 #include "PcField.h"
 #include "PcFieldRules.h"
@@ -16,6 +17,7 @@
 #include "PcSave.h"
 #include "PcStats.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <string>
@@ -107,12 +109,12 @@ TEST_CASE("Review CR-2 / CR-8: every capped shop line is held to its cap by the 
 			}
 		}
 	}
-	CHECK(Checked >= 10 * 12);
+	CHECK(Checked >= 2 * 12); // D46: two capped lines (Kitten Count, Aura Radius); ten before it
 }
 
 TEST_CASE("Review CR-2 / CR-8: a Reawaken with Legacy at its top starts the run inside every cap")
 {
-	const Pc::PcGameData& D = Game();
+	const Pc::PcGameData D = PcTest::WithRecordedLegacy(Game()); // D46: Legacy gives no levels now; the rule on a row that does
 	const Pc::PcSkillBranch* Legacy = D.FindBranch("legacy");
 	REQUIRE(Legacy);
 	Pc::PcProgress P;
@@ -347,7 +349,7 @@ TEST_CASE("D43 CR-10: what is priced on the aura's damage is worth something bef
 
 TEST_CASE("D43 CR-18: travelling backwards is never gated; a Territory start stands in an open biome")
 {
-	const Pc::PcGameData& D = Game();
+	const Pc::PcGameData D = PcTest::BeforeD46(PcTest::WithRecordedLegacy(Game())); // a Territory start and this run's gates (before D46)
 	const Pc::PcGameData Old = FirstTryRules(D);
 	Pc::PcProgress P;
 	Pc::NewGame(D, P);
@@ -386,6 +388,63 @@ TEST_CASE("D43 CR-18: travelling backwards is never gated; a Territory start sta
 	// The first try's rule (the replays): the biome the run started in asks for its Catnip, and so do those behind it.
 	CHECK(Pc::RealmRow(Old, P, Start).Kind == Pc::PcRealmRowKind::NeedsCatnip);
 	CHECK_FALSE(Pc::IsBiomeUnlocked(Old, P, D.Tiers[1]));
+}
+
+TEST_CASE("Review: the Alley's common wears the mouse drawing, the Park's the vole (playtest 2026-12-13, note 8)")
+{
+	// "the alley has many voles and the park has many mice. it should be the other way around": the drawings swapped, the
+	// ids (save keys), HP and pay kept.
+	const Pc::PcGameData& D = Game();
+	const Pc::PcEnemy* Alley = D.FindEnemy("alley_mouse");
+	const Pc::PcEnemy* Park = D.FindEnemy("park_rat");
+	REQUIRE(Alley != nullptr);
+	REQUIRE(Park != nullptr);
+	CHECK(Alley->TexturePath.find("enemy_park_rat.svg") != std::string::npos);
+	CHECK(Park->TexturePath.find("enemy_alley_vole.svg") != std::string::npos);
+	CHECK(Alley->Tier == 2);
+	CHECK(Park->Tier == 3);
+}
+
+TEST_CASE("D49: after the first boss the curve steps up, then rises by one steady factor to the Rival Cat Turf and a larger one after; the Catnip Bomb card waits twice as long")
+{
+	// The designer, 2026-12-16: "After the first boss it just ends in a second. The difficulty curve should increase so
+	// people want to reawaken." pawsim (100 games): the first three biomes' enemies took 1.0 to 1.4 s of the cat's whole
+	// damage on arrival, every biome after the first boss 0.0 to 0.2 s: the cat arrives in the Rooftops ~200x stronger
+	// than it arrived in the Park (its stay there, its Reawakens, the first boss's evolution) while the HP rose x7 a biome.
+	// So the main enemy's HP steps up at the first boss (set from the strength on arrival), and from there rises by a
+	// steady factor in each stretch (the HP rule: a curve, never one biome alone; today's data had the same two stretches,
+	// x7 to the Turf and x40 after). The biomes before the first boss never change (the demo, D49 T1). The stretch to the
+	// Turf is x5: at x7.91 a slow player met a full field it could not clear (300+ alive, 10 kills a minute or fewer) for
+	// 10 minutes or more in a row in 11 of 40 games, 51 minutes in the soak r10; at x5 in 2 of 100 (the longest 26).
+	const Pc::PcGameData& D = Game();
+	auto MainHp = [&D](int K) -> double
+	{
+		const std::string Id = "tier_" + std::to_string(K);
+		const auto It = std::find_if(D.Tiers.begin(), D.Tiers.end(), [&Id](const Pc::PcTier& T) { return T.Id == Id; });
+		REQUIRE(It != D.Tiers.end());
+		REQUIRE(!It->SpawnPool.empty());
+		const Pc::PcEnemy* E = D.FindEnemy(It->SpawnPool.front());
+		REQUIRE(E != nullptr);
+		return E->Hp * It->HpMultiplier;
+	};
+	const double ToThePark = MainHp(3) / MainHp(2);
+	CHECK(MainHp(4) / MainHp(3) >= 10.0 * ToThePark); // the step up at the first boss
+	const double A = MainHp(5) / MainHp(4);
+	CHECK(MainHp(6) / MainHp(5) == doctest::Approx(A).epsilon(0.03));
+	const double B = MainHp(7) / MainHp(6);
+	for (int K = 8; K <= 12; ++K)
+	{
+		CAPTURE(K);
+		CHECK(MainHp(K) / MainHp(K - 1) == doctest::Approx(B).epsilon(0.03));
+	}
+	CHECK(B > A);
+	// The bomb card (the playtest: "way too strong"): a player who always took it beat the first boss 5.2 game minutes
+	// sooner than the soak's own picks (p50, 40 games); at twice the kills between bombs, no sooner (64.1 against 63.8).
+	const auto Bomb = std::find_if(D.Cards.begin(), D.Cards.end(), [](const Pc::PcCard& C) { return C.Id == "catnip_bomb"; });
+	REQUIRE(Bomb != D.Cards.end());
+	CHECK(Bomb->LevelValues == std::vector<double>{ 100.0, 70.0, 50.0, 30.0 });
+	CHECK(Bomb->LevelStep == doctest::Approx(-10.0));
+	CHECK(Bomb->LevelLimit == doctest::Approx(10.0));
 }
 
 #endif

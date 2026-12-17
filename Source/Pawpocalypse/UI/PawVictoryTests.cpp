@@ -31,6 +31,7 @@
 #include "PcProgress.h"
 #include "Realm/PawRealmSim.h"
 #include "Realm/PawRealmSubsystem.h"
+#include "UI/PawBoba.h"
 #include "UI/PawButton.h"
 #include "UI/PawHudScreen.h"
 #include "UI/PawRootLayout.h"
@@ -200,6 +201,12 @@ bool FPawVictoryEndingTest::RunTest(const FString& Parameters)
 	// The play clock ran on through the summon's frames; it stopped at the kill.
 	TestTrue(TEXT("the clock stopped at the kill"), W.P().FinalBossSeconds >= 4200.0 && W.P().FinalBossSeconds < 4201.0
 		&& W.P().FinalBossSeconds <= W.P().TotalPlaySeconds);
+	// Boba over the victory: its own rainbow cameo only, never her clock (playtest 2026-12-13, note 19).
+	if (const UPawBobaSubsystem* Boba = W.GI->GetSubsystem<UPawBobaSubsystem>())
+	{
+		TestTrue(TEXT("Boba: no clock over the victory"), Boba->GetState().Menus.count("victory") == 0);
+		TestTrue(TEXT("Boba: the victory hosts its own cameo"), Boba->IsHosting(TEXT("victory")));
+	}
 	if (V)
 	{
 		TestEqual(TEXT("headline"), S(V->GetHeadlineText()), FString(TEXT("THE VOID IS QUIET")));

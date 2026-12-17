@@ -1,4 +1,5 @@
 #include "UI/PawHudScreen.h"
+#include "Dev/PawPerf.h"
 #include "UI/PawTutorialOverlay.h"
 #include "PcTreeLayout.h"
 #include "Misc/CommandLine.h"
@@ -306,7 +307,9 @@ void UPawHudScreen::OnLayoutReady()
 		{
 			Q.Button->SetIcon(Q.Icon, PawUi::QuickPlateIconPx); // D18 (S4): on its plate (Godot: the bare 40 px icon)
 			Q.Button->SetToolTipText(PawText::Ui(Q.Tip));
-			Q.Button->SetIsFocusable(false); // the mouse's: the dock's pad order never lands here
+			// Playtest 2026-12-13 (note 18): reachable with a pad, under the page's column (WriteNavigation); was the
+			// mouse's alone.
+			Q.Button->SetIsFocusable(true);
 			Click(Q.Button, [this, Press = Q.Press]() { (this->*Press)(); });
 		}
 	}
@@ -857,9 +860,10 @@ void UPawHudScreen::ShowRowTip(int32 Index)
 	{
 		Tooltip->SetCost(!Tip.bLocked, PawText::Amount(Tip.Price), Tip.bAffordable, true);
 	}
-	FFormatNamedArguments ShortArgs;
-	ShortArgs.Add(TEXT("amount"), PawText::Amount(Tip.Short));
-	Tooltip->SetBlock(!Tip.bLocked && !Tip.bMaxed && !Tip.bAffordable, PawText::Ui(TEXT("TIP_short"), ShortArgs));
+	// The price alone: no "Need {amount} more" chip under it (playtest 2026-12-13, note 27: "we don't need to show how much
+	// more catnip is needed. just price is fine"). The price's own plate still reads off while it is out of reach. The
+	// skill tree's tooltip keeps its chip.
+	Tooltip->SetBlock(false, FText::GetEmpty());
 	Tooltip->SetVisibility(ESlateVisibility::HitTestInvisible);
 	TipRow = Index;
 	TipAward = INDEX_NONE;
@@ -980,13 +984,15 @@ void UPawHudScreen::HideTip()
 
 void UPawHudScreen::RefreshTooltip()
 {
-	// The row that shows its ring (hovered, or selected by keys or a pad: UPawButton::ShowsRing) on the open Upgrades page.
+	// The row that shows its ring (hovered, or selected by keys or a pad: UPawButton::ShowsRing) on the open Upgrades page, or
+	// the row under the mouse though it is locked (out of reach: Common UI never hovers it). Playtest 2026-12-13, note 4: "the
+	// tooltips for the upgrades should always be visible when hovering over them".
 	int32 Ringed = INDEX_NONE;
 	if (ActiveTabRef() == Pc::PcDockTab::Upgrades && DockBox && DockBox->IsVisible())
 	{
 		for (int32 I = 0; I < Rows.Num(); ++I)
 		{
-			if (Rows[I] && Rows[I]->IsVisible() && Rows[I]->ShowsRing())
+			if (Rows[I] && Rows[I]->IsVisible() && (Rows[I]->ShowsRing() || Rows[I]->IsPointerOver()))
 			{
 				Ringed = I;
 				break;
@@ -1455,13 +1461,12 @@ void UPawHudScreen::PressRow(int32 Row)
 		return;
 	}
 	const std::string& Id = Order[static_cast<size_t>(Row)];
-	if (Pc::PressShopRow(G->Data(), G->Progress(), Id, BuyMultiplierRef()) > 0)
+	// The purchase and what follows it (every purchase rebuilds the stats; Kitten Count re-counts the kittens, Godot's
+	// upgrade_purchased): Pc::RealmBuyShopRow, as pawsim buys.
+	UPawRealmSubsystem* R = Realm();
+	const int64 Bought = R ? R->BuyShopRow(Id, BuyMultiplierRef()) : Pc::PressShopRow(G->Data(), G->Progress(), Id, BuyMultiplierRef());
+	if (Bought > 0)
 	{
-		// A Kitten Count purchase re-counts the kittens (Godot's upgrade_purchased); every purchase rebuilds the stats.
-		if (UPawRealmSubsystem* R = Realm())
-		{
-			R->OnProgressChanged(Id == "kitten_count");
-		}
 		RefreshNow();
 		Juice.Punch(Rows.IsValidIndex(Row) ? Rows[Row].Get() : nullptr); // _on_upgrade_purchased: the shared purchase punch
 		return;
@@ -1594,6 +1599,7 @@ void UPawHudScreen::WriteNavigation()
 	}
 	const TArray<UWidget*> Column = PageColumn();
 	UPawButton* Here = GetTabButton(ActiveTabRef());
+	const TArray<UWidget*> Quick = QuickColumn();
 	for (int32 I = 0; I < VisibleTabs.Num(); ++I)
 	{
 		UPawButton* Tab = VisibleTabs[I];
@@ -1606,6 +1612,10 @@ void UPawHudScreen::WriteNavigation()
 		{
 			Tab->SetNavigationRuleExplicit(EUINavigation::Down, Column[0]);
 		}
+		else if (Quick.Num() > 0)
+		{
+			Tab->SetNavigationRuleExplicit(EUINavigation::Down, Quick[0]);
+		}
 		else
 		{
 			Tab->SetNavigationRuleBase(EUINavigation::Down, EUINavigationRule::Stop);
@@ -1616,9 +1626,24 @@ void UPawHudScreen::WriteNavigation()
 		UWidget* W = Column[I];
 		W->SetNavigationRuleExplicit(EUINavigation::Up, I > 0 ? Column[I - 1] : static_cast<UWidget*>(Here));
 		if (I + 1 < Column.Num()) { W->SetNavigationRuleExplicit(EUINavigation::Down, Column[I + 1]); }
+		else if (Quick.Num() > 0) { W->SetNavigationRuleExplicit(EUINavigation::Down, Quick[0]); } // on to the quick bar
 		else { W->SetNavigationRuleBase(EUINavigation::Down, EUINavigationRule::Stop); }
 		W->SetNavigationRuleBase(EUINavigation::Left, EUINavigationRule::Stop);
 		W->SetNavigationRuleBase(EUINavigation::Right, EUINavigationRule::Stop);
+	}
+	// Playtest 2026-12-13 (note 18): the quick bar (Settings, Skills, Save, Quit) under the column, left and right along it;
+	// up from any of the four to the column's last (the tab when the page has none); down stops.
+	UWidget* AboveQuick = Column.Num() > 0 ? Column.Last() : static_cast<UWidget*>(Here);
+	for (int32 I = 0; I < Quick.Num(); ++I)
+	{
+		UWidget* Q = Quick[I];
+		if (AboveQuick) { Q->SetNavigationRuleExplicit(EUINavigation::Up, AboveQuick); }
+		else { Q->SetNavigationRuleBase(EUINavigation::Up, EUINavigationRule::Stop); }
+		Q->SetNavigationRuleBase(EUINavigation::Down, EUINavigationRule::Stop);
+		if (I > 0) { Q->SetNavigationRuleExplicit(EUINavigation::Left, Quick[I - 1]); }
+		else { Q->SetNavigationRuleBase(EUINavigation::Left, EUINavigationRule::Stop); }
+		if (I + 1 < Quick.Num()) { Q->SetNavigationRuleExplicit(EUINavigation::Right, Quick[I + 1]); }
+		else { Q->SetNavigationRuleBase(EUINavigation::Right, EUINavigationRule::Stop); }
 	}
 	// D18 (S4): the buy amount's switch, left and right along it; up to the tab, down to the first row, from any of the four.
 	if (ActiveTabRef() == PcDockTab::Upgrades && Column.Num() > 0)
@@ -1715,6 +1740,21 @@ FReply UPawHudScreen::NativeOnPreviewKeyDown(const FGeometry& Geometry, const FK
 	{
 		return FReply::Handled();
 	}
+	// Playtest 2026-12-13 (note 18): on the quick bar, left and right walk along it (the D-pad's, the arrows, A / D: keys the
+	// tabs share), stopping at its ends; the shoulders still switch tabs.
+	if (Is(TEXT("ui_left")) || Is(TEXT("ui_right")))
+	{
+		UWidget* Selected = DockSelection();
+		if (Selected && QuickColumn().Contains(Selected))
+		{
+			UWidget* Next = QuickStepTarget(Selected, Is(TEXT("ui_right")) ? 1 : -1);
+			if (Next && GetOwningLocalPlayer())
+			{
+				Next->SetFocus();
+			}
+			return FReply::Handled();
+		}
+	}
 	if (Is(TEXT("tab_next")))
 	{
 		Step(1);
@@ -1809,7 +1849,8 @@ void UPawHudScreen::NativeOnActivated()
 		if (UPawInputDeviceSubsystem* D = GI->GetSubsystem<UPawInputDeviceSubsystem>())
 		{
 			TWeakObjectPtr<UPawHudScreen> Weak(this);
-			D->SetDockConsumer(this, [Weak](const FKey& Key) { return Weak.IsValid() && Weak->DockTakesKey(Key); });
+			D->SetDockConsumer(this, [Weak](const FKey& Key) { return Weak.IsValid() && Weak->DockTakesKey(Key); },
+				[Weak]() { return Weak.IsValid() && Weak->DockActive(); });
 		}
 	}
 }
@@ -1843,6 +1884,7 @@ UPawGameSubsystem* UPawHudScreen::Game() const
 void UPawHudScreen::NativeTick(const FGeometry& Geometry, float DeltaSeconds)
 {
 	Super::NativeTick(Geometry, DeltaSeconds);
+	PAW_PERF("hud.tick");
 	DeltaSeconds = PawUi::StepDelta(this, DeltaSeconds); // under a fixed step, that step once a frame (PawUiTime.h)
 	ReportDockForSize(FVector2D(Geometry.GetLocalSize()));
 	PlaceBossPanel();
@@ -2230,7 +2272,59 @@ UWidget* UPawHudScreen::DockSelection(int32* OutIndex) const
 			return Column[I];
 		}
 	}
+	// Playtest 2026-12-13 (note 18): the quick bar, the stop under the last row.
+	for (UWidget* Q : QuickColumn())
+	{
+		if (Q->HasAnyUserFocus() || Q->HasFocusedDescendants())
+		{
+			if (OutIndex)
+			{
+				*OutIndex = Column.Num();
+			}
+			return Q;
+		}
+	}
 	return nullptr;
+}
+
+TArray<UWidget*> UPawHudScreen::QuickColumn() const
+{
+	TArray<UWidget*> Quick;
+	for (UPawButton* Q : { QuickSettings.Get(), QuickSkills.Get(), QuickSave.Get(), QuickQuit.Get() })
+	{
+		if (Q && Q->GetVisibility() != ESlateVisibility::Collapsed && Q->GetVisibility() != ESlateVisibility::Hidden)
+		{
+			Quick.Add(Q);
+		}
+	}
+	return Quick;
+}
+
+UWidget* UPawHudScreen::DockStepTarget(const UWidget* From, int32 Direction) const
+{
+	// step_row(): wraps (the bottom of the dock is one press from the top). Playtest 2026-12-13 (note 18): the bottom is the
+	// quick bar now, one stop under the page's last row (its first button; up from any of the four goes to the last row).
+	const TArray<UWidget*> Column = PageColumn();
+	const TArray<UWidget*> Quick = QuickColumn();
+	const int32 Count = Column.Num() + (Quick.Num() > 0 ? 1 : 0);
+	int32 Index = Column.IndexOfByKey(From);
+	if (Index == INDEX_NONE && Quick.Contains(From))
+	{
+		Index = Column.Num();
+	}
+	if (Index == INDEX_NONE || Count == 0)
+	{
+		return nullptr;
+	}
+	const int32 Next = ((Index + Direction) % Count + Count) % Count;
+	return Next < Column.Num() ? Column[Next] : Quick[0];
+}
+
+UWidget* UPawHudScreen::QuickStepTarget(const UWidget* From, int32 Direction) const
+{
+	const TArray<UWidget*> Quick = QuickColumn();
+	const int32 I = Quick.IndexOfByKey(From);
+	return I != INDEX_NONE && Quick.IsValidIndex(I + Direction) ? Quick[I + Direction] : nullptr;
 }
 
 void UPawHudScreen::RestoreDockSelection()
@@ -2244,22 +2338,20 @@ void UPawHudScreen::RestoreDockSelection()
 
 void UPawHudScreen::StepDockRow(int32 Direction)
 {
-	// step_row(): wraps (the bottom of the shop is one press from the top); nothing selected selects the remembered row.
-	const TArray<UWidget*> Column = PageColumn();
-	int32 Index = INDEX_NONE;
-	if (Column.Num() == 0)
+	// step_row(): wraps through the quick bar (DockStepTarget); nothing selected selects the remembered row.
+	if (PageColumn().Num() == 0 && QuickColumn().Num() == 0)
 	{
 		return;
 	}
-	if (!DockSelection(&Index))
+	UWidget* Selected = DockSelection();
+	if (!Selected)
 	{
 		RestoreDockSelection();
 		return;
 	}
-	const int32 Next = ((Index + Direction) % Column.Num() + Column.Num()) % Column.Num();
-	if (GetOwningLocalPlayer())
+	if (UWidget* Next = DockStepTarget(Selected, Direction); Next && GetOwningLocalPlayer())
 	{
-		Column[Next]->SetFocus();
+		Next->SetFocus();
 	}
 }
 
@@ -2762,14 +2854,10 @@ void UPawHudScreen::RefreshRealms(const UPawRealmSubsystem& R, const UPawGameSub
 			break;
 		case Pc::PcBaitKind::Summon:
 		{
-			// D33 E2 / D35 (C5): "Summon <boss>", and the strength meter under it: the player's damage per second against
-			// what beats the boss in its time (ink on the salmon plate once it is enough: then the button calls).
+			// D33 E2 / D35 (C5): "Summon <boss>". No strength line under it (playtest 2026-12-13, note 22: "Damage: have /
+			// need" kept changing as the stats rebuilt; "remove that text completely"): the plate's ready colour below still
+			// says when the cat is strong enough, and the button calls.
 			BaitButton->SetLabel(PawText::Ui(TEXT("BOSS_summon"), Args));
-			FFormatNamedArguments S;
-			S.Add(TEXT("have"), PawText::Amount(Bait.Strength.Have));
-			S.Add(TEXT("need"), PawText::Amount(Bait.Strength.Need));
-			BaitButton->SetDetail(PawText::Ui(TEXT("BOSS_strength"), S),
-				Bait.Strength.bStrongEnough ? PawTokens::UI_TEXT : PawTokens::UI_TEXT_MUTED);
 			break;
 		}
 		case Pc::PcBaitKind::Beaten:
@@ -3326,13 +3414,14 @@ void UPawHudScreen::PressClaimAll()
 	{
 		return;
 	}
-	// The rewards raise the damage multiplier: the field's stats rebuilt now (as PressClaim).
-	if (Pc::ClaimAllAchievements(G->Data(), G->Progress()) > 0.0)
+	// The rewards raise the damage multiplier: the field's stats rebuilt now (as PressClaim; Pc::RealmClaimAll).
+	if (UPawRealmSubsystem* R = Realm())
 	{
-		if (UPawRealmSubsystem* R = Realm())
-		{
-			R->OnProgressChanged(false);
-		}
+		R->ClaimAll();
+	}
+	else
+	{
+		Pc::ClaimAllAchievements(G->Data(), G->Progress());
 	}
 	RefreshNow();
 	if (IsActivated())
@@ -3417,16 +3506,12 @@ void UPawHudScreen::DoReawaken()
 	// The payout is read BEFORE the reset: afterwards the grant is folded into the totals (and Second Helping defers half
 	// of it), so the ceremony could not report it.
 	const double Payout = Pc::PendingStardust(D, P);
-	// From here until the run lands in its starting biome (TravelToStartingBiome): a save in between resumes at the spend
-	// step (F29, designer 2026-11-04). Set before the reset, as hud.gd sets it before reawaken() (whose signal saves).
-	P.bReawakenInProgress = true;
-	if (!Pc::Reawaken(D, P).bDone)
+	// The flag (a save until the run lands in its starting biome resumes at the spend step: F29, designer 2026-11-04), the
+	// reset, then TierController._on_reawakened: kittens, stats, the boss dismissed (Pc::RealmBeginReawaken, as pawsim).
+	if (!R->BeginReawaken())
 	{
-		P.bReawakenInProgress = false;
 		return;
 	}
-	// TierController._on_reawakened: kittens, stats, the boss dismissed.
-	R->OnReawakened();
 	// Then the ceremony; its end opens the spend step (Pump), whose end asks for the job and travels to the starting biome
 	// (the first, or Territory's: designer 2026-11-01).
 	bSpendPending = false;
@@ -3528,14 +3613,9 @@ void UPawHudScreen::TravelToStartingBiome()
 	{
 		return;
 	}
-	// The Reawaken is over once the run is on its way (or already there): hud.gd clears the flag here too (F29).
-	G->Progress().bReawakenInProgress = false;
-	// The reset cleared the current biome, so this runs from inside it too, as Godot's _travel_to_starting_biome reloads it.
-	const int64 Where = Pc::ReawakenTravelIndex(G->Data(), G->Progress());
-	if (Where >= 0)
-	{
-		R->Travel(static_cast<int32>(Where));
-	}
+	// The flag cleared (F29) and the travel to the starting biome, from inside it too: the reset cleared the current biome,
+	// as Godot's _travel_to_starting_biome reloads it (Pc::RealmEndReawaken, as pawsim).
+	R->EndReawaken();
 	RefreshNow();
 }
 

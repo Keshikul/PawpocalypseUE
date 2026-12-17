@@ -328,9 +328,17 @@ namespace PawInput
 		return D;
 	}
 
+	Pc::PcSettings DataArrangement()
+	{
+		Pc::PcSettings S;
+		S.DockSide = Pc::SettingsDockSide(0); // left
+		return S;
+	}
+
 	void ApplyBindings(const Pc::PcSettings& Settings)
 	{
-		GLiveState = Pc::BindingApply(Settings.Bindings, Settings.bSwapSticks, Settings.bSwapConfirmBack, DefaultState());
+		// The sticks follow the menu's side (designer, 2026-12-13): the saved swap_sticks is not read.
+		GLiveState = Pc::BindingApply(Settings.Bindings, Pc::SettingsSteerOnLeftStick(Settings), Settings.bSwapConfirmBack, DefaultState());
 		bLiveStateSet = true;
 		const float SteerDeadZone = static_cast<float>(Pc::BindingSteerDeadZone(Settings.StickDeadzone));
 		UInputMappingContext* Live = LiveContext();
@@ -485,6 +493,11 @@ namespace PawInput
 		}
 		const float Scale = ((Length - DeadZone) / (1.0f - DeadZone)) / Length;
 		return FVector2f(V.X * Scale, V.Y * Scale);
+	}
+
+	float AxisAsSent(const FKey& Key, float PlayerInputValue)
+	{
+		return Key == EKeys::Gamepad_RightY ? -PlayerInputValue : PlayerInputValue;
 	}
 
 	bool IsSteerAxis(const FKey& Key)

@@ -11,6 +11,7 @@
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Input/PawInputMap.h"
+#include "UI/PawBoba.h"
 #include "UI/PawButton.h"
 #include "UI/PawIcons.h"
 #include "UI/PawText.h"
@@ -125,6 +126,7 @@ UPawConfirmDialog* UPawConfirmDialog::Open(UCommonActivatableWidgetStack* Modal,
 void UPawConfirmDialog::Ask(const FText& Prompt, const FText& Yes, const FText& No, TFunction<void()> InOnYes, TFunction<void()> InOnNo)
 {
 	bAnswered = false;
+	bBackStays = false; // a pooled dialog (the stack reuses them) asks afresh: Back is No unless the caller says otherwise
 	OnYes = MoveTemp(InOnYes);
 	OnNo = MoveTemp(InOnNo);
 	if (PromptText)
@@ -144,23 +146,58 @@ void UPawConfirmDialog::Ask(const FText& Prompt, const FText& Yes, const FText& 
 void UPawConfirmDialog::PressYes() { Answer(true); }
 void UPawConfirmDialog::PressNo() { Answer(false); }
 
+void UPawConfirmDialog::PressBack()
+{
+	if (bBackStays)
+	{
+		Close();
+	}
+	else
+	{
+		PressNo();
+	}
+}
+
 void UPawConfirmDialog::Answer(bool bYes)
 {
-	bAnswered = true;
 	// The first answer counts: both are let go here, so a second press (or the other button) finds nothing to run. Closed
 	// first, then the answer runs: a yes that opens another screen on this stack (the job picker after the tree) finds it
 	// empty.
 	TFunction<void()> Then = MoveTemp(bYes ? OnYes : OnNo);
+	Close();
+	if (Then)
+	{
+		Then();
+	}
+}
+
+void UPawConfirmDialog::Close()
+{
+	bAnswered = true;
 	OnYes = nullptr;
 	OnNo = nullptr;
 	if (IsActivated())
 	{
 		DeactivateWidget();
 	}
-	if (Then)
+}
+
+void UPawConfirmDialog::NativeOnActivated()
+{
+	Super::NativeOnActivated();
+	if (UPawBobaSubsystem* Boba = UPawBobaSubsystem::Of(this))
 	{
-		Then();
+		Boba->Suppress(TEXT("dialog"), true);
 	}
+}
+
+void UPawConfirmDialog::NativeOnDeactivated()
+{
+	if (UPawBobaSubsystem* Boba = UPawBobaSubsystem::Of(this))
+	{
+		Boba->Suppress(TEXT("dialog"), false);
+	}
+	Super::NativeOnDeactivated();
 }
 
 UWidget* UPawConfirmDialog::NativeGetDesiredFocusTarget() const
@@ -177,7 +214,7 @@ FReply UPawConfirmDialog::NativeOnPreviewKeyDown(const FGeometry& Geometry, cons
 {
 	if (!KeyEvent.IsRepeat() && PawInput::KeyIs(KeyEvent.GetKey(), TEXT("back")))
 	{
-		PressNo();
+		PressBack();
 		return FReply::Handled();
 	}
 	return Super::NativeOnPreviewKeyDown(Geometry, KeyEvent);

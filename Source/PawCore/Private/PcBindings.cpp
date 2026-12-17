@@ -542,7 +542,7 @@ namespace Pc
 		return Out;
 	}
 
-	PcInputState BindingApply(const PcSavedBindings& Saved, bool bSwapSticks, bool bSwapConfirm, const PcInputState& Defaults)
+	PcInputState BindingApply(const PcSavedBindings& Saved, bool bSteerLeftStick, bool bSwapConfirm, const PcInputState& Defaults)
 	{
 		PcInputState Live = BindingWorkingState(Saved, Defaults);
 		// InputMap.action_add_event() skips an event the action already has (measured: a list a swap left with the same key
@@ -559,7 +559,9 @@ namespace Pc
 			}
 			A.Events = Unique;
 		}
-		if (bSwapSticks)
+		// The data binds the steer actions to the right stick and the menus' to the left: with the steer stick on the left
+		// (the menu on the right, SettingsSteerOnLeftStick) every stick axis trades sides.
+		if (bSteerLeftStick)
 		{
 			for (PcActionEvents& A : Live)
 			{

@@ -1,13 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="256" height="256">
-<g stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round">
-<ellipse cx="35.4" cy="87.9" rx="32.4" ry="32.4" fill="#2A2131" stroke="none"/>
-<ellipse cx="35.4" cy="87.9" rx="28.6" ry="28.6" fill="#F2C65B" stroke="none"/>
-<ellipse cx="35.4" cy="87.9" rx="15.5" ry="15.5" fill="#B6944E" stroke="none"/>
-<ellipse cx="64.0" cy="64.0" rx="32.4" ry="32.4" fill="#2A2131" stroke="none"/>
-<ellipse cx="64.0" cy="64.0" rx="28.6" ry="28.6" fill="#F2C65B" stroke="none"/>
-<ellipse cx="64.0" cy="64.0" rx="15.5" ry="15.5" fill="#B6944E" stroke="none"/>
-<ellipse cx="92.6" cy="40.1" rx="32.4" ry="32.4" fill="#2A2131" stroke="none"/>
-<ellipse cx="92.6" cy="40.1" rx="28.6" ry="28.6" fill="#F2C65B" stroke="none"/>
-<ellipse cx="92.6" cy="40.1" rx="15.5" ry="15.5" fill="#B6944E" stroke="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" data-look="sticker" data-rim="0.000" data-ink="6.656">
+<g stroke-linejoin="round" stroke-linecap="round">
+<polygon points="23.08,114.25 19.73,108.76 17.59,103.28 16.60,97.86 16.70,92.58 17.85,87.52 19.97,82.76 23.02,78.35 26.95,74.38 31.69,70.91 37.19,68.03 39.89,73.55 41.66,79.06 42.50,84.49 42.42,89.77 41.43,94.81 39.53,99.57 36.74,103.96 33.06,107.92 28.51,111.37" fill="#5DB33D" stroke="#2A2131" stroke-width="6.66"/>
+<polyline points="24.37,109.42 34.60,77.68" fill="none" stroke="#2A2131" stroke-width="2.36"/>
+<polygon points="26.86,95.35 25.20,87.13 25.03,79.45 26.23,72.36 28.71,65.95 32.37,60.26 37.10,55.36 42.81,51.32 49.39,48.20 56.74,46.07 64.77,44.99 65.62,52.97 65.33,60.51 63.94,67.54 61.49,73.97 58.02,79.71 53.58,84.69 48.20,88.83 41.92,92.04 34.79,94.24" fill="#5DB33D" stroke="#2A2131" stroke-width="6.66"/>
+<polyline points="30.60,90.01 57.29,55.67" fill="none" stroke="#2A2131" stroke-width="3.07"/>
+<polygon points="26.62,65.40 28.17,55.18 31.20,46.20 35.59,38.50 41.17,32.11 47.81,27.06 55.36,23.38 63.68,21.10 72.62,20.26 82.04,20.90 91.80,23.03 89.42,32.64 85.91,41.26 81.33,48.82 75.78,55.23 69.33,60.43 62.08,64.33 54.10,66.85 45.47,67.92 36.28,67.46" fill="#5DB33D" stroke="#2A2131" stroke-width="6.66"/>
+<polyline points="33.20,60.79 78.63,32.25" fill="none" stroke="#2A2131" stroke-width="3.79"/>
+<polyline points="102.40,87.04 102.40,33.28" fill="none" stroke="#2A2131" stroke-width="20.99"/>
+<polyline points="102.40,87.04 102.40,33.28" fill="none" stroke="#6BD48C" stroke-width="7.68"/>
+<polygon points="87.04,40.96 102.40,17.92 117.76,40.96" fill="#6BD48C" stroke="#2A2131" stroke-width="6.66"/>
 </g>
 </svg>

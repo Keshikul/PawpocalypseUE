@@ -37,6 +37,7 @@ namespace Pc
 		constexpr uint64_t KittenRoam = 0x4B524F4Dull; // "KROM" a roaming kitten's new heading
 		constexpr uint64_t Riddle = 0x5244444Cull;     // "RDDL" a crit arming Riddle
 		constexpr uint64_t PiedPiper = 0x50495045ull;  // "PIPE" where on the Pied Piper's ring a mouse is summoned
+		constexpr uint64_t PiedPiperOne = 0x50504F4Eull; // "PPON" whether a spawn is the Pied Piper's (1 in pied_piper_one_in)
 		constexpr uint64_t BossPlaceX = 0x42504C58ull; // "BPLX" where the boss relocates to, across
 		constexpr uint64_t BossPlaceY = 0x42504C59ull; // "BPLY" and down
 		constexpr uint64_t BossWobbleX = 0x42574258ull; // "BWBX" the boss's idle drift around its anchor, across

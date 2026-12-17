@@ -6,7 +6,8 @@
                 (real_t) bit for bit; no economy or damage value lives there.
   engine-free   PawCore includes only the C++ standard library, its own Pc*.h headers and the vendored doctest; the one
                 exception is Private/PawCoreModule.cpp, the Unreal module glue.
-  test-guard    every .cpp under Tests/ is wrapped in `#if defined(PAWCORE_STANDALONE_TESTS)` or `PAWCORE_SIM_CLI`
+  test-guard    every .cpp under Tests/ is wrapped in `#if defined(PAWCORE_STANDALONE_TESTS)`, `PAWCORE_SIM_CLI` or
+                `PAWSIM_TOOL` (pawsim.exe, 2026-12-16), or several of them joined by `||`
                 (UBT compiles every .cpp in the module folder; an unguarded test would land in the game).
   generated     the game's Data/PawDataRows.h is what tools/gen_paw_rows.py writes, UI/PawTokens.h what tools/gen_paw_tokens.py
                 writes (the palette), ST_Data.csv what tools/gen_data_strings.py writes (the data names) and
@@ -52,7 +53,7 @@ UI_COLOUR = re.compile(r"\bF(?:Linear)?Color\s*(?:\w+\s*)?[({]\s*[-+]?[\d.]|From
 UI_TEXT = re.compile(r"FText::FromString\s*\(|\bLOCTEXT\s*\(|\bNSLOCTEXT\s*\(")
 GAME_INI = ROOT / "Config" / "DefaultGame.ini"
 STD_HEADERS = {
-    "algorithm", "array", "cassert", "cctype", "cerrno", "charconv", "chrono", "cinttypes", "climits", "cmath", "cstddef",
+    "algorithm", "array", "cassert", "cctype", "cerrno", "charconv", "chrono", "cinttypes", "climits", "cmath", "cstdarg", "cstddef",
     "cstdint", "cstdio", "cstdlib", "cstring", "fstream", "functional", "initializer_list", "iomanip", "ios", "iostream",
     "iterator", "limits", "map", "memory", "numeric", "optional", "random", "set", "sstream", "string", "string_view",
     "system_error", "tuple", "type_traits", "unordered_map", "unordered_set", "utility", "vector",
@@ -123,7 +124,9 @@ def check_test_guard(core):
     bad = []
     for p in (core / "Tests").glob("*.cpp"):
         first = next((l for l in p.read_text(encoding="utf-8").splitlines() if l.strip() and not l.lstrip().startswith("//")), "")
-        if not re.fullmatch(r"#if defined\((PAWCORE_STANDALONE_TESTS|PAWCORE_SIM_CLI)\)", first.strip()):
+        # PAWSIM_TOOL (2026-12-16): pawsim.exe's runner and CLI (tools/build_pawsim.ps1); the runner also in the tests.
+        guard = r"defined\((?:PAWCORE_STANDALONE_TESTS|PAWCORE_SIM_CLI|PAWSIM_TOOL)\)"
+        if not re.fullmatch(r"#if %s(?: \|\| %s)*" % (guard, guard), first.strip()):
             bad.append("%s does not start with the standalone guard" % p.relative_to(core))
     return bad
 

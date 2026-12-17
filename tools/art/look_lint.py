@@ -583,8 +583,13 @@ def self_test(ok, where, known) -> int:
     work = ROOT.parent / "build" / "look_lint" / "selftest"
     if work.exists():
         shutil.rmtree(work)
-    for fam in FAMILIES + ("rigs",):
+    for fam in FAMILIES:
         shutil.copytree(SVG / fam, work / fam)
+    # The rig rule stays for E3 though no rig layers ship (2026-12-17): the grammar's dog writes its layers into the copy,
+    # byte for byte the ones SourceArt/svg/rigs held, and the rig plant goes on them.
+    import make_sweet_art as MSA
+    (_, dog_px, dog), = MSA.fitted([(MSA.art("enemy_dog.svg"), 128, MSA.A.dog)])
+    MSA.write_rig("enemy_dog", dog(), dog_px, work / "rigs")
     files = field_files(work)
     if verdict(faults(files, ok, where, work), known):
         print("self-test: the unplanted copy already fails; run the lint first")

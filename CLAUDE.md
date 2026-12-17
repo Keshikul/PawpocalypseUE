@@ -122,7 +122,7 @@ py tools/art/look_lint.py [--self-test | --known]                       # the fi
 node tools/art/sticker_record.js [--check]                               # Sticker Box (D18): the approved Bestiary's own code recorded -> tools/art/sticker_cast.py + sticker_colours.json (never edit those by hand)
 py tools/art/sticker_art.py [OUT_DIR | --overlays]                       # the recorded cast as the game's files (make_sweet_art calls it); --overlays: the cat's hat and weapon constants PawFieldLook.h must hold
 py tools/art/review_anatomy.py                                           # build/review/anatomy.png: the anatomy batch in sweet_anatomy.SPECIES / BATCH beside today's (R5)
-py tools/art/review_rig.py                                               # build/review/rig.gif + rig.png: the enemies' wings and legs moving (SourceArt/svg/rigs, R5)
+py tools/art/review_rig.py                                               # build/review/rig.gif + rig.png: the enemies' wings and legs moving (SourceArt/svg/rigs, R5: none ship since 2026-12-17, until E3; --batch: the grammar's)
 py tools/art/review_signatures.py | review_engineer_hat.py | review_boss_summon.py | review_kitten_icon.py   # build/review/c3..c6_*.png: the playtest's concept sheets C3-C6 (2026-11-27)
 py tools/fonts.py [--check]                                              # UI/PawFontSpec.h: the font F_Paw's table (faces, typefaces, sub-fonts)
 py tools/import_fonts.py --run                                           # SourceArt/fonts -> FF_* faces + the composite F_Paw, headless (editor closed)

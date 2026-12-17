@@ -319,18 +319,10 @@ void UPawSpriteRenderer::SetFloorTexture(UTexture2D* Texture, UMaterialInterface
 	Shapes[0].Comp->SetMaterial(0, FloorMaterialInstance);
 }
 
-void UPawSpriteRenderer::AddFloor(double LogicalW, double LogicalH, double TilePx)
-{
-	// M_Floor reads its UV repeat from custom data 0 and 1: the quad's UVs run 0..1 from the view's top-left, so the first
-	// tile's corner sits at (0, 0), as Godot's draw_texture_rect(tile = true) puts it.
-	const double Tile = FMath::Max(TilePx, 1.0);
-	Add(EPawLayer::Floor, LogicalW * 0.5, LogicalH * 0.5, LogicalW, LogicalH,
-		FLinearColor(static_cast<float>(LogicalW / Tile), static_cast<float>(LogicalH / Tile), 0.0f, 1.0f));
-}
-
 FVector3d UPawSpriteRenderer::AddFloorPicture(double LogicalW, double LogicalH, double PicW, double PicH)
 {
-	// Cover: the larger of the two scales, so the picture fills the view either way; centred.
+	// Cover: the larger of the two scales, so the picture fills the view either way; centred. M_Floor reads its UV repeat
+	// from custom data 0 and 1: one picture, so 1 and 1 (the first try's tiled floor, AddFloor, removed 2026-12-17).
 	const double Scale = FMath::Max(LogicalW / FMath::Max(PicW, 1.0), LogicalH / FMath::Max(PicH, 1.0));
 	const double W = PicW * Scale, H = PicH * Scale;
 	Add(EPawLayer::Floor, LogicalW * 0.5, LogicalH * 0.5, W, H, FLinearColor(1.0f, 1.0f, 0.0f, 1.0f));

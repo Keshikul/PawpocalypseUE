@@ -2555,18 +2555,21 @@ def write_batch(items, allow_new=False):
         # every line of all 201 files into a CRLF change.
         parts = fn()
         target.write_text(S.to_svg(A.rest_pose(parts), S.SIZE, px=px), encoding="utf-8", newline="\n")
-        write_rig(target.stem, parts, px)
+        # No rig layers since 2026-12-17: sticker_art draws over every drawing the game uses (D18) and removed their
+        # layers; the 20 left were for grammar drawings no data row uses. E3 brings the rig back with the Sticker
+        # drawings (docs/WORKLIST-STICKER-2026-11-17.md); write_rig stays for it and for look_lint's self-test.
         print("  %-52s %dpx" % (rel, px))
 
 
-def write_rig(stem, parts, px):
+def write_rig(stem, parts, px, folder=None):
     """A rigged drawing's layers (sweet_anatomy.limb), each the whole 128 box so they lie on each other exactly:
-    <art>/rigs/<stem>__<layer>.svg, the rig in the root's data- attributes (tools/pack_atlas.py reads them). Order: the
-    back layers count up to -1, the body is 0, the front layers 1 up (sweet_anatomy.depths: a layer may name its own)."""
+    <art>/rigs/<stem>__<layer>.svg (or FOLDER/<stem>__<layer>.svg), the rig in the root's data- attributes
+    (tools/pack_atlas.py reads them). Order: the back layers count up to -1, the body is 0, the front layers 1 up
+    (sweet_anatomy.depths: a layer may name its own)."""
     layers = A.rig_layers(parts)
     if not layers:
         return
-    folder = ROOT / ART / "rigs"
+    folder = pathlib.Path(folder) if folder is not None else ROOT / ART / "rigs"
     folder.mkdir(parents=True, exist_ok=True)
     for (name, meta, ps), order in zip(layers, A.depths(layers)):
         attrs = 'data-rig-of="%s" data-layer="%s" data-order="%d"' % (stem, name, order)

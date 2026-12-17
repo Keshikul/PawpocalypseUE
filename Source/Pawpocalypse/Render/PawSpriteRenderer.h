@@ -97,11 +97,9 @@ public:
 	// An atlas sprite. Layer: Props, Shadows, Bodies or Overlays (a prop's Order is its place in the backdrop's draw order).
 	void AddSprite(EPawLayer Layer, const FPawSprite& Sprite);
 
-	// The floor's texture: drawn by AddFloorPicture each frame (the realm's picture, since 2026-11-27). AddFloor, the first
-	// try's tiling at TilePx per tile from the view's top-left (biome_backdrop.gd _draw_backdrop), has no caller since then.
-	// A null texture keeps the flat floor (Add(Floor, ...)).
+	// The floor's texture: drawn by AddFloorPicture each frame (the realm's picture, since 2026-11-27; the first try's
+	// tiled floor, AddFloor, was removed 2026-12-17). A null texture keeps the flat floor (Add(Floor, ...)).
 	void SetFloorTexture(UTexture2D* Texture, UMaterialInterface* FloorMaterial);
-	void AddFloor(double LogicalW, double LogicalH, double TilePx);
 	// The floor as one picture of PicW x PicH (the realm's, 2026-11-27): scaled to cover the view, centred (a narrower view
 	// shows less of its sides, a wider one less of its top and bottom), never tiled. Returns the picture's placement: its
 	// scale (field px per picture px) and its top-left, so what is drawn over it lines up (APawRealmView, PawAmbient).

@@ -83,11 +83,12 @@ public:
 	bool AreEdgeFiresBurning() const { return bEdgeFire; }
 	int32 Sparkles() const { return SparkleState.Num(); }
 
-	// A cap on live effects for safety under a flood (Godot had none; at its measured kill rates this never binds).
+	// A cap on live effects for safety under a flood (Godot had none). It binds at the end of a game (measured 2026-12-14,
+	// below), which is why the frame's budget below exists.
 	static constexpr int32 MaxLive = 2048;
 	// The frame's budget for the effects of ordinary events (a strike, a kill, a spawn, a splash): past it they are not made
 	// (2026-12-14, measured: at the end of a game 18,000 kills a second kept MaxLive effects alive, 137,000 triangles made
-	// again every frame, 25 ms of a 45 ms frame). A boss's, a pounce's and a golden kill's effects are never refused by it.
+	// again every frame, 25 ms of a 45 ms frame). A Catnip bomb's (since 2026-12-16), a boss's, a pounce's and a golden kill's effects are never refused by it.
 	static constexpr int32 MaxOrdinaryPerFrame = 12;
 	int32 OrdinaryMadeLastFrame() const { return OrdinaryThisFrame; }
 

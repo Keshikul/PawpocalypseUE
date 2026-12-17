@@ -2809,7 +2809,7 @@ SABOTAGES = [
      '\t\tOut.insert(Out.end(), F.Events.begin(), F.Events.end());\n',
      '\t\tOut.insert(Out.end(), F.Events.begin(), F.Events.begin() + (F.Events.empty() ? 0 : 1));\n',
      'Field: draining the events*', "0.01"),
-    # D17 (designer, 2026-11-12; docs/ECONOMY-REVIEW-2026-11-12.md): each puts one of Godot's old economy rules back.
+    # D17 (designer, 2026-11-12; in git: git show 1f1d050~1:docs/ECONOMY-REVIEW-2026-11-12.md): each puts one of Godot's old economy rules back.
     ('reawaken_relocks_passage', 'PcProgress.cpp',
      '\t\tP.TierKillsByBiome.clear();\n\t\tP.ReawakenCount += 1;\n',
      '\t\tP.TierKillsByBiome.clear();\n\t\tP.BossesClearedThisCycle.clear();\n\t\tP.ReawakenCount += 1;\n',

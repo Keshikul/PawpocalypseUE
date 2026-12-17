@@ -144,6 +144,12 @@ def journal_game(path):
         last = run_s
         t = (base + done + run_s) / 60.0
         game["game_min"] = max(game["game_min"], t)
+        if event == "victory":
+            # The game is won here, as a pawsim game ends at its victory; what follows (the screens after it, play
+            # after the ending) is not part of the game's clock.
+            game["won"] = True
+            game["game_min"] = t
+            break
         if event == "biome" and what not in game["biome_first_min"]:
             game["biome_first_min"][what] = t
             game["biome_open_min"][what] = t
@@ -310,7 +316,9 @@ def self_test():
             ("1000", "120", "biome", "tier_3", "from tier_2", "tier_3"),
             ("1010", "130", "boss summoned", "park_tyrant", "", "tier_3"),
             ("1200", "300", "boss summoned", "park_tyrant", "", "tier_3"),
-            ("1300", "390", "boss beaten", "park_tyrant", "reward", "tier_3")]
+            ("1300", "390", "boss beaten", "park_tyrant", "reward", "tier_3"),
+            ("1400", "450", "victory", "", "the final boss beaten", "tier_3"),
+            ("1500", "550", "opened", "Pause", "", "tier_3")]
     with tempfile.TemporaryDirectory() as tmp:
         jp = Path(tmp) / "j.tsv"
         jp.write_text("\n".join([head] + ["15:00:00\t%s\t%s\t%s\t%s\t%s\t\t\t0\t0\t%s" % r for r in rows]) + "\n",
@@ -322,6 +330,7 @@ def self_test():
     check("journal: the Park boss beaten at 600 + 390 s", j["boss_tier_3"], 16.5)
     check("journal: the second fight's 90 s", j["fight_tier_3"], 90.0)
     check("journal: two fights to the win", j["tries_tier_3"], 2)
+    check("journal: won at the victory line (600 + 450 s), not at the Pause after it", j["won"], 17.5)
     print("pawsim_batch self-test: %s" % ("PASS" if not fails else "FAIL %s" % ", ".join(fails)))
     return 1 if fails else 0
 

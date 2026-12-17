@@ -1,4 +1,4 @@
-"""econ_b2 - the levers of the playtest of 2026-12-13 (docs/WORKLIST-PLAYTEST-2026-12-13.md, B2) for econ_review.
+"""econ_b2 - the levers of the playtest of 2026-12-13 (its worklist's B2; the review: docs/ECONOMY-REVIEW-2026-12-13.md) for econ_review.
 
 Every lever is applied IN MEMORY: Data/ is never written. econ_review.apply() hands a lever it does not know to
 apply_b2() here. The rules (B2.2):

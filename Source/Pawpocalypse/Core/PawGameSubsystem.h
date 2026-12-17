@@ -11,8 +11,8 @@
 #include "PawGameSubsystem.generated.h"
 
 // GameState's port (docs/03 §3): owns the rules' data (built from the DataTables through FPawDataAdapter and judged by
-// PawCore's validator) and the one PcProgress. Thin until phase 3, which adds the delegates the UI listens to; the realm
-// (UPawRealmSubsystem) reads and changes the progress through here.
+// PawCore's validator) and the one PcProgress. The UI reads the progress here every frame (no delegates); the
+// realm (UPawRealmSubsystem) reads and changes it through here.
 UCLASS()
 class PAWPOCALYPSE_API UPawGameSubsystem : public UGameInstanceSubsystem
 {

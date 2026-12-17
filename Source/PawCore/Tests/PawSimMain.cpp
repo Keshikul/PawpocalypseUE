@@ -1,12 +1,16 @@
 #if defined(PAWSIM_TOOL)
 
-// pawsim.exe, the economy forecaster (D48, docs/ECONOMY-TOOL-PLAN-2026-12-16.md), stage 1: one game played headless on the
-// game's own PawCore rules by the soak's bot (PcSimRun.h). Built by tools/build_pawsim.ps1; UBT compiles this file empty.
+// pawsim.exe, the economy forecaster (D48, docs/ECONOMY-TOOL-PLAN-2026-12-16.md; docs/06 §7a): one game played headless
+// on the game's own PawCore rules by the soak's bot (PcSimRun.h). Built by tools/build_pawsim.ps1; UBT compiles this file
+// empty. Many games at once: tools/pawsim_batch.py (stage 2).
 //
-//   pawsim --data <Data dir> [--seed N] [--limit MINUTES] [--speed X] [--out FILE] [--ban-card ID ...]
+//   pawsim --data <Data dir> [--seed N] [--limit MINUTES] [--speed X] [--out FILE] [--json FILE] [--ban-card ID ...]
+//          [--max-reawakens N] [--no-reawaken-after-boss TIER] [--prefer-card ID ...]
 //
-// --ban-card: the card is never dealt (its weight 0, in memory: Data/ is never written). The first lever (B1's "with and
-// without the card", 2026-12-16); stage 4b brings the rest.
+// --ban-card: the card is never dealt (its weight 0, in memory: Data/ is never written; B1's "with and without the card",
+// 2026-12-16). --prefer-card: the bot takes it whenever it is dealt. --max-reawakens: the bot stops Reawakening after N.
+// --no-reawaken-after-boss: the bot never Reawakens once that tier's boss has fallen. --json: the game's milestones for
+// pawsim_batch. Stage 4b brings the rest of the levers.
 //
 // The log (--out) has the soak's line form ("PAW_SOAK min ..."), so `py build/soak_table.py <log>` reads it as a soak's.
 // stdout: one summary line. Exit 0 when the game was won, 1 when it stopped at the limit, 2 on a usage or data error.

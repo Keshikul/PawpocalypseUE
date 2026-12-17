@@ -4,6 +4,9 @@
   - the strike paw: ui_cursor_paw_closed's drawing (tools/art/make_sweet_art.py _cursor_paw), shape by shape in its draw
     order, ellipses tessellated, in the drawing's 128-unit box; a stroked shape is its fill then an ink outline
     (sweet_shapes.to_svg draws stroke INK at STROKE). FPawFxCanvas draws convex polygons, and every shape here is one.
+  - since D18 (Sticker Box): the strike's white arc and its ink slashes, the ground zones, Thunderclap's detonation,
+    Rainbow Poop's swirl and ring (2026-12-05) and the Catnip Bomb's leaf burst (B2, 2026-12-17): each section of
+    PawFxLook.h names its source in tools/art/fx_look.py.
 
 When the cursor is redrawn (R6), re-run this and the strike paw follows.
 

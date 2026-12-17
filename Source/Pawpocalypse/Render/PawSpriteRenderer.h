@@ -19,7 +19,7 @@ class UTexture2D;
 // their materials (one instanced component each); Shadows, Bodies and Overlays are atlas sprites (phase 6).
 enum class EPawLayer : uint8
 {
-	Floor,    // opaque: the backdrop's floor, a texture tiled from the view's top-left (or flat paper without one)
+	Floor,    // opaque: the realm's floor picture, one picture never tiled (AddFloorPicture; flat paper without one)
 	Props,    // the backdrop's props (atlas sprites, masked), over its patches and puddles, under everything that moves
 	Zones,    // translucent soft discs: the aura, the poop, trails, echoes, craters
 	Shadows,  // the ground shadow under every creature: ONE band under all of them (Godot's GroundShadow z -1)
@@ -97,8 +97,9 @@ public:
 	// An atlas sprite. Layer: Props, Shadows, Bodies or Overlays (a prop's Order is its place in the backdrop's draw order).
 	void AddSprite(EPawLayer Layer, const FPawSprite& Sprite);
 
-	// The floor: Texture tiled at TilePx per tile from the view's top-left (biome_backdrop.gd _draw_backdrop), drawn by AddFloor
-	// each frame. A null texture keeps the flat floor (Add(Floor, ...)).
+	// The floor's texture: drawn by AddFloorPicture each frame (the realm's picture, since 2026-11-27). AddFloor, the first
+	// try's tiling at TilePx per tile from the view's top-left (biome_backdrop.gd _draw_backdrop), has no caller since then.
+	// A null texture keeps the flat floor (Add(Floor, ...)).
 	void SetFloorTexture(UTexture2D* Texture, UMaterialInterface* FloorMaterial);
 	void AddFloor(double LogicalW, double LogicalH, double TilePx);
 	// The floor as one picture of PicW x PicH (the realm's, 2026-11-27): scaled to cover the view, centred (a narrower view

@@ -1,7 +1,7 @@
 #pragma once
 
 // The skill tree's own colours, edited by hand (they began as the first try's skill_tree_ui.gd tables; since 2026-11-26 the
-// Compass concept's, C1: docs/WORKLIST-PLAYTEST-2026-11-26.md). sRGB through PawTokens::Srgb like the palette.
+// Compass concept's, C1 of the playtest worklist of 2026-11-26, in git: git show 1f1d050~1:docs/WORKLIST-PLAYTEST-2026-11-26.md). sRGB through PawTokens::Srgb like the palette.
 
 #include "CoreMinimal.h"
 #include "UI/PawTokens.h"

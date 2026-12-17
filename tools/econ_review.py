@@ -1,4 +1,7 @@
-"""econ_review - the economy review's measurements (docs/ECONOMY-REVIEW-2026-11-12.md).
+"""econ_review - the economy review's measurements (D17; in git: git show 1f1d050~1:docs/ECONOMY-REVIEW-2026-11-12.md).
+
+OLD: no balance source since D48 (2026-12-16; it knows no hp_multiplier). The forecaster is build/pawsim/pawsim.exe
+through tools/pawsim_batch.py (docs/06 §7a); this goes with tools/pawsim.py at the D48 plan's stage 5.
 
 pawsim (`--policy v4 --data csv`: Data/*.csv, the player who Reawakens as soon as the gate opens) with three additions:
   * WAVES. The game escalates a biome against its own kill bank (PcEconomy CurrentWave / WaveHpMultiplier /
@@ -7,7 +10,7 @@ pawsim (`--policy v4 --data csv`: Data/*.csv, the player who Reawakens as soon a
   * LOGS. Every shop buy (time, line, gain), every tree level (its gain at purchase, all else held), every Reawaken, and
     a sample of the field every 10 s; the metrics the review uses are computed from them.
   * LEVERS. A proposal is '+'-joined levers applied IN MEMORY (Data/ is never written): see apply() and the review.
-    Since 2026-11-26 (the playtest's economy pass, docs/WORKLIST-PLAYTEST-2026-11-26.md E0) also any number:
+    Since 2026-11-26 (the playtest's economy pass, E0 of in git: git show 1f1d050~1:docs/WORKLIST-PLAYTEST-2026-11-26.md) also any number:
     up.<upgrade>.<field>=<v>  tier.<n|all>.<field>=<v | *f>  code.card_level_cost_base|card_level_cost_growth=<v>,
     'cards' / 'cardsunc' (E0, 2026-11-27: the income cards by expected level, capped / uncapped; 'focus<k>', 'edge<k>',
     'trail<f>' their assumptions; 'card.<id>=*f' one card's values), and 'roster': each biome's enemy mix as the ladder of E1 (one common, the next biome's common as the rare, the
@@ -17,7 +20,7 @@ pawsim (`--policy v4 --data csv`: Data/*.csv, the player who Reawakens as soon a
 
 Usage:
     py tools/econ_review.py                                   # today's economy
-    py tools/econ_review.py --proposal recommended            # the review's recommendation (E1-E6)
+    py tools/econ_review.py --proposal before_d17             # the rules before D17 put back (the review's "today")
     py tools/econ_review.py --proposal pass+inc0.5 --label x  # any mix of levers
     py tools/econ_review.py --waits build/econ/today.json     # where the long waits are, per run
 Writes build/econ/<label>.json. One run takes ~2.5 min; runs are deterministic.

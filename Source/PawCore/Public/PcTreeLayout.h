@@ -11,7 +11,7 @@
 // rings first, every other skill takes the free square near its parent that best grows one ring out (GridRingStep), stays
 // in its slice, keeps its link short, straight or at 45 degrees, and away from other branches; a square is never shared, no
 // two links cross, no link passes over a skill. Then the whole tree is slid so its top left sits at FitMargin. The research
-// behind it: docs/WORKLIST-PLAYTEST-2026-11-26.md, C1. (Until 2026-11-26 the layout was the first try's hex lattice, proven
+// behind it: the playtest worklist of 2026-11-26, C1 (removed 2026-12-17; in git: git show 1f1d050~1:docs/WORKLIST-PLAYTEST-2026-11-26.md). (Until 2026-11-26 the layout was the first try's hex lattice, proven
 // against Godot's code by Tests/Data/tree_layout_godot.tsv; retired with it.)
 
 #include "PcCore.h"

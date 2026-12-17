@@ -268,7 +268,7 @@ TEST_CASE("PcFieldRules matches Godot: field getters, spawn cadence, pool pick, 
 TEST_CASE("D33 E1: the roster ladder (one common, the next biome's common rare, the signature rarer, fliers and gristles join)")
 {
 	// Playtest 2026-11-26, notes 9 and 18 ("mice should be almost all of the enemies", "next level the rare one become
-	// common"); proposal r7 of docs/ECONOMY-REVIEW-2026-11-27.md, built (D33).
+	// common"); proposal r7 of the review of 2026-11-27, built (D33; in git: git show 1f1d050~1:docs/ECONOMY-REVIEW-2026-11-27.md).
 	const Pc::PcGameData& D = Game();
 	REQUIRE(D.Tiers.size() == 12);
 	const Pc::PcTier& Backyard = D.Tiers[0];

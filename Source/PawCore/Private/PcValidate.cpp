@@ -726,7 +726,7 @@ namespace Pc
 			}
 
 			// D17 E3: Catnip x the Reawaken multiplier ^ reawaken_catnip_exponent. At 1 or more, Catnip feeds the Stardust
-			// grant, which feeds the multiplier: runs collapsed to 1-9 minutes (measured, docs/ECONOMY-REVIEW-2026-11-12.md).
+			// grant, which feeds the multiplier: runs collapsed to 1-9 minutes (measured: doc 01 D17; the review, removed 2026-12-17, in git: git show 1f1d050~1:docs/ECONOMY-REVIEW-2026-11-12.md).
 			const double CatnipExponent = D.Reawaken.ReawakenCatnipExponent;
 			if (!(CatnipExponent >= 0.0 && CatnipExponent < 1.0))
 			{

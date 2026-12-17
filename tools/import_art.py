@@ -18,9 +18,9 @@ The field atlas (group `atlas`, phase 6; tools/pack_atlas.py): SourceArt/png/atl
 mips, Never Stream, the World group: drawn smaller than rasterised, docs/07 §2.2 / §4) and DA_FieldAtlas (UPawSpriteAtlas: the
 pages and every cell of field.csv), all in /Game/Pawpocalypse/Art/Field. The data asset is rewritten whole each time.
 
-The biome floors (group `floors`, phase 6 slice 2): SourceArt/svg/backdrops/backdrop_tier_<n>.png (the generator's own PNGs,
-512 px seamless surfaces) -> T_backdrop_tier_<n> in /Game/Pawpocalypse/Art/Backdrops: BC7, sRGB, mips (Godot imports them
-with mipmaps and draws them at half size), WRAP, Never Stream, the World group.
+The biome floors (group `floors`, phase 6 slice 2): SourceArt/svg/backdrops/backdrop_tier_<n>.png (the realms' pictures,
+1920 x 1080, each drawn once over the view since 2026-11-27) -> T_backdrop_tier_<n> in /Game/Pawpocalypse/Art/Backdrops:
+BC7, sRGB, mips, CLAMP (never tiled: an edge never samples the far side), Never Stream, the World group.
 
 Boba (group `boba`, P4.3, 2026-11-27): SourceArt/boba/boba_*.png (her photos, copied from the first try: LFS sources, not
 generated) -> T_boba_* in /Game/Pawpocalypse/Art/UI/Boba with the UI settings, and DA_Boba (a UPawIconSet: the stems in
